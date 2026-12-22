@@ -144,8 +144,16 @@ export async function openThemes(page: Page) {
 }
 
 /** Sets every recipe's Photo placement, from Recipe design's Customize. */
-export async function choosePhotoPlacement(page: Page, placement: string) {
+/** Opens one of Customize's sections (Theme customization, Recipe layout,
+    Photos, Recipe headings & fields) if it's closed. */
+export async function openCustomizeSection(page: Page, name: string) {
   await showBookSettings(page);
+  const toggle = page.locator(".recipe-design-section__toggle").filter({ hasText: name }).filter({ visible: true }).first();
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+}
+
+export async function choosePhotoPlacement(page: Page, placement: string) {
+  await openCustomizeSection(page, "Photos");
   const trigger = page.getByRole("button", { name: /^Photo placement/ }).filter({ visible: true }).first();
   if ((await trigger.innerText()).trim() === placement) return;
   await trigger.click();

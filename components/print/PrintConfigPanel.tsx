@@ -3,7 +3,7 @@
 import type { AutoLayoutOutcome, RecipeLayoutChoice } from "@/lib/recipeLayoutChoice";
 import type { Access } from "@/lib/access/plans";
 import { useEffect, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
-import { ChevronLeftIcon, ChevronRightIcon, ICON_SIZE, XIcon } from "@/components/icons";
+import { ChevronRightIcon, ICON_SIZE, XIcon } from "@/components/icons";
 import { MenuSelect } from "@/components/MenuSelect";
 import { SegmentedControl } from "@/components/Controls";
 import { PrintSetupControls } from "@/components/print/PrintSetupControls";
@@ -108,6 +108,7 @@ interface PrintConfigPanelProps {
 }
 
 type DesignTab = "basics" | "customize";
+type CustomizeSection = "theme" | "layout" | "photos" | "words";
 type DesignScope = "book" | "recipe";
 
 /**
@@ -184,8 +185,17 @@ export function PrintConfigPanel({
   // there to pick from without a Change button first.
   const [tab, setTab] = useState<DesignTab>("basics");
   const [scope, setScope] = useState<DesignScope>("book");
-  // Customize's Recipe headings & fields, one step in.
-  const [fieldsOpen, setFieldsOpen] = useState(false);
+  // Customize's sections that are open. The theme's and the layout start
+  // open, the rest wait closed (Amelia, 2026-12-21: every control at once was
+  // overwhelming). Kept while the cook works, tab to tab.
+  const [openSections, setOpenSections] = useState<ReadonlySet<CustomizeSection>>(() => new Set(["theme", "layout"]));
+  const toggleSection = (id: CustomizeSection) =>
+    setOpenSections((open) => {
+      const next = new Set(open);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const photoStyleTip = photoStyleTipShown?.state ?? null;
   // The photo-style tip points at Customize's Photos tiles, so it brings that
   // tab (and the book's scope) forward rather than pointing at something hidden.
@@ -193,7 +203,7 @@ export function PrintConfigPanel({
     if (!photoStyleTip) return;
     setTab("customize");
     setScope("book");
-    setFieldsOpen(false);
+    setOpenSections((open) => new Set([...open, "photos"]));
   }, [photoStyleTip]);
   // A phone opens Design and Customize from buttons of their own, so its
   // sheet opens on the one pressed.
@@ -225,7 +235,7 @@ export function PrintConfigPanel({
     />
   );
 
-  const customize = (section: "appearance" | "layout") => (
+  const customize = (section: "appearance" | "layout" | "photos") => (
     <ThemeCustomizePanel
       section={section}
       // Each group's Reset sits by its heading here (`group` below).
@@ -264,43 +274,52 @@ export function PrintConfigPanel({
       onResetAppearance={designResets.resetAppearance}
       partSizes={partSizes}
       setPartSize={setPartSize}
-      photoPlacement={section === "layout" ? setupControls("photos") : undefined}
-      // The headings and words wait one step in, behind their own row.
-      layoutExtras={
-        section === "layout" && layoutExtras ? (
-          <button type="button" className="recipe-design-row recipe-design-row--drill" onClick={() => setFieldsOpen(true)}>
-            <span className="recipe-design-row__label">Recipe headings &amp; fields</span>
-            <ChevronRightIcon size={ICON_SIZE.sm} />
-          </button>
-        ) : undefined
-      }
+      photoPlacement={section === "photos" ? setupControls("photos") : undefined}
       onBack={() => {}}
     />
   );
 
-  // One of Customize's two groups: its name, what it applies to, and its way
-  // back to the defaults beside the name, only while there's a change.
-  const group = ({ title, note, reset, children }: { title: string; note?: string; reset: { label: string; run: () => void } | null; children: ReactNode }) => (
-    <section className="recipe-design-group" aria-label={title}>
-      <div className="recipe-design-group__head">
-        <h3 className="recipe-design-group__title">{title}</h3>
-        {reset && (
-          <button type="button" className="recipe-design-group__reset" aria-label={reset.label} onClick={reset.run}>
-            Reset
+  // A Reset beside a name. Always holding its place, so a change doesn't
+  // move the panel (Amelia, 2026-12-21): out of sight and reach until then.
+  const resetButton = (reset: { label: string; run: () => void } | null) =>
+    reset ? (
+      <button type="button" className="recipe-design-group__reset" aria-label={reset.label} onClick={reset.run}>
+        Reset
+      </button>
+    ) : (
+      <span className="recipe-design-group__reset is-idle" aria-hidden>
+        Reset
+      </span>
+    );
+
+  // One of Customize's sections: a name that opens and closes it, and what
+  // it holds while open. No box around it, a hairline between.
+  const section = (id: CustomizeSection, title: string, children: ReactNode, aside?: ReactNode) => {
+    const open = openSections.has(id);
+    const bodyId = `recipe-design-section-${id}`;
+    return (
+      <section className={`recipe-design-section${open ? " is-open" : ""}`} aria-label={title}>
+        <div className="recipe-design-section__head">
+          <button
+            type="button"
+            className="recipe-design-section__toggle"
+            aria-expanded={open}
+            aria-controls={bodyId}
+            onClick={() => toggleSection(id)}
+          >
+            <ChevronRightIcon size={ICON_SIZE.sm} className="recipe-design-section__chevron" />
+            <span className="recipe-design-section__title">{title}</span>
           </button>
+          {aside}
+        </div>
+        {open && (
+          <div className="recipe-design-section__body" id={bodyId}>
+            {children}
+          </div>
         )}
-        {/* Always holding its place, so a change doesn't move the panel
-            (Amelia, 2026-12-21): out of sight and out of reach until then. */}
-        {!reset && (
-          <span className="recipe-design-group__reset is-idle" aria-hidden>
-            Reset
-          </span>
-        )}
-      </div>
-      {note && <p className="recipe-design-group__note">{note}</p>}
-      {children}
-    </section>
-  );
+      </section>
+    );
+  };
 
   return (
     <aside
@@ -371,61 +390,54 @@ export function PrintConfigPanel({
             </div>
           </>
         ) : (
-          fieldsOpen && !editingRecipe ? (
-          <section className="recipe-design-group" aria-label="Recipe headings & fields">
-            <div className="recipe-design-group__head recipe-design-group__head--back">
-              <button type="button" className="recipe-design-group__back" aria-label="Back to Customize" onClick={() => setFieldsOpen(false)}>
-                <ChevronLeftIcon size={ICON_SIZE.sm} />
-              </button>
-              <h3 className="recipe-design-group__title">Recipe headings &amp; fields</h3>
-            </div>
-            {layoutExtras}
-          </section>
-          ) : (
           <>
             {/* Customize keeps the two kinds of change apart, as they're
                 stored: this theme's own colors and fonts, which every theme
-                keeps for itself, and the recipes' formatting, which stays
-                through a change of theme. */}
-            {group({
-              title: "Customize this theme",
-              reset: designResets.appearanceCustomized ? { label: "Reset colors and fonts", run: designResets.resetAppearance } : null,
-              children: customize("appearance"),
-            })}
-            {group({
-              title: "Recipe layout",
-              note: "Applies across all themes.",
-              reset:
+                keeps for itself, then what every theme shares. */}
+            {section(
+              "theme",
+              "Theme customization",
+              customize("appearance"),
+              resetButton(designResets.appearanceCustomized ? { label: "Reset colors and fonts", run: designResets.resetAppearance } : null),
+            )}
+            {/* What stays through a change of theme: one line says so, with
+                the one Reset that puts all of it back (lib/book/layoutReset). */}
+            <div className="recipe-design-every">
+              <span className="recipe-design-every__label">For every theme</span>
+              {resetButton(
                 !editingRecipe && designResets.layoutCustomized
-                  ? { label: "Reset recipe layout", run: designResets.resetLayout }
+                  ? { label: "Reset settings for every theme", run: designResets.resetLayout }
                   : null,
-              children: (
-                <>
-                  {/* Formatting applies to every recipe, or to the one
-                      selected, named in the choice itself. Only offered
-                      with a recipe selected among several. */}
-                  {recipeScope && (
-                    <div className="recipe-design-panel__scope">
-                      <span className="recipe-design-panel__scope-label">Apply to</span>
-                      <MenuSelect<DesignScope>
-                        label="Apply changes to"
-                        labelHidden
-                        placeholder=""
-                        value={scope}
-                        options={[
-                          { value: "book", label: cookbookMode ? "All recipes" : "All cards" },
-                          { value: "recipe", label: `Only ${recipeScope.title}` },
-                        ]}
-                        onChange={(value) => setScope(value ?? "book")}
-                      />
-                    </div>
-                  )}
-                  {editingRecipe && recipeScope ? recipeScope.content : customize("layout")}
-                </>
-              ),
-            })}
+              )}
+            </div>
+            {/* To every recipe, or to the one selected, named in the choice
+                itself. Only offered with a recipe selected among several. */}
+            {recipeScope && (
+              <div className="recipe-design-panel__scope">
+                <span className="recipe-design-panel__scope-label">Apply to</span>
+                <MenuSelect<DesignScope>
+                  label="Apply changes to"
+                  labelHidden
+                  placeholder=""
+                  value={scope}
+                  options={[
+                    { value: "book", label: cookbookMode ? "All recipes" : "All cards" },
+                    { value: "recipe", label: `Only ${recipeScope.title}` },
+                  ]}
+                  onChange={(value) => setScope(value ?? "book")}
+                />
+              </div>
+            )}
+            {editingRecipe && recipeScope ? (
+              <div className="recipe-design-section__body">{recipeScope.content}</div>
+            ) : (
+              <>
+                {section("layout", "Recipe layout", customize("layout"))}
+                {section("photos", "Photos", customize("photos"))}
+                {layoutExtras && section("words", "Recipe headings & fields", layoutExtras)}
+              </>
+            )}
           </>
-          )
         )}
       </div>
     </aside>
