@@ -152,7 +152,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   // Nothing tilted (Amelia, 2026-12-22): the newest recipe is marked by its
   // outline alone. Its card was rotated level from the earlier tilted file.
   "addrecipes-cookbook": {
-    src: "/images/cookbook-add-straight.jpg",
+    src: "/images/cookbook-add-level.jpg",
     width: 2400,
     height: 1436,
     alt:
