@@ -4,14 +4,16 @@ name: CI
 # failing on `main` for long enough that the failure itself went unnoticed,
 # which is roughly the whole argument for having this file.
 #
-# Pull requests only. The default branch requires these checks and requires a
-# pull request to be up to date with it before merging, admins included (the
-# up-to-date rule was claimed here from 2026-12-09 but only switched on
-# 2026-12-17, integrity audit release A). So a merge lands exactly the commit
-# its pull request tested, and running it again after the merge would test the
-# same code twice. Any branch can be run by hand from the Actions tab.
+# Pull requests, and the merge queue's own builds. With production's branch on
+# a merge queue, a ready pull request joins the queue, which tests it
+# on top of the current tip (plus anything queued ahead of it) and merges that
+# exact commit when it's green. So production is always a tested commit, and
+# nobody has to press "update branch" after every other merge (strict
+# up-to-date protection, 2026-12-17 to the queue, did that by hand and re-ran
+# CI each time). Any branch can be run by hand from the Actions tab.
 on:
   pull_request:
+  merge_group:
   workflow_dispatch:
 
 # A new push supersedes the run in flight for the same ref.
@@ -62,17 +64,19 @@ jobs:
       - name: Build
         run: npx next build
 
-      # Production's sizes, saved by bundle-baseline.yml when this PR's base
-      # commit merged (or its latest run, if that one has not finished). With
-      # none, the check still holds every page to its ceiling.
+      # Production's sizes, saved by bundle-baseline.yml when this PR's (or
+      # queue build's) base commit merged, or its latest run if that one has
+      # not finished. With none, the check still holds every page to its
+      # ceiling.
       - name: Production's bundle sizes
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          BASE_REF: ${{ github.base_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          BASE_REF: ${{ github.base_ref || github.event.merge_group.base_ref }}
         run: |
+          BASE_REF="${BASE_REF#refs/heads/}"  # the queue gives a full ref
           run=$(gh run list --workflow bundle-baseline.yml --commit "$BASE_SHA" --status success --limit 1 --json databaseId -q '.[0].databaseId')
           if [ -z "$run" ]; then
             run=$(gh run list --workflow bundle-baseline.yml --branch "$BASE_REF" --status success --limit 1 --json databaseId -q '.[0].databaseId')
