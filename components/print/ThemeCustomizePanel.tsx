@@ -652,8 +652,7 @@ const REPEATED_PARTS: Array<{
   FOOT_PART("runhead", "Chapter names in the footer"),
 ];
 
-/** A recipe page's parts, as Fine-tune sizes names them: Recipe design's
-    This recipe sizes the same parts on one recipe (RecipeDesignScope). */
+/** A recipe page's parts, as Fine-tune sizes names them. */
 export const RECIPE_PARTS = REPEATED_PARTS.filter((part) => part.address === RECIPES_ADDRESS).map(({ element, label }) => ({
   element,
   label,

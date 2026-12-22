@@ -183,7 +183,8 @@ export function defaultRecipeHeading(kind: RecipeHeadingKind, language?: string)
  */
 export type BookHeadings = Partial<Record<RecipeHeadingKind, string>>;
 
-const RECIPE_HEADING_KINDS = Object.keys(DEFAULT_RECIPE_HEADINGS) as RecipeHeadingKind[];
+/** Every section heading a recipe has, in order. */
+export const RECIPE_HEADING_KINDS = Object.keys(DEFAULT_RECIPE_HEADINGS) as RecipeHeadingKind[];
 /** Long enough for any heading; a hand-edited document can't flood a page. */
 const MAX_BOOK_HEADING = 60;
 
