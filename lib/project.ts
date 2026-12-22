@@ -1479,11 +1479,15 @@ export function useProjectMetaState() {
   );
 
   /** Consumes the "make this a cookbook" choice carried from the library, so it
-      fires exactly once and a later visit doesn't re-scaffold. */
-  const clearCookbookIntent = useCallback(() => {
-    update((current) =>
-      current.cookbookIntent ? { ...current, cookbookIntent: undefined } : current,
-    );
+      fires exactly once and a later visit doesn't re-scaffold. True only for
+      the caller that took it, read from the current value rather than a
+      render's: opening the project and the print page's effect both ask, and
+      when both did before a re-render the book was built twice and its
+      welcome opened again after the cook closed it (2026-12-22). */
+  const clearCookbookIntent = useCallback((): boolean => {
+    if (!metaRef.current.cookbookIntent) return false;
+    update((current) => ({ ...current, cookbookIntent: undefined }));
+    return true;
   }, [update]);
 
   /** Replaces session metadata after a saved account project is verified. */

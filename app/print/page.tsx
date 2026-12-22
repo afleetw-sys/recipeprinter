@@ -1157,7 +1157,7 @@ function PrintPage() {
   useEffect(() => {
     if (!projectMeta.meta.cookbookIntent) return;
     if (items === null || projectLoading || projectMeta.meta.cookbookMode) return;
-    projectMeta.clearCookbookIntent();
+    if (!projectMeta.clearCookbookIntent()) return; // opening the project took it first
     // The same welcome the homepage's Cookbook tab gets, over the finished
     // book. It is the cookbook's onboarding as well as its price, and a cook
     // starting one from the library needs that as much as one from the home.

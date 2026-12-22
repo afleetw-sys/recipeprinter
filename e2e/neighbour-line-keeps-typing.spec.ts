@@ -91,8 +91,16 @@ test("keys that scroll a page leave an open field open, and typing goes into it"
         const owner = ((await neighbour.textContent()) ?? "").match(/of (r\d+)$/)?.[1];
         expect(owner).toBeTruthy();
         const line = page.locator("#recipe-page-deck [data-edit-text]").filter({ hasText: new RegExp(`^1 cup ingredient 1 of ${owner}$`) });
-        await line.click();
-        if ((await field.count()) === 0) await line.click();
+        // The first click takes the deck to that page, the second opens the
+        // line, as a cook does. A second click sent while the deck was still
+        // scrolling there landed on a moving page and went nowhere (CI,
+        // 2026-12-22), so let it land first, and ask again if it didn't open.
+        await expect(async () => {
+          if ((await field.count()) === 0) await line.click();
+          await settle(page);
+          if ((await field.count()) === 0) await line.click();
+          await expect(field).toBeVisible({ timeout: 2_000 });
+        }).toPass({ timeout: 30_000 });
         return { keeps: `of ${owner}` };
       },
     },

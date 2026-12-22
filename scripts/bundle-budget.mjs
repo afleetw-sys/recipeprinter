@@ -46,13 +46,7 @@ const CEILINGS_KB = {
 const DEFAULT_CEILING_KB = 260;
 
 /** Branch -> why it may add more than JUMP_KB. Delete an entry once its PR merges. */
-const ALLOWED_JUMPS = {
-  // PR 680: the Recipe design panel (Basics and Layout tabs, theme
-  // customizing, Layout's Scale, tiles and Photos) is the /print sidebar on
-  // load, not on-demand UI: +3.8 kB on /print. Every other page +0.7 to 1.0
-  // after the book's words moved to lib/bookWords.ts.
-  "claude/recipe-design-panel": "Recipe design panel, the /print sidebar shown on load",
-};
+const ALLOWED_JUMPS = {};
 
 const args = process.argv.slice(2);
 const argValue = (flag) => {
