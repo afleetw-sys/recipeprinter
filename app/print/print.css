@@ -16328,7 +16328,7 @@ button.rp-project-title:hover {
    Recipe headings & fields. Each a name that opens and closes it, no box
    around it, a hairline between, so the panel reads as a design sidebar
    rather than a long form. */
-.recipe-design-panel .recipe-config-panel__scroll:has(.recipe-design-section) {
+.recipe-design-panel .recipe-config-panel__scroll:has(.recipe-design-section, .recipe-design-every) {
   gap: 0;
 }
 .recipe-design-section,
@@ -16336,10 +16336,34 @@ button.rp-project-title:hover {
   border-top: 1px solid var(--cp-line);
 }
 .recipe-design-section:first-child,
-.recipe-design-panel .book-designer + .recipe-design-section {
+.recipe-design-every:first-child,
+.recipe-design-panel .book-designer + .recipe-design-section,
+.recipe-design-panel .book-designer + .recipe-design-every {
   border-top: 0;
 }
-.recipe-design-panel .recipe-config-panel__scroll:has(.recipe-design-section) > .book-designer {
+/* Basics' chosen theme, customized in the library's place: a way back to
+   the themes, the theme's name for what's below, and its Reset. */
+.recipe-design-theme {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.recipe-design-theme__back {
+  align-self: flex-start;
+}
+.recipe-design-theme__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.recipe-design-theme__title {
+  margin: 0;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-body);
+  font-weight: 600;
+}
+.recipe-design-panel .recipe-config-panel__scroll:has(.recipe-design-section, .recipe-design-every) > .book-designer {
   margin-bottom: 12px;
 }
 .recipe-design-section__head {

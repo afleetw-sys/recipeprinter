@@ -104,21 +104,31 @@ describe("Recipe design panel", () => {
     expect(props.setMobileDrawer).not.toHaveBeenCalled();
   });
 
-  it("sets Customize out in four sections, the theme's apart from the rest, each opening and closing", () => {
+  it("customizes the chosen theme from its tile in Basics, with a way back to the themes", () => {
+    renderPanel();
+    expect(themes()).toBeGreaterThan(5);
+    expect(screen.queryByRole("button", { name: /^Title font/i })).toBeNull();
+    fireEvent.click(document.querySelector<HTMLButtonElement>(".recipe-template-customize")!);
+    const theme = group("Customize this theme")!;
+    expect(themes()).toBe(0);
+    expect(within(theme).getByRole("checkbox", { name: /background color/i })).toBeTruthy();
+    expect(within(theme).getByRole("button", { name: /^Title font/i })).toBeTruthy();
+    expect(within(theme).queryByRole("radiogroup", { name: "Layout" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Back to themes" }));
+    expect(themes()).toBeGreaterThan(5);
+  });
+
+  it("sets Customize out in sections every theme shares, each opening and closing", () => {
     renderPanel();
     fireEvent.click(tab("Customize"));
     expect(themes()).toBe(0);
     const toggle = (name: string) => within(group(name)!).getByRole("button", { name });
-    // The theme's own and the layout open; Photos and the words wait closed.
-    expect(toggle("Theme customization").getAttribute("aria-expanded")).toBe("true");
+    // The theme's own colors and fonts aren't here: they're under its tile.
+    expect(screen.queryByRole("button", { name: /^Title font/i })).toBeNull();
+    // The layout opens; Photos and the words wait closed.
     expect(toggle("Recipe layout").getAttribute("aria-expanded")).toBe("true");
     expect(toggle("Photos").getAttribute("aria-expanded")).toBe("false");
     expect(toggle("Recipe headings & fields").getAttribute("aria-expanded")).toBe("false");
-
-    const theme = group("Theme customization")!;
-    expect(within(theme).getByRole("checkbox", { name: /background color/i })).toBeTruthy();
-    expect(within(theme).getByRole("button", { name: /^Title font/i })).toBeTruthy();
-    expect(within(theme).queryByRole("radiogroup", { name: "Layout" })).toBeNull();
     expect(within(group("Recipe layout")!).getByRole("radiogroup", { name: "Layout" })).toBeTruthy();
     expect(within(group("Recipe layout")!).queryByRole("button", { name: /^Photo placement/ })).toBeNull();
 
@@ -129,23 +139,25 @@ describe("Recipe design panel", () => {
     expect(screen.queryByTestId("book-headings")).toBeNull();
     fireEvent.click(toggle("Recipe headings & fields"));
     expect(within(group("Recipe headings & fields")!).getByTestId("book-headings")).toBeTruthy();
-    fireEvent.click(toggle("Theme customization"));
-    expect(screen.queryByRole("button", { name: /^Title font/i })).toBeNull();
-    expect(screen.getByRole("radiogroup", { name: "Layout" })).toBeTruthy();
+    fireEvent.click(toggle("Recipe layout"));
+    expect(screen.queryByRole("radiogroup", { name: "Layout" })).toBeNull();
   });
 
   it("resets this theme's own, or everything every theme shares, and only while there's a change", () => {
     const props = renderPanel();
-    fireEvent.click(tab("Customize"));
-    fireEvent.click(within(group("Theme customization")!).getByRole("button", { name: /reset colors and fonts/i }));
+    fireEvent.click(document.querySelector<HTMLButtonElement>(".recipe-template-customize")!);
+    fireEvent.click(within(group("Customize this theme")!).getByRole("button", { name: /reset colors and fonts/i }));
     expect(props.designResets.resetAppearance).toHaveBeenCalledTimes(1);
     expect(props.designResets.resetLayout).not.toHaveBeenCalled();
+    fireEvent.click(tab("Customize"));
     fireEvent.click(screen.getByRole("button", { name: /reset settings for every theme/i }));
     expect(props.designResets.resetLayout).toHaveBeenCalledTimes(1);
     expect(props.designResets.resetAppearance).toHaveBeenCalledTimes(1);
     cleanup();
 
     renderPanel({ designResets: { layoutCustomized: false, appearanceCustomized: false, resetLayout: vi.fn(), resetAppearance: vi.fn() } });
+    fireEvent.click(document.querySelector<HTMLButtonElement>(".recipe-template-customize")!);
+    expect(screen.queryByRole("button", { name: /reset/i })).toBeNull();
     fireEvent.click(tab("Customize"));
     expect(screen.queryByRole("button", { name: /reset/i })).toBeNull();
   });
@@ -165,8 +177,6 @@ describe("Recipe design panel", () => {
     expect(screen.queryByRole("radiogroup", { name: "Layout" })).toBeNull();
     // The book's Reset isn't one recipe's: that recipe's own sits in its view.
     expect(screen.queryByRole("button", { name: /reset settings for every theme/i })).toBeNull();
-    // The theme's colors and fonts are the whole book's either way.
-    expect(within(group("Theme customization")!).getByRole("button", { name: /^Title font/i })).toBeTruthy();
 
     fireEvent.click(applyTo());
     fireEvent.click(screen.getByRole("menuitemradio", { name: /All recipes/ }));

@@ -3,7 +3,7 @@
 import type { AutoLayoutOutcome, RecipeLayoutChoice } from "@/lib/recipeLayoutChoice";
 import type { Access } from "@/lib/access/plans";
 import { useEffect, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
-import { ChevronRightIcon, ICON_SIZE, XIcon } from "@/components/icons";
+import { ChevronLeftIcon, ChevronRightIcon, ICON_SIZE, XIcon } from "@/components/icons";
 import { MenuSelect } from "@/components/MenuSelect";
 import { SegmentedControl } from "@/components/Controls";
 import { PrintSetupControls } from "@/components/print/PrintSetupControls";
@@ -108,7 +108,7 @@ interface PrintConfigPanelProps {
 }
 
 type DesignTab = "basics" | "customize";
-type CustomizeSection = "theme" | "layout" | "photos" | "words";
+type CustomizeSection = "layout" | "photos" | "words";
 type DesignScope = "book" | "recipe";
 
 /**
@@ -188,7 +188,11 @@ export function PrintConfigPanel({
   // Customize's sections that are open. The theme's and the layout start
   // open, the rest wait closed (Amelia, 2026-12-21: every control at once was
   // overwhelming). Kept while the cook works, tab to tab.
-  const [openSections, setOpenSections] = useState<ReadonlySet<CustomizeSection>>(() => new Set(["theme", "layout"]));
+  const [openSections, setOpenSections] = useState<ReadonlySet<CustomizeSection>>(() => new Set(["layout"]));
+  // Basics' chosen theme opened by its Customize button: that theme's own
+  // colors and fonts in the library's place, with a way back (Amelia,
+  // 2026-12-21: they belong with the theme, not with what every theme shares).
+  const [themeCustomizing, setThemeCustomizing] = useState(false);
   const toggleSection = (id: CustomizeSection) =>
     setOpenSections((open) => {
       const next = new Set(open);
@@ -373,6 +377,20 @@ export function PrintConfigPanel({
             {/* Basics: what the recipes print on and the theme they wear,
                 the two choices everything else follows. A cookbook's page
                 format and binding are chosen when it's downloaded. */}
+            {themeCustomizing ? (
+              <section className="recipe-design-section recipe-design-theme is-open" aria-label="Customize this theme">
+                <button type="button" className="recipe-customize__back recipe-design-theme__back" onClick={() => setThemeCustomizing(false)} aria-label="Back to themes">
+                  <ChevronLeftIcon size={ICON_SIZE.sm} />
+                  Themes
+                </button>
+                <div className="recipe-design-theme__head">
+                  <h3 className="recipe-design-theme__title">Customize this theme</h3>
+                  {resetButton(designResets.appearanceCustomized ? { label: "Reset colors and fonts", run: designResets.resetAppearance } : null)}
+                </div>
+                <div className="recipe-design-section__body">{customize("appearance")}</div>
+              </section>
+            ) : (
+            <>
             {!cookbookMode && setupControls("print")}
             <div className="recipe-config-section recipe-design-panel__themes">
               <span className="recipe-config-label">Theme</span>
@@ -385,25 +403,22 @@ export function PrintConfigPanel({
                 // A pick stays here: a cook trying themes tries several, and
                 // the page beside shows each one (Amelia, 2026-12-21).
                 onPicked={() => {}}
+                onCustomize={() => setThemeCustomizing(true)}
+                customizeLocked={customizeProMarked}
                 backgroundShown={themeBackgroundShown}
               />
             </div>
+            </>
+            )}
           </>
         ) : (
           <>
-            {/* Customize keeps the two kinds of change apart, as they're
-                stored: this theme's own colors and fonts, which every theme
-                keeps for itself, then what every theme shares. */}
-            {section(
-              "theme",
-              "Theme customization",
-              customize("appearance"),
-              resetButton(designResets.appearanceCustomized ? { label: "Reset colors and fonts", run: designResets.resetAppearance } : null),
-            )}
-            {/* What stays through a change of theme: one line says so, with
-                the one Reset that puts all of it back (lib/book/layoutReset). */}
+            {/* Customize holds what every theme shares, kept through a change
+                of theme; each theme's own colors and fonts are under its
+                Customize button in Basics. One line says so, with the one
+                Reset that puts all of it back (lib/book/layoutReset). */}
             <div className="recipe-design-every">
-              <span className="recipe-design-every__label">For every theme</span>
+              <span className="recipe-design-every__label">Applies across all themes.</span>
               {resetButton(
                 !editingRecipe && designResets.layoutCustomized
                   ? { label: "Reset settings for every theme", run: designResets.resetLayout }

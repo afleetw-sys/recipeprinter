@@ -144,7 +144,7 @@ export function ThemePicker({
       {/* On the theme it changes, so it can't read as making a theme of
           your own. */}
       {active && onCustomize && (
-        <button type="button" className="recipe-template-customize" onClick={onCustomize}>
+        <button type="button" className="recipe-template-customize" aria-label={`Customize ${option.label}`} onClick={onCustomize}>
           Customize
           <ChevronRightIcon size={ICON_SIZE.sm} />
         </button>
