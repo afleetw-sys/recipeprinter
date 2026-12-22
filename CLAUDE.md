@@ -174,10 +174,12 @@ baseline that later measurements compare against.
   from a fresh branch in its own worktree. Work branches get no Vercel preview (see Deployment).
   Never commit straight to that branch, and never push it. It merges only through GitHub's **merge
   queue** (ruleset "Production: merge queue", 2026-12-22, admins included): CI must be green on the
-  PR, then `gh pr merge <n>` adds it to the queue, which tests it on top of the current tip plus
-  anything queued ahead and merges that exact commit when verify, rules and e2e pass. Nobody updates
-  a branch to catch up any more, and several queued PRs are tested together, so there's no need for
-  hand-made batch branches.
+  PR, then **`scripts/queue.sh <n> [<n>…]`** adds it to the queue (it refuses a PR whose required
+  checks aren't green; with no arguments it lists the queue). The queue tests it on top of the
+  current tip plus anything queued ahead and merges that exact commit when verify, rules and e2e
+  pass. Never `gh pr merge` (it asks for auto-merge, which is off, and fails), never "update branch"
+  to catch up, and never build a batch branch: queue several ready PRs at once and the queue builds
+  them together, one deploy.
 - **Develop locally; use staging on purpose.** Iterate with `npm run dev` or `npm run dev:staging`.
   Put a change on staging with `scripts/stage.sh <branch> [<branch>…]`, which makes staging exactly
   production plus those branches in one build; never merge into `staging` by hand. Whether a change

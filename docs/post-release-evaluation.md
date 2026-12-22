@@ -80,8 +80,8 @@ In order of value:
    dialog open, no import, save or photo upload under way (`lib/workInProgress.ts`), and the tab's
    copy stored. The reloaded page opens from that copy. Covers what Skew Protection's maximum age
    doesn't.
-3. **Group merges into releases.** Merging several PRs within a few minutes, then pausing, gives one
-   deploy where there were several. Nothing about this slows a fix: an urgent fix still ships alone.
+3. **Group merges into releases.** Queueing several ready PRs together (`scripts/queue.sh 681 682`)
+   gives one merge-queue build and one deploy where there were several. Nothing about this slows a fix: an urgent fix still ships alone.
    Per release, not per PR, is also what the 2-hour check above assumes.
 4. **Keep risky releases apart.** One release per risk (as with A-1 and pricing) so a regression has
    one cause and one revert.
