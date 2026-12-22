@@ -14,6 +14,7 @@
  */
 import { recipePageAddress, sizedElements, withoutElementSizes } from "@/lib/pageLookRules";
 import { DEFAULT_RECIPE_HEADINGS, type RecipeHeadingKind } from "@/lib/recipeHeadings";
+import { ownLayoutChoice } from "@/lib/recipeLayoutChoice";
 import type { PageLooks, Recipe, RecipePagePlacement } from "@/types/recipe";
 
 export const RECIPE_HEADING_KINDS = Object.keys(DEFAULT_RECIPE_HEADINGS) as RecipeHeadingKind[];
@@ -23,6 +24,8 @@ export interface RecipeOverrides {
   photo: boolean;
   /** Its link is shown or hidden apart from the book. */
   link: boolean;
+  /** Its ingredients and steps are laid out apart from the book. */
+  layout: boolean;
   /** Its parts with a size of their own. */
   sizes: string[];
   /** Its headings renamed or removed. */
@@ -39,19 +42,21 @@ export function recipeOverrides(
     photo:
       placement?.pageLayout !== undefined || placement?.showPhoto !== undefined || placement?.photoAbove !== undefined,
     link: placement?.showSourceUrl !== undefined,
+    layout: ownLayoutChoice(placement) !== undefined,
     sizes: sizedElements(pageLooks, recipePageAddress(recipeId)),
     headings: RECIPE_HEADING_KINDS.filter((kind) => recipe[kind] !== undefined),
   };
 }
 
 export function hasRecipeOverrides(overrides: RecipeOverrides): boolean {
-  return overrides.photo || overrides.link || overrides.sizes.length > 0 || overrides.headings.length > 0;
+  return overrides.photo || overrides.link || overrides.layout || overrides.sizes.length > 0 || overrides.headings.length > 0;
 }
 
 /** The placement change that puts a recipe's photo back on the book's. The
     photo itself and its crop are the recipe's content, and stay. */
 export const FOLLOW_BOOK_PHOTO: RecipePagePlacement = { pageLayout: undefined, showPhoto: undefined, photoAbove: undefined };
 export const FOLLOW_BOOK_LINK: RecipePagePlacement = { showSourceUrl: undefined };
+export const FOLLOW_BOOK_LAYOUT: RecipePagePlacement = { layout: undefined };
 
 /** The recipe with its headings following the book again. */
 export function recipeWithBookHeadings(recipe: Recipe, kinds: readonly RecipeHeadingKind[] = RECIPE_HEADING_KINDS): Recipe {

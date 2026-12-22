@@ -5,11 +5,12 @@ import { Checkbox, SelectTile } from "@/components/Controls";
 import { EyeIcon, EyeOffIcon, ICON_SIZE, SlidersIcon, UndoIcon } from "@/components/icons";
 import { SidePanel, useSidePanel } from "@/components/print/SidePanel";
 import { LookPreview, PageTextField, type LookOption } from "@/components/print/PageSettings";
-import { RECIPE_PARTS } from "@/components/print/ThemeCustomizePanel";
+import { LayoutControl, RECIPE_PARTS } from "@/components/print/ThemeCustomizePanel";
 import { SizeDropdown } from "@/components/print/TextFieldToolbar";
 import { StudioCrown } from "@/components/print/StudioFieldGate";
 import { ownPageElements, RECIPES_ADDRESS, type PageLooks } from "@/lib/pageLooks";
 import type { PrintedWordKind, RecipeHeadingKind } from "@/lib/recipeHeadings";
+import type { AutoLayoutOutcome, RecipeLayoutChoice } from "@/lib/recipeLayoutChoice";
 
 /**
  * Recipe design's Layout for one recipe: the same choices as All recipes,
@@ -21,6 +22,7 @@ export function RecipeDesignScope({
   bookName,
   photo,
   link,
+  layout,
   sizes,
   headings,
   customized,
@@ -38,6 +40,15 @@ export function RecipeDesignScope({
     action?: ReactNode;
   } | null;
   link: { checked: boolean; onChange: (shown: boolean) => void; changed: boolean; onReset: () => void } | null;
+  /** Its Ingredients and steps, over the book's. */
+  layout: {
+    value: RecipeLayoutChoice;
+    onChange: (choice: RecipeLayoutChoice) => void;
+    autoLayout: AutoLayoutOutcome;
+    proMarked: boolean;
+    changed: boolean;
+    onReset: () => void;
+  };
   sizes: {
     pageLooks: PageLooks | undefined;
     address: string;
@@ -119,6 +130,14 @@ export function RecipeDesignScope({
           {photo.action}
         </div>
       )}
+
+      <LayoutControl
+        value={layout.value}
+        onChange={layout.onChange}
+        autoLayout={layout.autoLayout}
+        proMarked={layout.proMarked && layout.value !== "auto"}
+        action={follow(layout.changed, layout.onReset, "layout")}
+      />
 
       {link && (
         <div className="recipe-config-section">

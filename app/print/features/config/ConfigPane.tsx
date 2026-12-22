@@ -52,7 +52,7 @@ export interface ConfigPaneProps {
   renderPrintSettingsFields: () => JSX.Element;
   websitePhotosField: JSX.Element | null;
   /** Recipe design's This recipe and the book's headings (useConfigPanelSections). */
-  renderRecipeDesign: (proMarked: boolean) => { title: string; customized: boolean; content: JSX.Element } | null;
+  renderRecipeDesign: (proMarked: boolean, sheets: readonly PageSheet[]) => { title: string; customized: boolean; content: JSX.Element } | null;
   renderBookHeadings: () => JSX.Element;
 }
 
@@ -126,7 +126,7 @@ export function ConfigPane({ mobileDrawer, setMobileDrawer, configPanelRef, cook
           },
           resetAppearance,
         }}
-        recipeScope={renderRecipeDesign(!access.can({ kind: "customize" }))}
+        recipeScope={renderRecipeDesign(!access.can({ kind: "customize" }), sheets)}
         layoutExtras={renderBookHeadings()}
         partSizes={projectMeta.meta.pageLooks}
         setPartSize={(address, part, size) => projectMeta.setElementStyle(address, part, { partScale: size, textSize: undefined })}

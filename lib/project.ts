@@ -145,6 +145,7 @@ export function recipePagePlacementHasValues(placement: RecipePagePlacement): bo
     placement.showPhoto !== undefined ||
     placement.photoAbove !== undefined ||
     placement.showSourceUrl !== undefined ||
+    placement.layout !== undefined ||
     placement.photoUrl !== undefined ||
     (placement.photoHistory?.length ?? 0) > 0
   );

@@ -8,7 +8,7 @@ import { normalizeFontScale } from "@/lib/fontScale";
 import { lookFor, normalizeThemeLooks } from "@/lib/themeLooks";
 import { normalizePageLooks } from "@/lib/pageLookRules";
 import type { ExportOutput, ExportPayload } from "@/types/export";
-import type { PrintCardSize, QueueItem, RecipePrintTemplate, Section } from "@/types/recipe";
+import type { PrintCardSize, QueueItem, RecipePagePlacement, RecipePrintTemplate, Section } from "@/types/recipe";
 
 /**
  * What `/api/card-export` will render, worked out from the request and from
@@ -120,6 +120,7 @@ export function planCardExport(body: unknown, entitlements: readonly string[]): 
     look,
     pageLooks,
     recipeIds: sections.flatMap((section) => section.items.map((item) => item.id)),
+    itemPlacements: isRecord(project.itemPlacements) ? (project.itemPlacements as Record<string, RecipePagePlacement>) : undefined,
   });
   const reasons = proLockReasons(cardJobLocks({ owned, cookbookMode: false, template, cardSize, recipeCount, customized }));
   if (reasons.length > 0) return { ok: false, kind: "locked", reasons };

@@ -385,17 +385,20 @@ const LAYOUT_OPTIONS: { id: RecipeLayoutChoice; label: string }[] = [
     on its page, and Auto's tile pictures what most of them got. */
 export const AUTO_LAYOUT_LINE = "We pick the layout that works best for each recipe, based on how long it is.";
 
-function LayoutControl({
+export function LayoutControl({
   value,
   onChange,
   autoLayout,
   proMarked,
+  action,
 }: {
   value: RecipeLayoutChoice;
   onChange: (choice: RecipeLayoutChoice) => void;
   autoLayout: AutoLayoutOutcome;
   /** Crown the choice made: true only off Auto. */
   proMarked: boolean;
+  /** Beside the name: This recipe's way back to the book's layout. */
+  action?: ReactNode;
 }) {
   const name = useId();
   const line = value === "auto" ? AUTO_LAYOUT_LINE : null;
@@ -413,6 +416,7 @@ function LayoutControl({
             <ProBadge variant="inline" label={false} tooltip="This layout is Pro" />
           </span>
         )}
+        {action}
       </div>
       <div
         className="recipe-photo-style recipe-layout-style"

@@ -36,6 +36,7 @@ import { PhotoCrop } from "@/components/PhotoCropEditor";
 import { useBookSettingsStore, usePrintJobStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
 import { BookWordFields, RecipeDesignScope } from "@/components/print/RecipeDesignScope";
 import {
+  FOLLOW_BOOK_LAYOUT,
   FOLLOW_BOOK_LINK,
   FOLLOW_BOOK_PHOTO,
   hasRecipeOverrides,
@@ -43,6 +44,8 @@ import {
   recipeOverrides,
   recipeWithBookHeadings,
 } from "@/lib/book/recipeDesign";
+import { layoutChoiceOf, ownLayoutChoice, recipeAutoLayoutOutcome } from "@/lib/recipeLayoutChoice";
+import type { PageSheet } from "@/lib/usePrintSheets";
 import { recipePageAddress } from "@/lib/pageLooks";
 import { DEFAULT_PRINTED_WORDS, DEFAULT_RECIPE_HEADINGS, PRINTED_WORD_KINDS, recipeCardWords, storedRecipeHeading } from "@/lib/recipeHeadings";
 
@@ -82,7 +85,7 @@ export interface ConfigPanelSectionsDeps {
 
 export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, activeNavItem, coverSideFromNavItem, openPhotoDialog, requestDeleteNavItem, coverForSide, setCoverForSide, renderPageImagePicker, coverPhotoCandidates, elementPhotoCrop, photoDialogSignal, clearPhotoDialogSignal, sections, photoStyle, bookSectionImages, setArtPhoto, setArtCaption, photoModeFor, photoChoiceFor, setRecipePhotoChoice, bookImageOf, fieldSwitches, cookbookMode, moveRecipeToSection, moveRecipeToNewSection }: ConfigPanelSectionsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
-  const { twoPerSheet, setTwoPerSheet, setShowCutLines, cardSize, showCutLines, doubleSided, setDoubleSided, showDescription, showSourceUrl, promoCreditOffered, promoCreditSetting, setPromoCreditSetting } = useBookSettingsStore();
+  const { twoPerSheet, setTwoPerSheet, setShowCutLines, cardSize, showCutLines, doubleSided, setDoubleSided, showDescription, showSourceUrl, promoCreditOffered, promoCreditSetting, setPromoCreditSetting, themeLook } = useBookSettingsStore();
   const projectMeta = useProjectMetaStore();
   const { items } = usePrintJobStore();
   const queue = useQueueStore();
@@ -564,7 +567,7 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
    * book's settings already are its own. Written through the same setters as
    * the page's toolbar and Page settings, so the two can't disagree.
    */
-  function renderRecipeDesign(proMarked: boolean) {
+  function renderRecipeDesign(proMarked: boolean, sheets: readonly PageSheet[]) {
     const page = activeNavItem;
     if (page?.kind !== "recipe") return null;
     const recipeItems = items?.filter(isRecipeEntry) ?? [];
@@ -580,6 +583,8 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
     const bookName = cookbookMode ? "the cookbook" : "all cards";
     const resetPhoto = () => projectMeta.setItemPlacement(id, FOLLOW_BOOK_PHOTO);
     const resetLink = () => projectMeta.setItemPlacement(id, FOLLOW_BOOK_LINK);
+    const resetLayout = () => projectMeta.setItemPlacement(id, FOLLOW_BOOK_LAYOUT);
+    const bookLayout = layoutChoiceOf(themeLook);
     const resetSizes = () => projectMeta.clearPageSizes(recipePageAddress(id));
     const resetHeadings = () => queue.updateRecipe(id, recipeWithBookHeadings(recipe));
     const photoMode = photoModeFor(id);
@@ -617,6 +622,16 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
                 }
               : null
           }
+          layout={{
+            value: ownLayoutChoice(placement) ?? bookLayout,
+            // Choosing what the book does drops the override, so the recipe
+            // follows the book again, as its link does.
+            onChange: (choice) => projectMeta.setItemPlacement(id, { layout: choice === bookLayout ? undefined : choice }),
+            autoLayout: recipeAutoLayoutOutcome(sheets, id),
+            proMarked,
+            changed: overrides.layout,
+            onReset: resetLayout,
+          }}
           sizes={{
             pageLooks: projectMeta.meta.pageLooks,
             address: recipePageAddress(id),
@@ -646,6 +661,7 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
           onResetAll={() => {
             resetPhoto();
             resetLink();
+            resetLayout();
             resetSizes();
             resetHeadings();
           }}

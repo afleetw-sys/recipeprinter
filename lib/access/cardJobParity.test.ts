@@ -46,7 +46,7 @@ const OWNERSHIP: Owns[] = [
 const TEMPLATES: RecipePrintTemplate[] = ["document", "heirloom", "poster", "supper"];
 const ACCENT: Partial<Record<RecipePrintTemplate, string>> = { document: "navy", heirloom: "oxblood" };
 
-type Customization = { name: string; look?: Record<string, unknown>; pageLooks?: Record<string, unknown>; only?: RecipePrintTemplate };
+type Customization = { name: string; look?: Record<string, unknown>; pageLooks?: Record<string, unknown>; placements?: Record<string, unknown>; only?: RecipePrintTemplate };
 const CUSTOMIZATIONS: Customization[] = [
   { name: "nothing" },
   { name: "text size", look: { fontScale: 1.1 } },
@@ -55,6 +55,10 @@ const CUSTOMIZATIONS: Customization[] = [
   { name: "poster band colour", look: { posterColor: 1 }, only: "poster" },
   { name: "supper utensil", look: { utensil: "fork" }, only: "supper" },
   { name: "stacked layout", look: { stacked: true } },
+  // One recipe's own layout (2026-12-21): Pro off Auto, as the book's is.
+  { name: "one recipe stacked", placements: { r1: { layout: "stacked" } } },
+  { name: "one recipe on Auto", placements: { r1: { layout: "auto" } } },
+  { name: "a deleted recipe's layout", placements: { gone: { layout: "side" } } },
   { name: "title font", look: { titleFont: "playfair" } },
   { name: "text font", look: { textFont: "manrope" } },
   { name: "one card's title size", pageLooks: { [recipePageAddress("r1")]: { elements: { title: { textSize: 1.2 } } } } },
@@ -67,7 +71,7 @@ function item(id: string) {
   return { id, method: "url", status: "ready", recipe: { title: id, ingredients: [{ raw: "1 egg" }], instructions: [{ step: 1, text: "Cook." }] } };
 }
 
-function browserReasons(owns: Owns, settings: Record<string, unknown>, template: RecipePrintTemplate, cardSize: PrintCardSize, ids: string[]) {
+function browserReasons(owns: Owns, settings: Record<string, unknown>, template: RecipePrintTemplate, cardSize: PrintCardSize, ids: string[], placements?: Record<string, unknown>) {
   // What app/print/page.tsx does: its theme looks and page looks, through
   // cardLooksCustomized, into computeProLocks.
   const locks = computeProLocks({
@@ -80,14 +84,15 @@ function browserReasons(owns: Owns, settings: Record<string, unknown>, template:
       look: lookFor(normalizeThemeLooks(settings.themeLooks, {}), template),
       pageLooks: settings.pageLooks as never,
       recipeIds: ids,
+      itemPlacements: placements as never,
     }),
   });
   return activeProLockReasons(locks, "print_button");
 }
 
-function serverReasons(owns: Owns, settings: Record<string, unknown>, ids: string[]) {
+function serverReasons(owns: Owns, settings: Record<string, unknown>, ids: string[], placements?: Record<string, unknown>) {
   const plan = planCardExport(
-    { output: "pdf", project: { settings, sections: [{ id: "s", items: ids.map(item) }] } },
+    { output: "pdf", project: { settings, sections: [{ id: "s", items: ids.map(item) }], ...(placements ? { itemPlacements: placements } : {}) } },
     owns.server,
   );
   if (plan.ok) return [];
@@ -116,8 +121,8 @@ describe("a card job needs Pro for the same reasons in the browser and on the se
                 ...(custom.look ? { themeLooks: { [template]: lookChange } } : {}),
                 ...(custom.pageLooks ? { pageLooks: custom.pageLooks } : {}),
               };
-              const browser = browserReasons(owns, settings, template, cardSize, ids);
-              const server = serverReasons(owns, settings, ids);
+              const browser = browserReasons(owns, settings, template, cardSize, ids, custom.placements);
+              const server = serverReasons(owns, settings, ids, custom.placements);
               cases += 1;
               if (server.length) locked += 1;
               if (JSON.stringify(browser) !== JSON.stringify(server)) {
@@ -144,6 +149,9 @@ describe("a card job needs Pro for the same reasons in the browser and on the se
     expect(serverReasons(OWNERSHIP[1], settings("heirloom"), ["r1"])).toEqual([]);
     expect(serverReasons(OWNERSHIP[1], settings("poster"), ["r1"])).toEqual(["theme"]);
     expect(serverReasons(OWNERSHIP[1], settings("heirloom", { themeLooks: { heirloom: { fontScale: 1.1 } } }), ["r1"])).toEqual(["font_size"]);
+    expect(serverReasons(OWNERSHIP[0], settings("document"), ["r1"], { r1: { layout: "side" } })).toEqual(["font_size"]);
+    expect(serverReasons(OWNERSHIP[0], settings("document"), ["r1"], { r1: { layout: "auto" } })).toEqual([]);
+    expect(serverReasons(OWNERSHIP[0], settings("document"), ["r1"], { gone: { layout: "side" } })).toEqual([]);
     expect(serverReasons(OWNERSHIP[0], settings("document"), ["r1", "r2"])).toEqual(["multi_recipe"]);
     expect(serverReasons(OWNERSHIP[3], { template: "poster", cardSize: "card-6x4" }, ["r1", "r2"])).toEqual(["theme", "card_size", "multi_recipe"]);
     expect(serverReasons(OWNERSHIP[2], { template: "poster", cardSize: "card-6x4", themeLooks: { poster: { stacked: true } } }, ["r1", "r2"])).toEqual([]);

@@ -610,6 +610,11 @@ export interface RecipePagePlacement {
       one recipe sets this on that recipe alone, so it never turns links on for
       the rest of the book. */
   showSourceUrl?: boolean;
+  /** Per-recipe override of the theme's Ingredients and steps layout
+      (lib/recipeLayoutChoice.ts), cards and cookbooks alike: `undefined` =
+      follow the book. Added 2026-12-21; a release before it ignores the key
+      and the recipe follows the book. */
+  layout?: "auto" | "side" | "stacked";
   /**
    * The photo this recipe was imported with, once the cook has replaced it.
    *

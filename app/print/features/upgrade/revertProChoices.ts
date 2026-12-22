@@ -3,6 +3,8 @@ import { DEFAULT_FONT_SCALE } from "@/lib/fontScale";
 import { DEFAULT_ART_SCALE } from "@/lib/artScale";
 import { DEFAULT_PHOTO_SCALE } from "@/lib/photoScale";
 import type { ProjectMeta } from "@/lib/project";
+import { ownLayoutChoice } from "@/lib/recipeLayoutChoice";
+import type { RecipePagePlacement } from "@/types/recipe";
 import { withLook, type ThemeLooks } from "@/lib/themeLooks";
 import type { ToastAction } from "@/lib/useToast";
 
@@ -27,6 +29,7 @@ export function revertProChoices({
   locks: { themeLocked, cardSizeLocked, fontScaleLocked },
   meta,
   setElementStyle,
+  setItemPlacement,
   pickTemplate,
   setCardSize,
   setThemeLooks,
@@ -40,6 +43,8 @@ export function revertProChoices({
   locks: { themeLocked: boolean; cardSizeLocked: boolean; fontScaleLocked: boolean };
   meta: ProjectMeta;
   setElementStyle: (page: string, element: string, style: ElementStyle) => void;
+  /** A recipe's own layout off Auto is Pro too (lib/recipeLayoutChoice). */
+  setItemPlacement: (itemId: string, placement: RecipePagePlacement) => void;
   pickTemplate: (template: RecipePrintTemplate) => void;
   setCardSize: (size: PrintCardSize) => void;
   setThemeLooks: (change: ThemeLooks | ((looks: ThemeLooks) => ThemeLooks)) => void;
@@ -49,7 +54,12 @@ export function revertProChoices({
 }) {
   const before = { template, cardSize, themeLooks };
   const resizedParts: Array<{ page: string; element: string; size: ElementStyle }> = [];
+  const ownLayouts: Array<{ id: string; layout: RecipePagePlacement["layout"] }> = [];
   if (fontScaleLocked) {
+    for (const [id, placement] of Object.entries(meta.itemPlacements ?? {})) {
+      const own = ownLayoutChoice(placement);
+      if (own && own !== "auto") ownLayouts.push({ id, layout: own });
+    }
     for (const [page, look] of Object.entries(meta.pageLooks ?? {})) {
       for (const [element, style] of Object.entries(look.elements ?? {})) {
         if ((style.textSize !== undefined && style.textSize !== 1) || (style.partScale !== undefined && style.partScale !== 1)) {
@@ -77,6 +87,7 @@ export function revertProChoices({
   // can't put a new lock in place of the old one.
   if (fontScaleLocked || themeLocked) setThemeLooks((looks) => withLook(looks, nextTemplate, freeLook));
   for (const part of resizedParts) setElementStyle(part.page, part.element, { textSize: undefined, partScale: undefined });
+  for (const own of ownLayouts) setItemPlacement(own.id, { layout: undefined });
   close();
   const verb = trigger === "download_button" ? "download" : "print";
   showToast(`Back to free settings. Ready to ${verb}.`, {
@@ -86,6 +97,7 @@ export function revertProChoices({
       setCardSize(before.cardSize);
       setThemeLooks(before.themeLooks);
       for (const part of resizedParts) setElementStyle(part.page, part.element, part.size);
+      for (const own of ownLayouts) setItemPlacement(own.id, { layout: own.layout });
     },
   });
 }

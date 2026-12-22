@@ -28,10 +28,12 @@ describe("one recipe's own changes", () => {
     const overrides = recipeOverrides(
       "a",
       recipe({ stepsHeading: "Method", notesHeading: "" }),
-      { pageLayout: "image-spread", showSourceUrl: false },
+      { pageLayout: "image-spread", showSourceUrl: false, layout: "auto" },
       looks,
     );
-    expect(overrides).toEqual({ photo: true, link: true, sizes: ["steps"], headings: ["stepsHeading", "notesHeading"] });
+    expect(overrides).toEqual({ photo: true, link: true, layout: true, sizes: ["steps"], headings: ["stepsHeading", "notesHeading"] });
+    // A layout this release can't read follows the book, so it isn't marked.
+    expect(recipeOverrides("a", recipe(), { layout: "diagonal" } as never, undefined).layout).toBe(false);
     for (const placement of [{ showPhoto: false }, { photoAbove: true }] as RecipePagePlacement[]) {
       expect(recipeOverrides("a", recipe(), placement, undefined).photo).toBe(true);
     }

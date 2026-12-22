@@ -192,7 +192,7 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
   function revertToFree() {
     revertProChoices({
       template, cardSize, themeLooks, locks: { themeLocked, cardSizeLocked, fontScaleLocked }, meta: projectMeta.meta,
-      setElementStyle: projectMeta.setElementStyle, pickTemplate, setCardSize, setThemeLooks,
+      setElementStyle: projectMeta.setElementStyle, setItemPlacement: projectMeta.setItemPlacement, pickTemplate, setCardSize, setThemeLooks,
       trigger: proUpgradeTrigger, close: () => setShowProUpgradeDialog(false), showToast,
     });
   }
