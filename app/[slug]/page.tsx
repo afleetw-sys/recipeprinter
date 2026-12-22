@@ -454,6 +454,11 @@ export default async function SeoLandingPage({ params }: PageProps) {
               )}
             </div>
           )}
+          {page.comparison.priceLine && (
+            <p className="mt-cp-4 text-cp-body text-ink-soft leading-relaxed">
+              <PriceText>{page.comparison.priceLine}</PriceText>
+            </p>
+          )}
           {/* Where the other column came from. A table of claims about someone
               else's product is only as good as the reader's way of checking
               it, so the competitor's own pages are one click away. */}
