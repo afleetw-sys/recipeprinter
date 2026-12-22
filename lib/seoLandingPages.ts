@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EXAMPLE_COOKBOOK } from "@/lib/exampleCookbook";
 import { pageMetadata, SITE_NAME } from "@/lib/seo";
 import type { ImportTab } from "@/types/recipe";
 import type { FeatureCard } from "@/lib/seoAssets";
@@ -3322,7 +3323,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     exampleCookbookCard: {
       afterPlainSection: "What to consider before printing your cookbook",
       heading: "See a print-ready cookbook",
-      body: "Apt 305 Recipes is a real RecipePrinter download: 25 US Letter pages, edge to edge, with a cover, contents page and page numbers.",
+      body: `Apt 305 Recipes is a real RecipePrinter download: ${EXAMPLE_COOKBOOK.pageCount} US Letter pages, edge to edge, with a cover, contents page and page numbers.`,
     },
     faqHeading: "Questions about printing your own cookbook",
     faqs: [
@@ -3756,7 +3757,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     exampleCookbookCard: {
       afterHowTo: true,
       heading: "See a cookbook made as a gift",
-      body: "Apt 305 Recipes was made for a set of roommates: 15 recipes they cooked together, in 5 chapters, with a dedication and photos from their nights in.",
+      body: `Apt 305 Recipes was made for a set of roommates: ${EXAMPLE_COOKBOOK.recipeCount} recipes they cooked together, in ${EXAMPLE_COOKBOOK.chapterCount} chapters, with a dedication and photos from their nights in.`,
     },
     title: "Personalized Recipe Book Gift Ideas | RecipePrinter",
     description:

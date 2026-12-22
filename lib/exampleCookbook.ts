@@ -13,7 +13,7 @@ export const EXAMPLE_COOKBOOK = {
   title: "Apt 305 Recipes",
   pdfHref: `${DIR}/apt-305-recipes.pdf`,
   downloadName: "Apt-305-Recipes-RecipePrinter-example.pdf",
-  pageCount: 25,
+  pageCount: 24,
   recipeCount: 15,
   chapterCount: 5,
   /** 8.5 × 11 in with 0.125 in bleed on every edge (630 × 810 pt). */
@@ -22,7 +22,7 @@ export const EXAMPLE_COOKBOOK = {
   pages: [
     { src: `${DIR}/page-03.webp`, alt: "The cookbook's contents page, with five chapters and page numbers." },
     { src: `${DIR}/page-01.webp`, alt: "The cover of Apt 305 Recipes." },
-    { src: `${DIR}/page-22.webp`, alt: "A recipe page for Peanut Butter Blossoms, with a photo of the cookies." },
+    { src: `${DIR}/page-21.webp`, alt: "A recipe page for Peanut Butter Blossoms, with a photo of the cookies." },
   ],
   /** Rendered size of each page image, in pixels (the PDF's 630 × 810 pt). */
   pageWidth: 640,
