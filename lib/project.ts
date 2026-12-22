@@ -24,7 +24,7 @@ import {
   type FieldSwitchId,
   type FieldSwitches,
 } from "@/lib/recipeFields";
-import { normalizeBookHeadings, normalizeBookWords, withBookHeading, withBookHeadingShown, withBookWord, withBookWordShown, type BookHeadings, type BookWords, type PrintedWordKind, type RecipeHeadingKind } from "@/lib/recipeHeadings";
+import { normalizeBookHeadings, normalizeBookWords, withBookHeading, withBookHeadingShown, withBookWord, withBookWordShown, type BookHeadings, type BookWords, type PrintedWordKind, type RecipeHeadingKind } from "@/lib/bookWords";
 import { sessionStore } from "@/lib/storage";
 import { DEFAULT_CARD_SIZE, withoutBookLayout } from "@/lib/book/layoutReset";
 import { META_SESSION_KEY, recoverWorkingDraft, saveWorkingDraft } from "@/lib/workingDraft";
