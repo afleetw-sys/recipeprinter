@@ -149,7 +149,7 @@ export function ThemeCustomizePanel({
   /** Recipe design (components/print/PrintConfigPanel.tsx): only one half,
       under that panel's own header and tabs. Absent: both, under this view's
       own header, as Customize theme was. */
-  section?: "appearance" | "layout";
+  section?: "appearance" | "layout" | "photos";
   /** What leads Layout, before the sizes: a card's print size. */
   layoutLead?: ReactNode;
   /** Where the photos go, between Arrangement and Photo size. */
@@ -163,13 +163,38 @@ export function ThemeCustomizePanel({
   /** No Reset bar: Recipe design puts each group's Reset by its heading. */
   footless?: boolean;
 }) {
-  const showAppearance = section !== "layout";
-  const showLayout = section !== "appearance";
+  const showAppearance = !section || section === "appearance";
+  const showLayout = !section || section === "layout";
   const photoLabel = cookbook ? "Recipe photo size" : "Photo size";
   // Art that takes turns does so by chapter in a book (every recipe in a
   // chapter shares one) and by recipe on cards (`styleIndex` in
   // lib/usePrintSheets.tsx), so the choice says which.
   const alternating = cookbook ? "Alternating by chapter" : "Alternating by recipe";
+  // Where the photos go and how big: Recipe design's Photos section, or the
+  // end of Layout where there are no sections.
+  const photoRows = (
+    <>
+      {photoPlacement}
+      {/* Its own row now, under where the photo goes (Amelia's mockup,
+          2026-12-21), not in Scale's breakdown. */}
+      {photosShown && (
+        <DesignRow
+          label="Photo size"
+          extra={proMarked && normalizePhotoScale(photoScale) !== DEFAULT_PHOTO_SCALE ? <ProBadge variant="inline" label={false} tooltip="This photo size is Pro" /> : undefined}
+        >
+          <MenuSelect
+            label={photoLabel}
+            labelHidden
+            placeholder=""
+            value={String(normalizePhotoScale(photoScale))}
+            options={PHOTO_SCALES.map((scale) => ({ value: String(scale), label: PHOTO_SCALE_LABELS[scale] }))}
+            onChange={(value) => setPhotoScale(normalizePhotoScale(Number(value ?? DEFAULT_PHOTO_SCALE)))}
+          />
+        </DesignRow>
+      )}
+
+    </>
+  );
   return (
     <div className="recipe-config-section recipe-config-section--customize">
       {!section && <div className="recipe-customize__header">
@@ -306,27 +331,12 @@ export function ThemeCustomizePanel({
 
       <LayoutControl value={recipeLayout} onChange={setRecipeLayout} autoLayout={autoLayout} proMarked={proMarked && recipeLayout !== "auto"} />
 
-      {photoPlacement}
-      {/* Its own row now, under where the photo goes (Amelia's mockup,
-          2026-12-21), not in Scale's breakdown. */}
-      {photosShown && (
-        <DesignRow
-          label="Photo size"
-          extra={proMarked && normalizePhotoScale(photoScale) !== DEFAULT_PHOTO_SCALE ? <ProBadge variant="inline" label={false} tooltip="This photo size is Pro" /> : undefined}
-        >
-          <MenuSelect
-            label={photoLabel}
-            labelHidden
-            placeholder=""
-            value={String(normalizePhotoScale(photoScale))}
-            options={PHOTO_SCALES.map((scale) => ({ value: String(scale), label: PHOTO_SCALE_LABELS[scale] }))}
-            onChange={(value) => setPhotoScale(normalizePhotoScale(Number(value ?? DEFAULT_PHOTO_SCALE)))}
-          />
-        </DesignRow>
-      )}
+      {!section && photoRows}
 
       {layoutExtras}
       </>}
+
+      {section === "photos" && photoRows}
 
       {/* Pinned to the panel's foot, under whatever scrolls above it. In
           Recipe design (a `section`) the foot is there only while there is

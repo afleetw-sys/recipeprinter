@@ -680,13 +680,14 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
     const wordKinds = PRINTED_WORD_KINDS.filter((kind) => kind !== (cookbookMode ? "onBack" : "nextPage"));
     const capital = (word: string) => word.charAt(0).toLocaleUpperCase() + word.slice(1);
     // Whether a recipe says where it runs on is the book's switch (#670,
-    // PrintedExtrasFields), so those words get no eye of their own: two
-    // controls for one thing. Their rows rest while it's off.
+    // lib/recipeFields "continued"). Its words' eyes are that switch, so
+    // there's one control for it, not a checkbox as well (Amelia,
+    // 2026-12-21): hiding one hides them all, as the book prints.
     const runOn: PrintedWordKind[] = ["continued", "onBack", "nextPage"];
     const runOnPrinted = extraPrinted(projectMeta.meta.fieldSwitches, "continued");
     return (
       <BookWordFields
-        switches={<PrintedExtrasFields cookbook={cookbookMode} />}
+        switches={cookbookMode ? <PrintedExtrasFields cookbook except={["continued"]} /> : undefined}
         headings={RECIPE_HEADING_KINDS.map((kind) => ({
             kind,
             label: DEFAULT_RECIPE_HEADINGS[kind],
@@ -703,7 +704,13 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
             placeholder: DEFAULT_PRINTED_WORDS[kind],
             hidden: runOn.includes(kind) ? !runOnPrinted || bookWords?.[kind] === "" : bookWords?.[kind] === "",
             onCommit: (typed: string) => projectMeta.setBookWord(kind, typed),
-            onShownChange: runOn.includes(kind) ? undefined : (shown: boolean) => projectMeta.setBookWordShown(kind, shown),
+            onShownChange: runOn.includes(kind)
+              ? (shown: boolean) => {
+                  projectMeta.setFieldShown("continued", shown, cookbookMode);
+                  // A word emptied before the switch existed comes back too.
+                  if (shown && bookWords?.[kind] === "") projectMeta.setBookWordShown(kind, true);
+                }
+              : (shown: boolean) => projectMeta.setBookWordShown(kind, shown),
           }))}
       />
     );

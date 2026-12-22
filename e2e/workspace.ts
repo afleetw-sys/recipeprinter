@@ -125,11 +125,11 @@ export async function startCookbook(
   return { uid, email, projectId };
 }
 
-/** Recipe design's Customize tab, for every recipe (the panel's book-wide
-    settings). */
+/** Recipe design's Layout tab, for every recipe (the panel's book-wide
+    settings every theme shares). */
 export async function showBookSettings(page: Page) {
   await expect(page.getByRole("complementary", { name: "Recipe design" })).toBeVisible();
-  const customize = page.getByRole("button", { name: "Customize", exact: true }).filter({ visible: true });
+  const customize = page.getByRole("button", { name: "Layout", exact: true }).filter({ visible: true });
   if ((await customize.count()) > 0 && (await customize.first().getAttribute("aria-pressed")) !== "true") {
     await customize.first().click();
   }
@@ -143,7 +143,7 @@ export async function openThemes(page: Page) {
   await expect(page.locator(".recipe-template-option").filter({ visible: true }).first()).toBeVisible();
 }
 
-/** Sets every recipe's Photo placement, from Recipe design's Customize. */
+/** Sets every recipe's Photo placement, from Recipe design's Layout. */
 export async function choosePhotoPlacement(page: Page, placement: string) {
   await showBookSettings(page);
   const trigger = page.getByRole("button", { name: /^Photo placement/ }).filter({ visible: true }).first();
