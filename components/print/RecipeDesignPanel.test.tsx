@@ -104,18 +104,25 @@ describe("Recipe design panel", () => {
     expect(props.setMobileDrawer).not.toHaveBeenCalled();
   });
 
-  it("customizes the chosen theme from its tile in Basics, with a way back to the themes", () => {
-    renderPanel();
-    expect(themes()).toBeGreaterThan(5);
-    expect(screen.queryByRole("button", { name: /^Title font/i })).toBeNull();
-    fireEvent.click(document.querySelector<HTMLButtonElement>(".recipe-template-customize")!);
-    const theme = group("Customize this theme")!;
-    expect(themes()).toBe(0);
-    expect(within(theme).getByRole("checkbox", { name: /background color/i })).toBeTruthy();
-    expect(within(theme).getByRole("button", { name: /^Title font/i })).toBeTruthy();
-    expect(within(theme).queryByRole("radiogroup", { name: "Layout" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Back to themes" }));
-    expect(themes()).toBeGreaterThan(5);
+  it("customizes the chosen theme from its tile or the list's heading, with a way back to the themes", () => {
+    const ways = {
+      tile: () => document.querySelector<HTMLButtonElement>(".recipe-template-customize")!,
+      heading: () => screen.getByRole("button", { name: "Customize this theme" }),
+    };
+    for (const [way, button] of Object.entries(ways)) {
+      cleanup();
+      renderPanel();
+      expect(themes(), way).toBeGreaterThan(5);
+      expect(screen.queryByRole("button", { name: /^Title font/i })).toBeNull();
+      fireEvent.click(button());
+      const theme = group("Customize this theme")!;
+      expect(themes(), way).toBe(0);
+      expect(within(theme).getByRole("checkbox", { name: /background color/i })).toBeTruthy();
+      expect(within(theme).getByRole("button", { name: /^Title font/i })).toBeTruthy();
+      expect(within(theme).queryByRole("radiogroup", { name: "Layout" })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Back to themes" }));
+      expect(themes(), way).toBeGreaterThan(5);
+    }
   });
 
   it("sets Layout out under three headings every theme shares, all open", () => {

@@ -16481,10 +16481,9 @@ button.rp-project-title:hover {
   visibility: hidden;
 }
 
-/* The chosen tab a shade darker than the panel's other chips, so which one
-   is open reads at a glance (Amelia, 2026-12-21). */
+/* The chosen tab is the same grey as Add recipe's button (Amelia, 2026-12-22). */
 .recipe-design-panel__tabs .segmented-control__thumb {
-  background: color-mix(in srgb, var(--cp-ink) 7.5%, var(--cp-page));
+  background: var(--cp-surface-strong);
 }
 /* A word switched off: its row dims and its field rests, the eye still on. */
 .recipe-design-words__row.is-hidden > .recipe-page-fields__row {
@@ -16502,4 +16501,43 @@ button.rp-project-title:hover {
 span.recipe-design-words__eye {
   flex: none;
   display: inline-block;
+}
+
+/* Theme's heading row: Customize sits at its right end, so it's there
+   without finding the chosen tile (Amelia, 2026-12-22). */
+.recipe-design-panel__themes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.recipe-design-panel__customize {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-small);
+  font-weight: 500;
+  cursor: pointer;
+}
+.recipe-design-panel__customize:hover {
+  color: var(--cp-ink-soft);
+}
+.recipe-design-panel__customize:focus-visible {
+  outline: var(--cp-focus-ring);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+@media (pointer: coarse) {
+  .recipe-design-panel__customize {
+    position: relative;
+  }
+  .recipe-design-panel__customize::after {
+    content: "";
+    position: absolute;
+    inset: -12px -10px;
+  }
 }

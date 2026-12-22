@@ -3,7 +3,7 @@
 import type { AutoLayoutOutcome, RecipeLayoutChoice } from "@/lib/recipeLayoutChoice";
 import type { Access } from "@/lib/access/plans";
 import { useEffect, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
-import { ChevronLeftIcon, ICON_SIZE, XIcon } from "@/components/icons";
+import { ChevronLeftIcon, ChevronRightIcon, ICON_SIZE, XIcon } from "@/components/icons";
 import { MenuSelect } from "@/components/MenuSelect";
 import { SegmentedControl } from "@/components/Controls";
 import { PrintSetupControls } from "@/components/print/PrintSetupControls";
@@ -374,7 +374,20 @@ export function PrintConfigPanel({
             <>
             {!cookbookMode && setupControls("print")}
             <div className="recipe-config-section recipe-design-panel__themes">
-              <span className="recipe-config-label">Theme</span>
+              {/* Customize also leads the list, so it's there without finding
+                  the chosen tile (Amelia, 2026-12-22). */}
+              <div className="recipe-design-panel__themes-head">
+                <span className="recipe-config-label">Theme</span>
+                <button
+                  type="button"
+                  className="recipe-design-panel__customize"
+                  aria-label="Customize this theme"
+                  onClick={() => setThemeCustomizing(true)}
+                >
+                  Customize
+                  <ChevronRightIcon size={ICON_SIZE.sm} />
+                </button>
+              </div>
               <ThemePicker
                 template={template}
                 setTemplate={setTemplate}
