@@ -13,16 +13,14 @@ const DIR = "/examples/apt-305-recipes";
 export const EXAMPLE_COOKBOOK = {
   title: "Apt 305 Recipes",
   pdfHref: `${DIR}/apt-305-recipes.pdf`,
-  downloadName: "Apt-305-Recipes-RecipePrinter-example.pdf",
   pageCount: 24,
   recipeCount: 15,
   chapterCount: 5,
   /** 8.5 × 11 in with 0.125 in bleed on every edge (630 × 810 pt). */
   format: "US Letter, edge to edge",
-  /** Eight pages in book order, shown four across: cover, dedication,
-      contents, a chapter opener, recipes. Light pages only, so none jumps
-      out of the set (the full-page Mai Tai photo did). */
-  pages: [1, 2, 3, 4, 5, 9, 10, 21].map((n) => `${DIR}/page-${String(n).padStart(2, "0")}.webp`),
+  /** Three pages, left to right: the cover, the contents page and a recipe
+      page with its photo (Amelia, 2026-12-21). */
+  pages: [1, 3, 21].map((n) => `${DIR}/page-${String(n).padStart(2, "0")}.webp`),
   /** Rendered size of each page image, in pixels (the PDF's 630 × 810 pt). */
   pageWidth: 640,
   pageHeight: 823,
