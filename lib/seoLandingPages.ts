@@ -3486,6 +3486,8 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     // Where they'll end up, not where they start: the card lying on the
     // cookbook page printed from it.
     heroImage: "handwritten-to-printed-hero",
+    heroImageAlt:
+      "A handwritten recipe card for Matthew's Oatmeal Cookies beside the spiral-bound cookbook page RecipePrinter made from it, with a photo of the card on the facing page.",
     // Straight from the hero into the steps: no "Why RecipePrinter" reasons
     // or customer quote (Amelia, 2026-12-21).
     noProof: true,
@@ -3498,16 +3500,16 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       "Turn handwritten recipe cards, notebooks and old recipes into a personalized cookbook. Automatically import your recipes and preview your cookbook for free.",
     h1: "Turn handwritten recipes into a cookbook",
     lede:
-      "Take photos of your handwritten recipe cards, notebooks and old recipe pages. RecipePrinter automatically reads your recipes and lays out a cookbook you can personalize and print.",
+      "Photograph or scan your handwritten recipe cards, notebooks and old recipe pages. RecipePrinter automatically turns them into editable recipes and lays out a cookbook you can personalize and print.",
     howToHeading: "How to turn handwritten recipes into a cookbook",
     howTo: [
       {
-        name: "Photograph your recipes",
-        text: "Take photos of your recipe cards, handwritten notebooks or old recipe pages.",
+        name: "Photograph or scan your recipes",
+        text: "Take clear photos of your recipe cards, notebooks or old recipe pages in good lighting.",
       },
       {
-        name: "Watch your cookbook come together",
-        text: "RecipePrinter reads your recipes and automatically formats them into cookbook pages you can review and edit.",
+        name: "Review your recipes",
+        text: "RecipePrinter automatically pulls in the ingredients and instructions. Review your recipes and make any necessary corrections.",
       },
       {
         name: "Personalize and print",
@@ -3520,18 +3522,22 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         body:
           "Include photos of the original recipe cards alongside readable ingredients and instructions, so the little notes and familiar handwriting aren't lost.",
         image: "handwritten-card-in-book",
+        imageAlt:
+          "A family cookbook open to Mom's McCoy's Chocolate Cake, with a photo of the handwritten recipe card facing the typed recipe and the original card beside the book.",
       },
       {
         heading: "All those years of recipes in one book",
         body:
-          "Bring together recipes from old notebooks, recipe boxes, magazine clippings and websites. RecipePrinter handles the formatting, page layouts, table of contents and page numbers.",
+          "Bring together family recipes from different generations, including handwritten cards, old notebooks, magazine clippings and online favorites. RecipePrinter handles the formatting, page layouts, table of contents and page numbers.",
         image: "cookbook-contents",
+        imageAlt: "A cookbook's contents page listing Breads, Mains and Desserts with page numbers, beside the chapter list being reordered.",
       },
       {
         heading: "Give everyone a copy",
         body:
           "Download your finished cookbook as a PDF and print as many copies as you like at home or through your preferred printing service.",
         image: "spiral-and-binder",
+        imageAlt: "Two printed family cookbooks with photo collage covers, one spiral-bound and one in a 3-ring binder.",
       },
     ],
     faqHeading: "Handwritten recipe cookbook questions",
