@@ -16314,14 +16314,6 @@ button.rp-project-title:hover {
     inset: -8px;
   }
 }
-/* The note under the group's title, close to it, at the panel's caption
-   size. */
-.recipe-design-words__note {
-  margin: -4px 0 2px;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-caption);
-  line-height: 1.4;
-}
 
 /* Layout's sections (Amelia, 2026-12-21): a line saying they apply across
    all themes, then Recipe layout, Photos and Recipe headings & fields. Each
@@ -16329,6 +16321,10 @@ button.rp-project-title:hover {
    panel reads as a design sidebar rather than a long form. */
 .recipe-design-panel .recipe-config-panel__scroll:has(.recipe-design-section, .recipe-design-every) {
   gap: 0;
+}
+/* Basics: its size and its themes a little further apart (Amelia, 2026-12-22). */
+.recipe-design-panel .recipe-config-panel__scroll {
+  gap: 30px;
 }
 .recipe-design-section,
 .recipe-design-every {
@@ -16371,7 +16367,8 @@ button.rp-project-title:hover {
   gap: 10px;
 }
 .recipe-design-section__head {
-  min-height: 40px;
+  /* A touch more room between sections (Amelia, 2026-12-22). */
+  min-height: 44px;
 }
 .recipe-design-section__title {
   margin: 0;
@@ -16384,14 +16381,14 @@ button.rp-project-title:hover {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 2px 0 16px;
+  padding: 2px 0 20px;
 }
 .recipe-design-panel .recipe-design-section__body .recipe-config-section--customize {
   gap: 14px;
 }
 /* Layout's lead: Scale, a hairline, then the layout tiles. */
 .recipe-design-section--lead .recipe-config-section--customize > .recipe-config-section:has(.recipe-layout-style) {
-  padding-top: 14px;
+  padding-top: 18px;
   border-top: 1px solid var(--cp-line);
 }
 /* The Reset on Scale's line sits after its value and fine-tune toggle. */
@@ -16553,6 +16550,18 @@ span.recipe-design-words__eye {
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+.recipe-design-drill {
+  padding: 16px 0;
+}
+.recipe-design-drill__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.recipe-design-drill__note {
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-caption);
 }
 .recipe-design-drill__title {
   font-size: var(--cp-fs-small);

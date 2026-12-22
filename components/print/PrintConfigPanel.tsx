@@ -2,7 +2,7 @@
 
 import type { AutoLayoutOutcome, RecipeLayoutChoice } from "@/lib/recipeLayoutChoice";
 import type { Access } from "@/lib/access/plans";
-import { useEffect, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
+import { useEffect, useId, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
 import { ChevronLeftIcon, ChevronRightIcon, ICON_SIZE, XIcon } from "@/components/icons";
 import { MenuSelect } from "@/components/MenuSelect";
 import { SegmentedControl } from "@/components/Controls";
@@ -191,6 +191,7 @@ export function PrintConfigPanel({
   // Recipe headings & fields open on a page of their own, a step in from
   // Layout, so Layout stays short (Amelia, 2026-12-22).
   const [fieldsOpen, setFieldsOpen] = useState(false);
+  const fieldsRowId = useId();
   const photoStyleTip = photoStyleTipShown?.state ?? null;
   // The photo-style tip points at Layout's Photos, so it brings that
   // tab (and the book's scope) forward rather than pointing at something hidden.
@@ -438,8 +439,19 @@ export function PrintConfigPanel({
                 </section>
                 {section("Photos", customize("photos"))}
                 {layoutExtras && (
-                  <button type="button" className="recipe-design-drill" onClick={() => setFieldsOpen(true)}>
-                    <span className="recipe-design-drill__title">Recipe headings &amp; fields</span>
+                  <button
+                    type="button"
+                    className="recipe-design-drill"
+                    aria-labelledby={`${fieldsRowId}-title`}
+                    aria-describedby={`${fieldsRowId}-note`}
+                    onClick={() => setFieldsOpen(true)}
+                  >
+                    {/* What's inside, under its name, so the row says what
+                        it opens (Amelia, 2026-12-22). */}
+                    <span className="recipe-design-drill__text">
+                      <span className="recipe-design-drill__title" id={`${fieldsRowId}-title`}>Recipe headings &amp; fields</span>
+                      <span className="recipe-design-drill__note" id={`${fieldsRowId}-note`}>Rename or hide any word your recipes print.</span>
+                    </span>
                     <ChevronRightIcon size={ICON_SIZE.sm} />
                   </button>
                 )}

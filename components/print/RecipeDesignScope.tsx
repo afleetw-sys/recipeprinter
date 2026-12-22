@@ -263,7 +263,6 @@ export function BookWordFields({
 }) {
   return (
     <div className="recipe-config-section recipe-design-headings recipe-design-words">
-      <p className="recipe-design-words__note">Rename or hide any word your recipes print.</p>
       {switches && <div className="recipe-design-words__switches">{switches}</div>}
       <div className="recipe-page-fields" role="group" aria-label="Words on every recipe">
         {[...headings, ...words].map((field) => (
