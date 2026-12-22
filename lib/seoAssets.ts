@@ -143,14 +143,16 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   // customer's design; the flow itself was checked on staging 2026-12-22 (a
   // 50-page Canva cookbook: 50 recipes found, ingredients and steps intact).
   "canva-import": {
-    src: "/images/canva-import-arrow.jpg",
+    src: "/images/canva-import-cookbook.jpg",
     width: 2400,
     height: 1436,
     alt:
       "A Canva cookbook link pasted into RecipePrinter's Add recipes box, with an arrow to the contents pages it made, listing 48 recipes with their page numbers.",
   },
+  // Nothing tilted (Amelia, 2026-12-22): the newest recipe is marked by its
+  // outline alone. Its card was rotated level from the earlier tilted file.
   "addrecipes-cookbook": {
-    src: "/images/cookbook-add-flat.jpg",
+    src: "/images/cookbook-add-straight.jpg",
     width: 2400,
     height: 1436,
     alt:
