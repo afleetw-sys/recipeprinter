@@ -172,8 +172,14 @@ baseline that later measurements compare against.
 
 - **Every change ships as a PR against `claude/wizardly-brahmagupta-w9htl1`** (production's branch),
   from a fresh branch in its own worktree. Work branches get no Vercel preview (see Deployment).
-  Never commit straight to that branch, and never push it. Branch protection requires the PR to be
-  up to date and CI green, admins included.
+  Never commit straight to that branch, and never push it. It merges only through GitHub's **merge
+  queue** (ruleset "Production: merge queue", 2026-12-22, admins included): CI must be green on the
+  PR, then **`scripts/queue.sh <n> [<n>…]`** adds it to the queue (it refuses a PR whose required
+  checks aren't green; with no arguments it lists the queue). The queue tests it on top of the
+  current tip plus anything queued ahead and merges that exact commit when verify, rules and e2e
+  pass. Never `gh pr merge` (it asks for auto-merge, which is off, and fails), never "update branch"
+  to catch up, and never build a batch branch: queue several ready PRs at once and the queue builds
+  them together, one deploy.
 - **Develop locally; use staging on purpose.** Iterate with `npm run dev` or `npm run dev:staging`.
   Put a change on staging with `scripts/stage.sh <branch> [<branch>…]`, which makes staging exactly
   production plus those branches in one build; never merge into `staging` by hand. Whether a change
@@ -185,8 +191,8 @@ baseline that later measurements compare against.
   ([docs/workstreams.md](docs/workstreams.md), 2026-12-14). Fixes, docs, tooling and work she has
   already approved merge without asking once `npm run verify` and CI are green and any staging check
   the change needs is done. A new feature or design direction, pricing,
-  credentials, configuration, deleting anything, and customer emails still need her. Never
-  `gh pr merge --auto`: auto-merge would merge before e2e finishes.
+  credentials, configuration, deleting anything, and customer emails still need her. Queue a PR
+  only once its own CI is green, since joining the queue is the decision to ship it.
 - **Which work is whose:** [docs/workstreams.md](docs/workstreams.md). Pick one workstream, claim it
   through its branch and roadmap row, and record where it stands before stopping. No workstream
   depends on a particular conversation.
