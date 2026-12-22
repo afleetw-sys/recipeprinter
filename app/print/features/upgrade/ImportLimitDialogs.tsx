@@ -37,7 +37,7 @@ export interface ImportLimitDialogsProps {
 
 export function ImportLimitDialogs({ recipeChoiceAnchorPresent, recipeChoiceLimit, recipeChoiceCounts, showProUpgradeDialog, cookbookMode, cookbookPrice, cookbookOffer, cookbookFullPrice, cookbookPurchaseBusy, deckMobile, addChosen, purchaseCookbookAndContinue, openProUpgradeDialog, bookCapDialog, setBookCapDialog, setAddAfterBookBought }: ImportLimitDialogsProps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
-  const { recipeChoice, holdRecipeChoice } = useRecipeChoiceStore();
+  const { recipeChoice, settleRecipeChoice } = useRecipeChoiceStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const queue = useQueueStore();
   return (
@@ -63,11 +63,11 @@ export function ImportLimitDialogs({ recipeChoiceAnchorPresent, recipeChoiceLimi
             phone={deckMobile}
             onAdd={(chosen) => {
               addChosen(recipeChoice, chosen);
-              holdRecipeChoice(null);
+              settleRecipeChoice(recipeChoice.itemId);
             }}
             onCancel={() => {
               queue.addChosenRecipes(recipeChoice, []);
-              holdRecipeChoice(null);
+              settleRecipeChoice(recipeChoice.itemId);
             }}
             onGetAll={() => {
               if (cookbookMode) {
