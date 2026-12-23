@@ -1259,19 +1259,6 @@
   line-height: 1.18;
 }
 
-/* Where else a linked recipe is ("Also in Family Cookbook"): so it is never a
-   surprise that an edit here changes it there. Quiet, one line. */
-.recipe-page-rail__linked {
-  display: block;
-  overflow: hidden;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-label);
-  font-weight: 500;
-  line-height: 1.18;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* PowerPoint-style "new slide" tile: the last child of the already-scrolling
    `.recipe-page-rail` (see its own `overflow-y: auto` above). `flex-shrink: 0`
    plus `position: sticky; bottom: 0` means it just sits below the last
@@ -4891,6 +4878,14 @@ textarea.recipe-page-fields__input {
   color: var(--cp-accent);
   font-size: var(--cp-fs-caption);
   font-weight: 800;
+}
+
+/* A question that can wait (updates from another project): regular weight. */
+.recipe-toast--quiet span {
+  font-weight: 500;
+}
+.recipe-toast--quiet .recipe-toast__action {
+  white-space: nowrap;
 }
 
 /* Failure tone. The toast is the ONLY place an import failure appears, so a

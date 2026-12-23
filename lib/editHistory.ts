@@ -434,8 +434,8 @@ function keepLink(current: unknown, restored: unknown): unknown {
 }
 
 /**
- * A linked recipe took fields from another project (see lib/linkedRecipes).
- * That is not an edit here, so it is not undoable, but undoing an edit made
+ * A linked recipe took fields nobody was asked about, since they change nothing
+ * on the page (see `LinkedUpdate.settled` in lib/linkedRecipeStore). That is not an edit here, so it is not undoable, but undoing an edit made
  * here BEFORE it must not put those fields back the way they were either: undo
  * writes a recipe back whole, and would quietly revert the other project's
  * change, which then syncs out as if the cook had made it. So every recorded

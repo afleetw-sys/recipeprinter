@@ -17,8 +17,9 @@ import { cardSwitchesFromCookbook, FieldSwitchId } from "@/lib/recipeFields";
 import { sessionStore } from "@/lib/storage";
 import type { QueueItem, Recipe } from "@/types/recipe";
 import { stashPendingImport } from "@/lib/pendingImport";
+import { madeFromTitle } from "@/lib/project";
 import { uid as newItemId } from "@/lib/ids";
-import { BOOK_FROM_CARDS_KEY, CARDS_FROM_COOKBOOK_KEY, recipeToShare, SOLO_CARDS_KEY } from "@/lib/linkedRecipes";
+import { BOOK_FROM_CARDS_KEY, CARDS_FROM_COOKBOOK_KEY, CARDS_SOURCE_KEY, recipeToShare, SOLO_CARDS_KEY } from "@/lib/linkedRecipes";
 import { printProjectFingerprint } from "@/lib/printSave";
 import { shouldSaveOnLeave } from "@/lib/printAutosave";
 import { User } from "firebase/auth";
@@ -57,25 +58,27 @@ export function useCardsAndCookbook({ cookPilotUser, cookbookMode, recipeCount, 
   /**
    * Opens the chosen recipes as a new card job, saved to Projects.
    *
-   * With `keepInSync` (the dialog's checkbox, on by default) each recipe joins
-   * (or starts) its shared record, so an edit on a card reaches the book and
-   * the other way round. Without it the cards are separate copies, to trim for
-   * a card without touching the book. The copies travel to /print through the ordinary
+   * Signed in, each recipe joins (or starts) its shared record, so an edit on
+   * a card is offered to the book and the other way round, and the cards are
+   * named after the book. The copies travel to /print through the ordinary
    * pending-import hand-off, by way of /print-cards, which sets the book aside
    * the way "New recipe cards" does. The book is saved on the way out, like
    * leaving by the logo. Signed out there is no account to share through, so
-   * the cards are plain copies of a book nobody has saved.
+   * the cards are plain copies of a book nobody has saved; `linked: false`
+   * makes plain copies too (a paywall's "print one on its own").
    */
-  async function printRecipesAsCards(itemIds: string[], keepInSync: boolean) {
+  async function printRecipesAsCards(itemIds: string[], linked = true) {
     const chosen = itemIds
       .map((id) => items?.find((item) => item.id === id))
       .filter((item): item is QueueItem & { recipe: Recipe } => Boolean(item?.recipe) && item?.status === "ready");
     if (chosen.length === 0) return;
-    const copies = await copiesForNewJob(chosen, keepInSync);
-    // Cards kept in step with the book show the lines the book shows (see
+    const copies = await copiesForNewJob(chosen, linked);
+    // Cards linked to the book show the lines the book shows (see
     // `cardSwitchesFromCookbook`); separate copies start as any new cards do.
     if (copies.some((copy) => copy.link)) sessionStore.setJson(CARDS_FROM_COOKBOOK_KEY, cardSwitchesFromCookbook(fieldSwitches));
     else sessionStore.remove(CARDS_FROM_COOKBOOK_KEY);
+    if (linked) sessionStore.setJson(CARDS_SOURCE_KEY, { title: madeFromTitle(projectMeta.meta) });
+    else sessionStore.remove(CARDS_SOURCE_KEY);
     sessionStore.remove(BOOK_FROM_CARDS_KEY);
     track("print_as_cards", { recipeCount: copies.length, linked: copies.some((copy) => copy.link) });
     await leaveForNewJob(copies);
@@ -125,7 +128,7 @@ export function useCardsAndCookbook({ cookPilotUser, cookbookMode, recipeCount, 
    * or survives only in a page that checkout might reload. The welcome every new
    * book opens with says how many are waiting.
    */
-  async function makeCookbookFromCards(keepInSync: boolean) {
+  async function makeCookbookFromCards() {
     const recipes = (items ?? []).filter(
       (item): item is QueueItem & { recipe: Recipe } => Boolean(item.recipe) && item.status === "ready" && !isBookPage(item),
     );
@@ -133,12 +136,13 @@ export function useCardsAndCookbook({ cookPilotUser, cookbookMode, recipeCount, 
     const first = IMPORT_ALLOWANCE_LIVE && !proBookMember ? recipes.slice(0, FREE_COOKBOOK_RECIPES) : recipes;
     const waitingIds = recipes.slice(first.length).map((item) => item.id);
     const waiting = waitingIds.length;
-    const copies = await copiesForNewJob(first, keepInSync);
+    const copies = await copiesForNewJob(first);
     sessionStore.remove(CARDS_FROM_COOKBOOK_KEY);
     sessionStore.setJson(BOOK_FROM_CARDS_KEY, {
       projectId: savedToProfile && cookPilotUser ? cookbookProjectId : null,
       waitingIds,
-      linked: keepInSync,
+      linked: true,
+      title: madeFromTitle(projectMeta.meta),
     });
     track("make_cookbook_from_cards", { recipeCount: recipes.length, waiting, linked: copies.some((copy) => copy.link) });
     await leaveForNewJob(copies);
@@ -147,7 +151,7 @@ export function useCardsAndCookbook({ cookPilotUser, cookbookMode, recipeCount, 
       signed in (lib/linkedRecipeStore), plain copies otherwise. */
   async function copiesForNewJob(
     chosen: Array<QueueItem & { recipe: Recipe }>,
-    linked: boolean,
+    linked = true,
   ): Promise<QueueItem[]> {
     const owner = linked ? (cookPilotUser?.uid ?? null) : null;
     const { shareRecipe } = await import("@/lib/linkedRecipeStore");
@@ -235,8 +239,8 @@ export function useCardsAndCookbook({ cookPilotUser, cookbookMode, recipeCount, 
           )
           .filter((item) => !inBook.has(item.link?.id ?? linkedRecipeId(sourceId, item.id)));
         const { shareRecipe } = await import("@/lib/linkedRecipeStore");
-        // Kept the same as the cards, or separate copies: what the cook chose
-        // when the book was made.
+        // Separate copies only for a book whose cook chose that, when it was a
+        // choice.
         const linked = projectMeta.meta.fillFromLinked !== false;
         const copies = await Promise.all(
           rest.map(async (item): Promise<QueueItem> => {

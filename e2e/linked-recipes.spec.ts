@@ -7,7 +7,7 @@ import { LINK, RECIPE_TITLE, deckSettled, openRecipePage, saved, selectedPage, a
 /**
  * Print as recipe cards, end to end: the one part of linked recipes that needs
  * a real browser, because it navigates (the book is set aside on the way to a
- * new card job) and then reopens the book. The merge rule, conflicts, removal
+ * new card job) and then reopens the book. The merge rule, answers, removal
  * and purchase gates are unit tests (lib/linkedRecipe*.test.ts).
  *
  * Desktop only: a phone reaches pages through the structure sheet, and its
@@ -30,7 +30,7 @@ async function linkedRecordsText(request: APIRequestContext, uid: string): Promi
 
 const servings = (page: Page) => selectedPage(page).getByRole("textbox", { name: "Servings", exact: true });
 
-test("a book's recipe printed as a card stays the same recipe, and the cards are kept in Projects", async ({
+test("cards printed from a book are named after it, and an edit on one is offered to the book, never made there", async ({
   page,
   request,
 }) => {
@@ -54,22 +54,17 @@ test("a book's recipe printed as a card stays the same recipe, and the cards are
   await page.getByRole("banner").getByRole("button", { name: "More", exact: true }).click();
   await page.getByRole("menuitem", { name: /Print as recipe cards/ }).click();
   const dialog = page.getByRole("dialog", { name: "Print as recipe cards" });
-  // Opens with the recipe on screen ticked; tick it if it wasn't.
-  const row = dialog.getByRole("checkbox", { name: `Add ${RECIPE_TITLE}`, exact: true });
-  if (await row.count()) await row.click();
+  // Every recipe is ticked already.
   await expect(dialog.getByRole("checkbox", { name: `Don't add ${RECIPE_TITLE}`, exact: true })).toBeVisible();
-  // Kept in step with the book unless the cook unticks it.
-  await expect(dialog.getByRole("checkbox", { name: /Recipe edits update both the cards and the cookbook/ })).toBeChecked();
   await dialog.getByRole("button", { name: /Print as a recipe card/ }).click();
 
-  // A card job of that recipe, saying where else it is.
+  // A card job of that recipe.
   await expect(page).toHaveURL(/\/print$/);
   await deckSettled(page);
   const rail = page.getByRole("navigation", { name: "Pages" });
   await expect(rail.getByText(RECIPE_TITLE).first()).toBeVisible();
-  await expect(rail.getByText(/^Also in /)).toBeVisible();
 
-  // An edit on the card reaches the shared recipe.
+  // An edit on the card is there for the book to be offered.
   await openRecipePage(page);
   await servings(page).fill("7");
   await servings(page).press("Tab");
@@ -80,12 +75,20 @@ test("a book's recipe printed as a card stays the same recipe, and the cards are
   // The cards are saved as their own project, beside the book, with one recipe.
   await expect.poll(async () => (await savedProjectIds(request, uid)).length).toBe(2);
 
-  // The book, reopened, has the card's edit.
-  await page.goto("/projects");
-  await page.locator(`a[href="/print?project=${projectId}"]`).click();
-  await expect(page).toHaveURL(/\/print/);
+  // Named after the book (its cover's title).
+  await saved(page);
+  await expect(page.getByRole("button", { name: /^Recipe cards from .+, rename$/ })).toBeVisible();
+  await page.goto(`/print?project=${projectId}`);
   await deckSettled(page);
+
+  // The book asks first. Its recipe is untouched until the cook says yes.
+  const offer = page.locator(".recipe-toast");
+  await expect(offer).toContainText(`${RECIPE_TITLE} was updated in`);
   await openRecipePage(page);
+  await expect(servings(page)).not.toHaveValue("7");
+  await offer.getByRole("button", { name: "Apply changes" }).click();
   await expect(servings(page)).toHaveValue("7");
+  await expect(offer).toHaveCount(0);
+  await saved(page);
   expect(await savedProjectIds(request, uid)).toHaveLength(2);
 });

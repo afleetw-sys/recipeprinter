@@ -1009,15 +1009,14 @@ function PrintPage() {
 
 
   /* ── Linked recipes ──────────────────────────────────────────────────────
-     A recipe used in a cookbook and in the cards printed from it is one
-     recipe: an edit in either reaches the other (app/print/state/linkedRecipes.ts). */
-  const { linkedNote } = usePrintLinkedRecipes({
+     An edit in a cookbook is offered to the cards made from it, and the other
+     way round (app/print/state/linkedRecipes.ts). */
+  const { linkedUpdates } = usePrintLinkedRecipes({
     uid: cookPilotUser?.uid ?? null,
     savedProjectId: savedToProfile ? savedProjectId : null,
     ready: queue.hydrated && !projectLoading && projectAttachChecked && items !== null,
     items: items ?? null,
-    cookbookProjectId,
-    });
+  });
   const { replaceInRecipes } = useOrganizeReplace();
 
   const { savedRecipesSource } = useSavedRecipesSource({ cookPilotUser, cookbookProjectId });
@@ -1025,17 +1024,10 @@ function PrintPage() {
   const { setPrintCardsInitialIds, setPrintCardsOpen, makeCookbookFromCards, printCardsOpen, printCardsInitialIds, printRecipesAsCards, printOneOnItsOwn } = useCardsAndCookbook({ cookPilotUser, cookbookMode, recipeCount, fieldSwitches, proBookMember, savedToProfile, cookbookProjectId, ownPhotosOnly, autosaveEnabledForCurrentMode, currentLayoutSettings, handleSaveProject, leavingHomeRef, router, openBookBought });
   const cookbookInstead = useCookbookInstead({ cookbookMode, recipeCount, signedIn: Boolean(cookPilotUser), makeCookbook: makeCookbookFromCards, proBusy, setProUpgradeTrigger, continueProCheckout, setShowProUpgradeDialog, price: cookbookPrice, fullPrice: cookbookFullPrice, discount: cookbookOffer.discount, partner: isPartner });
 
-  /** Opens "Print as recipe cards" with these recipes ticked: the rail's
-      selection, or the recipe on screen. */
-  function openPrintAsCards(ids?: string[]) {
-    const initial =
-      ids ??
-      (effectiveRailSelection.size > 0
-        ? orderedRailSelection()
-        : activeNavItem?.kind === "recipe"
-          ? [activeNavItem.recipeId]
-          : []);
-    setPrintCardsInitialIds(initial);
+  /** Opens "Print as recipe cards" with every recipe ticked, or just these
+      (the rail's own menu, on the recipes it was opened for). */
+  function openPrintAsCards(ids: string[] = []) {
+    setPrintCardsInitialIds(ids);
     setPrintCardsOpen(true);
   }
 
@@ -1458,7 +1450,7 @@ function PrintPage() {
           } as CSSProperties
         }
       >
-        <RailPane {...{ organizeWide, railWidths, commitRailWidth, resetRailWidth, exitOrganizeMode, enterOrganizeMode, sidePanelsHidden, setSidePanelsHidden, settingsOverlay, recipeCount, railBookHeader, bookCapReached, hasGiftCredit, buyBookThenAdd, multiRecipeAddLocked, railScrollRef, railDrag, railSelection, previewCardSize, previewTemplate, previewFontScale, previewPhotoScale, continueOnBack, organizeMode, cookbookView, navItems, navIndexForSheet, railRows, sheets, spreads, sections, sectionForNavItem, sectionAndIndexForItem, sectionTitleForId, itemIdsForSection, renameSectionEverywhere, requestDeleteSection, moveSectionInBook, activeNavIndex, focusedSheet, focusSheetInSpread, selectImport, activeImportId, goToPageSlide, missingBookPages, addBookPage, pendingImportItems, openAddRecipeBelow, addSectionDivider, addBlankPage, makeSectionFromSelection, moveRecipesToSection, removeRecipesFromChapter, linkedNote, cookbookMode, openPrintAsCards, replaceInRecipes }} />
+        <RailPane {...{ organizeWide, railWidths, commitRailWidth, resetRailWidth, exitOrganizeMode, enterOrganizeMode, sidePanelsHidden, setSidePanelsHidden, settingsOverlay, recipeCount, railBookHeader, bookCapReached, hasGiftCredit, buyBookThenAdd, multiRecipeAddLocked, railScrollRef, railDrag, railSelection, previewCardSize, previewTemplate, previewFontScale, previewPhotoScale, continueOnBack, organizeMode, cookbookView, navItems, navIndexForSheet, railRows, sheets, spreads, sections, sectionForNavItem, sectionAndIndexForItem, sectionTitleForId, itemIdsForSection, renameSectionEverywhere, requestDeleteSection, moveSectionInBook, activeNavIndex, focusedSheet, focusSheetInSpread, selectImport, activeImportId, goToPageSlide, missingBookPages, addBookPage, pendingImportItems, openAddRecipeBelow, addSectionDivider, addBlankPage, makeSectionFromSelection, moveRecipesToSection, removeRecipesFromChapter, cookbookMode, openPrintAsCards, replaceInRecipes }} />
 
         <DeckPane {...{ renderPhoneSaveControl, historyControls, renderProUpgradeButton, access, singleRecipePrintView, cookbookView, previewMeasuring, previewDims, spreadWidth, stackSpreads, previewCardSize, previewTemplate, previewFontScale, previewPhotoScale, continueOnBack, twoPerSheetOffered, setBookShowSourceUrl, fieldSwitches, setFieldShown, recipeHasPhoto, cookbookMode, photoStyle, singleRecipeOnly, sheets, navItems, spreads, sections, navIndexForSheet, firstNavIndexBySheet, activeNavIndex, activeNavItem, activeRecipeItem, focusedSheet, focusSheetInSpread, canvasSide, setCanvasSide, deckScale, deckZoom, requestDeleteNavItem, missingBookPages, addBookPage, togglePagesPanel, pagesPanelOpen, closePagesPanel, goToPageSlide, bookRoom, bookStatusLine, bookCapReached, recipeCount, hasGiftCredit, addBlankPage, itemIdsForSection, buyBookThenAdd, openAddRecipeBelow, requestDeleteSection, openChapterPhoneMenu, sectionForNavItem, renameSectionEverywhere, removeRecipesFromChapter, moveRecipesToSection, makeSectionFromSelection, setPendingDelete, addStructureSection, moveRecipeToSection, moveRecipeToNewSection, openPhotoDialog, stepDeckZoom, setDeckZoom, deckRef, slideRefs, goToSlide, keepEditingRef, showEmptyFields, toggleShowEmptyFields, restoreHeadings, addField, activeInlineEdit, editingSectionId, setEditingSectionId, editingSectionTitle, newSectionTitleId, setEditingSectionTitle, editSectionTitle, commitSectionEdit, startSectionEdit, coverSideFromNavItem, coverForSide, defaultCover, setCoverForSide, coverPhotoCandidates, renderPagePhotoControl, renderCardPhotoControl, renderArtPhotoControl, bookSectionImages, renderCoverPhotoControl, renderImagePagePhotoControl, deckPendingImports, replacingRecipe, printDifferentRecipe, activeImportId, selectImport, failedImports, tryAnotherImportWay, importsUnlimited, openProUpgradeDialog, openImageLimitPaywall, cardDeckDrawn }} />
 
@@ -1526,7 +1518,7 @@ function PrintPage() {
           intro={signInIntro()}
         />
       )}
-      <PrintToast />
+      <PrintToast linkedUpdates={linkedUpdates} />
     </div>
     </BookUploadsProvider>
     </QuietThemeProvider>

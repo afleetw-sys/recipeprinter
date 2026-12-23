@@ -474,8 +474,8 @@ export interface QueueItem {
    * that URL after a reload — and what the save-time sweep uploads from.
    */
   localPhotoId?: string;
-  /** This recipe is shared with other projects and kept in step with them.
-      See lib/linkedRecipes.ts. */
+  /** This recipe is shared with other projects: an edit in one is offered to
+      the others. See lib/linkedRecipes.ts. */
   link?: RecipeLink;
   addedAt: number;
 }
@@ -491,6 +491,10 @@ export interface RecipeLink {
   id: string;
   rev: number;
   base: Record<string, string>;
+  /** Changes made elsewhere that the cook was offered here and turned down,
+      as the fingerprint of each field's version ("" = the field removed), so
+      the same change isn't offered twice. */
+  declined?: Record<string, string>;
 }
 
 /* ── Print project ────────────────────────────────────────────────────────
