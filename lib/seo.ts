@@ -433,6 +433,7 @@ export const FAQ: FaqItem[] = [
     answer:
       "Yes. Add your recipes to a cookbook, sort them into chapters, and choose a cover. RecipePrinter builds the table of contents and page numbers for you. Then print it at home on US Letter or send the file to Lulu or Blurb for a hardcover or spiral bound cookbook.",
     guides: [
+      "cookbook-maker",
       "family-recipe-book",
       "preserve-family-recipes",
       "how-to-print-a-cookbook",

@@ -67,10 +67,9 @@ export type ComparisonValue = boolean | string;
 export type SeoLandingPage = {
   slug: string;
   /**
-   * The date this page's content was last read end to end and signed off
-   * (YYYY-MM-DD). Not rendered — it marks which pages have had a real pass and
-   * feeds the sitemap's <lastmod>, so "we reviewed this" and "we told Google it
-   * changed" can never drift apart. Leave unset until a page is actually done.
+   * The date a person last read this page end to end and signed it off
+   * (YYYY-MM-DD). Not rendered, and not what the sitemap says: the day the page
+   * last changed is in lib/pageDates.json. Leave unset until a page is done.
    */
   copyReviewed?: string;
   /**
@@ -79,18 +78,6 @@ export type SeoLandingPage = {
    * deliberate relevance, crop, and alt-text review.
    */
   imagesReviewed?: string;
-  /**
-   * The day this page's rendered content last changed (YYYY-MM-DD), and what
-   * <lastmod> is built from.
-   *
-   * Separate from `copyReviewed` because the two are different facts and were
-   * drifting apart the moment anything was edited: `copyReviewed` means a human
-   * read the page end to end and signed it off, so bumping it to refresh a
-   * sitemap date would claim a sign-off that never happened, and leaving it
-   * alone told Google a page rewritten today was last touched in July. Edit
-   * copy, set this. Read the page through and approve it, set the other.
-   */
-  contentUpdated?: string;
   primaryKeyword: string;
   secondaryKeywords: string[];
   intent: "Utility SEO" | "Organization SEO" | "Preservation and Gift SEO";
@@ -502,7 +489,6 @@ function cookbookLinks(...slugs: CookbookSlug[]): { href: string; label: string 
 export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   {
     slug: "print-recipe-from-website",
-    contentUpdated: "2026-10-06",
     copyReviewed: "2026-09-02",
     primaryKeyword: "print recipe from website",
     secondaryKeywords: [
@@ -626,7 +612,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-recipe-without-ads",
-    contentUpdated: "2026-10-05",
     imagesReviewed: "2026-10-05",
     copyReviewed: "2026-09-02",
     primaryKeyword: "print recipe without ads",
@@ -727,7 +712,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "convert-recipe-to-pdf",
-    contentUpdated: "2026-10-10",
     imagesReviewed: "2026-10-05",
     copyReviewed: "2026-09-02",
     primaryKeyword: "convert recipe to PDF",
@@ -824,7 +808,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   {
     slug: "recipe-card-printer",
     captureReassurance: "4×6 cards come with Pro. Full pages print free.",
-    contentUpdated: "2026-10-05",
     copyReviewed: "2026-09-09",
     primaryKeyword: "printable recipe card generator",
     secondaryKeywords: [
@@ -929,7 +912,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   {
     slug: "print-multiple-recipes",
     captureReassurance: "Printing several recipes at once comes with Pro. Printing one at a time is free.",
-    contentUpdated: "2026-10-10",
     copyReviewed: "2026-10-05",
     primaryKeyword: "print multiple recipes",
     secondaryKeywords: [
@@ -1023,7 +1005,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-recipe-from-photo",
-    contentUpdated: "2026-10-10",
     copyReviewed: "2026-10-02",
     primaryKeyword: "print a recipe from a photo",
     secondaryKeywords: [
@@ -1131,7 +1112,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-recipe-from-screenshot",
-    contentUpdated: "2026-10-06",
     copyReviewed: "2026-10-02",
     primaryKeyword: "print recipe from screenshot",
     secondaryKeywords: [
@@ -1231,7 +1211,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     slug: "print-pinterest-recipes",
     importFieldLabel: "Pinterest link",
     importPlaceholder: "Paste Pinterest link",
-    contentUpdated: "2026-10-06",
     copyReviewed: "2026-09-07",
     primaryKeyword: "print Pinterest recipes",
     secondaryKeywords: [
@@ -1336,7 +1315,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     slug: "print-instagram-recipes",
     importFieldLabel: "Instagram link",
     importPlaceholder: "Paste Instagram link",
-    contentUpdated: "2026-10-06",
     copyReviewed: "2026-09-09",
     primaryKeyword: "print Instagram recipes",
     secondaryKeywords: [
@@ -1435,7 +1413,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     importFieldLabel: "Facebook link",
     importPlaceholder: "Paste Facebook link",
     heroImage: "buffalo-chicken",
-    contentUpdated: "2026-11-30",
     copyReviewed: "2026-09-16",
     primaryKeyword: "print recipe from Facebook",
     secondaryKeywords: [
@@ -1548,7 +1525,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     heroImage: "crunchwrap",
     heroImageAlt:
       "A printed Crunchwrap Supreme recipe card beside the finished crunchwrap.",
-    contentUpdated: "2026-10-05",
     copyReviewed: "2026-10-02",
     primaryKeyword: "print TikTok recipes",
     secondaryKeywords: [
@@ -1673,7 +1649,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-paprika-recipes",
-    contentUpdated: "2026-11-30",
     copyReviewed: "2026-10-02",
 
     primaryKeyword: "print Paprika recipes",
@@ -1787,7 +1762,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     importFieldLabel: "YouTube link",
     importPlaceholder: "Paste YouTube link",
     heroImage: "souvlaki",
-    contentUpdated: "2026-10-05",
     copyReviewed: "2026-10-02",
     primaryKeyword: "print recipe from YouTube",
     secondaryKeywords: [
@@ -1906,7 +1880,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-social-media-recipes",
-    contentUpdated: "2026-11-30",
     primaryKeyword: "print recipes from social media",
     // Not the per-app phrases ("print TikTok recipes" and so on): each is
     // another page's primary, and this page links to all five instead.
@@ -2049,7 +2022,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "screen-free-cooking",
-    contentUpdated: "2026-10-10",
     primaryKeyword: "screen-free cooking",
     secondaryKeywords: [
       "cook without your phone",
@@ -2171,7 +2143,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-meal-plan-recipes",
-    contentUpdated: "2026-10-05",
     primaryKeyword: "print meal plan recipes",
     // The step AFTER planning: RecipePrinter is not a meal planner or grocery
     // app (lib/seo.ts FAQ, llms.txt), so no "meal planner" terms here. And not
@@ -2287,7 +2258,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "organize-recipes",
-    contentUpdated: "2026-10-06",
     copyReviewed: "2026-10-02",
     captureHeading: "Start with one recipe",
     importSubmitLabel: "Make it printable",
@@ -2414,7 +2384,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "recipe-binder",
-    contentUpdated: "2026-11-11",
     copyReviewed: "2026-11-11",
     importSubmitLabel: "Start a recipe binder",
     startsCookbook: true,
@@ -2575,7 +2544,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "digitize-recipe-cards",
-    contentUpdated: "2026-10-10",
     copyReviewed: "2026-10-02",
     primaryKeyword: "digitize recipe cards",
     secondaryKeywords: [
@@ -2698,7 +2666,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   {
     slug: "preserve-family-recipes",
     importPlaceholder: "Photograph a handwritten card, or drop a scan",
-    contentUpdated: "2026-10-10",
     // Signed off on the writing. One image is still owed: "Keep the original,
     // cook from the copy" wants a photograph of the printed copy lying beside
     // the handwritten card it came from, which is the whole claim in one frame
@@ -2792,7 +2759,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "family-recipe-book",
-    contentUpdated: "2026-12-19",
     copyReviewed: "2026-10-07",
     imagesReviewed: "2026-10-07",
     // Guide intent, but the input belongs at the top like everywhere else: a
@@ -2895,7 +2861,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "make-your-own-cookbook",
-    contentUpdated: "2026-12-19",
     copyReviewed: "2026-10-06",
     imagesReviewed: "2026-10-06",
     primaryKeyword: "make your own cookbook",
@@ -3021,7 +2986,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "cookbook-maker",
-    contentUpdated: "2026-12-14",
     copyReviewed: "2026-10-06",
     imagesReviewed: "2026-10-06",
     primaryKeyword: "cookbook maker",
@@ -3202,7 +3166,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "how-to-print-a-cookbook",
-    contentUpdated: "2026-12-16",
     copyReviewed: "2026-12-16",
     primaryKeyword: "how to print a cookbook",
     // Facts about each destination come from lib/printDestinations.ts and
@@ -3369,7 +3332,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "printable-cookbook-pdf",
-    contentUpdated: "2026-12-21",
     copyReviewed: "2026-12-21",
     // Export facts come from lib/cookbookPresets.ts (what the download dialog
     // builds), the same source /how-to-print-a-cookbook is written from. No
@@ -3477,7 +3439,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "handwritten-recipes-to-cookbook",
-    contentUpdated: "2026-12-21",
     copyReviewed: "2026-12-21",
     primaryKeyword: "turn handwritten recipes into a cookbook",
     secondaryKeywords: [
@@ -3601,7 +3562,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     // Photos: a Paprika photo is the cook's own, so a book shows it without
     // `websitePhotos` (lib/bookPhotos.ts).
     slug: "paprika-to-cookbook",
-    contentUpdated: "2026-12-15",
     primaryKeyword: "make a cookbook from Paprika recipes",
     secondaryKeywords: [
       "Paprika cookbook",
@@ -3732,7 +3692,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "recipe-book-gift",
-    contentUpdated: "2026-12-15",
     copyReviewed: "2026-10-02",
     primaryKeyword: "recipe book gift",
     secondaryKeywords: [
@@ -3875,7 +3834,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "christmas-recipe-book",
-    contentUpdated: "2026-12-15",
     copyReviewed: "2026-10-02",
     primaryKeyword: "Christmas recipe book",
     secondaryKeywords: [
@@ -3980,7 +3938,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "bridal-shower-recipe-book",
-    contentUpdated: "2026-12-01",
     primaryKeyword: "bridal shower recipe book",
     // Not "turn handwritten recipes into a cookbook": that is
     // /handwritten-recipes-to-cookbook's primary, linked from here instead.
@@ -4120,7 +4077,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     // has, the cook's own recipes, and on "cookbook gift card", which almost
     // nobody sells (Amelia, 2026-12-02).
     slug: "gift-for-someone-who-loves-to-cook",
-    contentUpdated: "2026-12-03",
     primaryKeyword: "gift for someone who loves to cook",
     secondaryKeywords: [
       "gift for mom who loves to cook",
@@ -4246,7 +4202,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "just-the-recipe-alternative",
-    contentUpdated: "2026-10-10",
     copyReviewed: "2026-09-02",
     primaryKeyword: "Just the Recipe alternative",
     // Deliberately narrow. This page used to also claim "print recipe without
@@ -4371,7 +4326,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "reciscan-alternative",
-    contentUpdated: "2026-10-10",
     copyReviewed: "2026-09-02",
     primaryKeyword: "ReciScan alternative",
     secondaryKeywords: [
@@ -4485,7 +4439,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "canva-recipe-card-alternative",
-    contentUpdated: "2026-10-10",
     primaryKeyword: "Canva recipe card alternative",
     // Not "recipe card maker" / "printable recipe card generator" or
     // "cookbook maker": those are /recipe-card-printer's and /cookbook-maker's,
@@ -4609,7 +4562,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "canva-cookbook-alternative",
-    contentUpdated: "2026-12-22",
     primaryKeyword: "Canva cookbook alternative",
     // Its own page, not a tab on /canva-recipe-card-alternative: a cookbook
     // visitor wants "Start a cookbook" and the per-book price, a card visitor
@@ -4739,7 +4691,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "createmycookbook-alternative",
-    contentUpdated: "2026-11-24",
     primaryKeyword: "CreateMyCookbook alternative",
     // Not "cookbook maker" or "family recipe book": those are other pages'
     // primaries, linked from here instead.

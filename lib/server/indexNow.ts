@@ -40,19 +40,23 @@ export function isSubmittableUrl(url: string): boolean {
 }
 
 /**
- * The sitemap URLs that are new, or whose <lastmod> moved, since the previous
- * production deploy. `previous` is that deploy's sitemap as url → lastmod.
+ * What this deploy should tell search engines about: the sitemap URLs that are
+ * new or whose <lastmod> moved since the previous production deploy, and the
+ * ones that left it, so a page folded into another is recrawled and its
+ * redirect found. `previous` is that deploy's sitemap as url → lastmod.
  */
 export function changedUrls(
   previous: Record<string, string>,
   current: { url: string; lastModified?: string | Date }[],
 ): string[] {
-  return current
+  const live = new Set(current.map(({ url }) => url));
+  const edited = current
     .filter(({ url, lastModified }) => {
       const lastmod = lastModified instanceof Date ? lastModified.toISOString() : String(lastModified ?? "");
       return previous[url] !== lastmod;
     })
     .map(({ url }) => url);
+  return [...edited, ...Object.keys(previous).filter((url) => !live.has(url))];
 }
 
 export type IndexNowResult =
