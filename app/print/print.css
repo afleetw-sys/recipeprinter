@@ -15256,7 +15256,11 @@ button.rp-project-title:hover {
 .rp-project-names > .rp-project-title {
   max-width: 100%;
 }
-/* In by the name's own border and padding, so their words line up. */
+/* In by the name's own border and padding, so their words line up, and up
+   over the padding below it, so the two read as one (Amelia, 2026-12-23). */
+.rp-project-names > .rp-project-title + .rp-made-from {
+  margin-top: -6px;
+}
 .rp-project-names > .rp-made-from {
   padding-left: calc(var(--cp-space-2) + 1px);
 }
