@@ -47,7 +47,8 @@ export type PartnerPerks = {
 
 /**
  * What an invite is, as CookPilot's `InviteKind`. A partner gets the partner page, the Partner menu
- * row and any referral codes; a gift gets the same free things with none of that (/welcome).
+ * row and a referral link; a gift gets the same free things with none of that (/welcome), and can
+ * join from Share and earn in the menu.
  * Missing on anything from before kinds, which were all partners.
  */
 export type InviteKind = "partner" | "gift";
@@ -68,12 +69,35 @@ export type PartnerMe =
       referralLink: string | null;
       discountCodes: string[];
       earning: "active" | "paused" | null;
+      /** Their link was made from their name when they claimed, and they may change it once. */
+      canChangeLink?: boolean;
+      /** They may make a link now: a gift joining as a partner, or a partner without one. */
+      linkOffer?: { suggested: string | null } | null;
       /** A partner with referral codes: accounts sent and commissions, in cents. */
       referrals: null | { accounts: number; pendingCents: number; readyCents: number; paidCents: number };
     };
 
 export function loadPartnerMe(): Promise<PartnerMe> {
   return call<PartnerMe>({ op: "me" });
+}
+
+export type SetLinkResult =
+  | { ok: true; referralLink: string }
+  | { ok: false; reason: "invalid" | "taken" | "not_allowed" };
+
+/** Makes the signed-in account's referral link. From a gift, this is what joins them as a partner. */
+export function setPartnerLink(name: string): Promise<SetLinkResult> {
+  return call<SetLinkResult>({ op: "link", code: name });
+}
+
+/** What's typed, as it will read in the link: spaces become hyphens. */
+export function cleanLinkName(typed: string): string {
+  return typed.toLowerCase().replace(/[\s_]+/g, "-");
+}
+
+/** Match LINK_PATTERN in CookPilot's recipePrinterPartnerLinkRules.ts, which also refuses some names. */
+export function isLinkName(name: string): boolean {
+  return /^[a-z0-9](?:[a-z0-9]|-(?!-)){1,22}[a-z0-9]$/.test(name) && /[a-z]/.test(name);
 }
 
 /** What an invite gives, without claiming it. Works signed out. */

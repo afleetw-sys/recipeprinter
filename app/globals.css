@@ -3150,6 +3150,23 @@
     border-color: var(--cp-accent);
     outline: none;
   }
+  /* The name in a partner's link: "recipeprinter.com/p/" and the input read as one field. */
+  .partner-link-field {
+    display: flex;
+    align-items: center;
+    cursor: text;
+  }
+  .partner-link-field:focus-within {
+    border-color: var(--cp-accent);
+    background: var(--cp-card);
+  }
+  .partner-link-field input {
+    min-width: 0;
+    flex: 1;
+    background: transparent;
+    font-weight: 600;
+    outline: none;
+  }
   /* The 6-digit sign-in code (CookPilotAuth's EmailCodeEntry): six boxes drawn
      under one invisible input that covers them, so paste and one-time-code
      autofill behave as in any field. Boxes take `.field`'s look; the box the

@@ -57,15 +57,20 @@ export default function PartnerTermsPage() {
       <LegalSection id="agreement" index={1} title="Agreement">
         <p>
           These Partner Terms are an agreement between you and {LEGAL_ENTITY} (&ldquo;we&rdquo; or
-          &ldquo;us&rdquo;), which runs RecipePrinter. They apply once you claim a partner invite, and
-          they sit alongside our{" "}
+          &ldquo;us&rdquo;), which runs RecipePrinter. They apply once you claim a partner invite, or
+          get a referral link from Share and earn in your account menu, and they sit alongside our{" "}
           <LegalInternalLink href="/terms">Terms of Service</LegalInternalLink> and{" "}
           <LegalInternalLink href="/privacy">Privacy Policy</LegalInternalLink>, which still cover
           your own use of RecipePrinter.
         </p>
         <p>
-          Your invite may come with free Pro, free cookbooks, a referral link, or discount codes. Your
-          partner page (Partner, in your account menu) always shows what yours includes.
+          You get a referral link, and your invite may also come with free Pro, free cookbooks, or
+          discount codes. Your partner page (Partner, in your account menu) always shows what yours
+          includes.
+        </p>
+        <p>
+          You can choose the name in your link. It can&apos;t be someone else&apos;s name or brand, or
+          suggest that you are RecipePrinter, and we may change one that does.
         </p>
         <p>You need to be at least 18 to be a partner.</p>
       </LegalSection>

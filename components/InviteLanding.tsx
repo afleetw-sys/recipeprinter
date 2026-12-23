@@ -16,8 +16,9 @@ import {
   peekPartnerInvite,
   redeemPartnerInvite,
 } from "@/lib/partner";
-import { rememberPartnerRow } from "@/lib/partnerMenu";
+import { rememberPartnerRow, type PartnerRow } from "@/lib/partnerMenu";
 import { GiftDashboard, PartnerDashboard } from "@/components/PartnerDashboard";
+import { PartnerJoin } from "@/components/PartnerLinkForm";
 
 /** Set across the reload after a claim, so the partner page comes back saying thank you. */
 const CLAIMED_KEY = "rp-partner-claimed";
@@ -48,9 +49,9 @@ const PRO_BODY = "Every theme, 4×6 cards, printing several recipes at once and 
  * What this partner's deal includes, shown before and after claiming. Each partner's deal is their
  * own (lib/partner.ts). Lifetime Pro is tied to the partnership, so it never says "for life".
  */
-type Deal = { perks: PartnerPerks; referralLink: string | null };
+type Deal = { perks: PartnerPerks; referralLink: string | null; kind: InviteKind };
 
-function perkList({ perks, referralLink }: Deal) {
+function perkList({ perks, referralLink, kind }: Deal) {
   const list: { Icon: typeof CrownIcon; title: string; body: string }[] = [];
   if (perks.pro === "lifetime") {
     list.push({ Icon: CrownIcon, title: "Pro", body: PRO_BODY });
@@ -81,11 +82,12 @@ function perkList({ perks, referralLink }: Deal) {
       });
     }
   }
-  if (referralLink) {
+  // Every partner gets a link: this one, or one made from their name when they claim.
+  if (kind === "partner") {
     list.push({
       Icon: LinkIcon,
       title: "Your referral link",
-      body: `Share recipeprinter.com/p/${referralLink.toLowerCase()} and earn a share of what the cooks you send buy.`,
+      body: `Share ${referralLink ? `recipeprinter.com/p/${referralLink.toLowerCase()}` : "it"} and earn a share of what the cooks you send buy.`,
     });
   }
   return list;
@@ -149,13 +151,21 @@ function kindOf(raw: InviteKind | undefined): InviteKind {
   return raw === "gift" ? "gift" : "partner";
 }
 
+/** The menu row that goes with this account's answer from the server. */
+function partnerRowFor(me: PartnerMe): PartnerRow {
+  if (!me.partner) return null;
+  if (kindOf(me.kind) === "partner") return "partner";
+  return me.linkOffer ? "join" : null;
+}
+
 /**
  * Where an invite lands: /partner (from /partner/{code}) for a partner, /welcome (from
  * /welcome/{code}) for a gift, and each one's own page afterwards (a partner reaches theirs from
  * the Partner row in the avatar menu). With an invite, signed in, it's claimed straight away
  * (lib/partner.ts), then the page reloads once, so RevenueCat's customer is read fresh and the
  * first cookbook already knows it's free. Without one, they see their deal (and a partner their
- * link and codes).
+ * link and codes). Someone with a gift who opens /partner (Share and earn in the menu) can join
+ * there; /welcome never mentions it.
  *
  * The route only sets the starting wording: the invite or account says which kind it really is,
  * so an invite switched from one kind to the other reads right from either link.
@@ -182,12 +192,23 @@ export function InviteLanding({ initialKind }: { initialKind: InviteKind }) {
       }
       forgetInviteCode();
       const claimed = kindOf(result.kind);
-      if (user) rememberPartnerRow(user.uid, claimed === "partner");
+      if (user) rememberPartnerRow(user.uid, claimed === "partner" ? "partner" : null);
       sessionStorage.setItem(CLAIMED_KEY, "1");
       window.location.replace(claimed === "gift" ? "/welcome" : "/partner");
     } catch {
       setView("failed");
     }
+  }
+
+  /** A link was made or changed: show what the server has now. Joining also makes them a partner. */
+  async function linkSaved(joined: boolean) {
+    const result = await loadPartnerMe();
+    if (!result.partner) return;
+    if (user) rememberPartnerRow(user.uid, partnerRowFor(result));
+    setKind(kindOf(result.kind));
+    setWelcome(joined);
+    setMe(result);
+    if (joined) window.scrollTo(0, 0);
   }
 
   useEffect(() => {
@@ -203,8 +224,7 @@ export function InviteLanding({ initialKind }: { initialKind: InviteKind }) {
       loadPartnerMe()
         .then((result) => {
           if (cancelled) return;
-          const accountKind = result.partner ? kindOf(result.kind) : null;
-          rememberPartnerRow(user.uid, accountKind === "partner");
+          rememberPartnerRow(user.uid, partnerRowFor(result));
           if (!result.partner) {
             setView("no_code");
             return;
@@ -232,7 +252,7 @@ export function InviteLanding({ initialKind }: { initialKind: InviteKind }) {
           .then((result) => {
             if (result.ok) {
               setKind(kindOf(result.kind));
-              setDeal({ perks: result.perks, referralLink: result.referralLink ?? null });
+              setDeal({ perks: result.perks, referralLink: result.referralLink ?? null, kind: kindOf(result.kind) });
             } else {
               if (result.reason === "not_found") forgetInviteCode();
               setView(result.reason);
@@ -261,10 +281,12 @@ export function InviteLanding({ initialKind }: { initialKind: InviteKind }) {
       <SiteHeader sticky chrome="page" />
       <main className="mx-auto w-full max-w-5xl px-cp-4 py-cp-5 sm:px-cp-6 sm:py-cp-7">
         {view === "dashboard" && me ? (
-          kind === "gift" ? (
-            <GiftDashboard partner={me} />
+          kind === "partner" ? (
+            <PartnerDashboard partner={me} welcome={welcome} onLinkSaved={() => linkSaved(false)} />
+          ) : initialKind === "partner" && me.linkOffer ? (
+            <PartnerJoin suggested={me.linkOffer.suggested} onJoined={() => linkSaved(true)} />
           ) : (
-            <PartnerDashboard partner={me} welcome={welcome} />
+            <GiftDashboard partner={me} />
           )
         ) : view === "sign_in" ? (
           <div className="mx-auto max-w-2xl rounded-xl border border-line bg-card px-cp-4 py-cp-6 sm:px-cp-7 sm:py-cp-7">

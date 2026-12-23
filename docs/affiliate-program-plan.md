@@ -131,6 +131,24 @@ a per-partner setting.
 - Commission is separate from perks and from the `partner` entitlement. Setting either is the same
   script.
 
+### Links partners make themselves (built 2026-12-23, not deployed)
+
+Amelia still sends the invites, so she chooses who's in. She no longer makes links.
+
+- **Partner invite:** claiming it makes a link from their name (the invite's, else their first
+  name). They can change it once; the first keeps crediting them.
+- **Gift invite:** nothing about earning on `/welcome`. Their avatar menu has **Share and earn**
+  (`recipePrinterCanJoin` on the user doc), which opens `/partner`: what it is, a name for their link,
+  and the partner terms. Joining makes them a partner at the default 20% and keeps their free things.
+- **A partner with no link** (claimed before this): **Create your referral link** on `/partner`.
+- **Paused by Amelia:** can't make a link or join again.
+- Rules: CookPilot `recipePrinterPartnerLinkRules.ts`; transactions: `recipePrinterPartnerLink.ts`.
+  These links are `affiliateCodes/{CODE}` docs with `linkOnly: true`, so one named like a discount
+  code is never credited for that discount. Discount codes still come from the script.
+- **Release order:** functions first, then the app. New fields are additive and an old app ignores
+  them; if the app is reverted, links already made keep crediting. Gifts claimed before this don't
+  have `recipePrinterCanJoin`: run the script's `--kind=gift --uid=<uid>` for each one, once.
+
 ### 3. Commissions (decoupled from the webhook)
 
 - **The webhook only records the event.** For `INITIAL_PURCHASE`, `RENEWAL`,
