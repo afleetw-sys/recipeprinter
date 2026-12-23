@@ -15244,16 +15244,21 @@ button.rp-project-title:hover {
   text-overflow: ellipsis;
 }
 /* The name, and under it which project it was made from: a column of their
-   own, so the count and the save cloud stay beside both. */
+   own, on one left edge (Amelia, 2026-12-23), so the count and the save cloud
+   stay beside both. */
 .rp-project-names {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   min-width: 0;
 }
 /* Shortens with an ellipsis, never running over the count beside it. */
 .rp-project-names > .rp-project-title {
   max-width: 100%;
+}
+/* In by the name's own border and padding, so their words line up. */
+.rp-project-names > .rp-made-from {
+  padding-left: calc(var(--cp-space-2) + 1px);
 }
 .rp-made-from {
   /* A long name ends in an ellipsis here, never widening the bar. */
