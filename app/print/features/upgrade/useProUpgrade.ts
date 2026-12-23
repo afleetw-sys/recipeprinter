@@ -18,7 +18,7 @@ import { offersImportPack } from "@/lib/importPackProduct";
 import { rememberedImportUsage } from "@/lib/importMeter";
 import { activeProLockReasons, type ProLockReason } from "@/lib/recipePrinterPurchases";
 import { SALE_CLAIM_PRO_EVENT } from "@/components/SaleBanner";
-import { track } from "@/lib/analytics";
+import { paywallViewed } from "@/lib/paywallSeen";
 import { DEFAULT_FONT_SCALE } from "@/lib/fontScale";
 import { DEFAULT_PHOTO_SCALE } from "@/lib/photoScale";
 import { DEFAULT_ART_SCALE, type ArtScale } from "@/lib/artScale";
@@ -154,7 +154,7 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
     setPrintedAtOpen(printed);
     // Which Add more the cook saw, so the count variant can be compared
     // with the general one. Only when the dialog says it (2 or more).
-    track("paywall_viewed", {
+    paywallViewed({
       trigger,
       ...paywallOffer(opening),
       ...printPaywallReason(trigger),

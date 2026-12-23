@@ -5,7 +5,7 @@ import type { CustomerInfo } from "@revenuecat/purchases-js";
 import { useCookPilotAuth } from "@/components/CookPilotAuth";
 import { ProUpgradeDialog } from "@/components/ProUpgradeDialog";
 import type { ProDialogImage } from "@/lib/proUpgradeCopy";
-import { track } from "@/lib/analytics";
+import { paywallViewed } from "@/lib/paywallSeen";
 import {
   forgetProUpgradeIntent,
   rememberProUpgradeIntent,
@@ -179,7 +179,7 @@ export function useStandaloneProUpgrade(
     const shown: { plans: readonly PaidPlan[]; start: PaidPlan } = sells ?? { plans: ["pro"], start: "pro" };
     const start = picked && shown.plans.includes(picked.plan) ? picked.plan : shown.start;
     if (!signInFor) {
-      track("paywall_viewed", {
+      paywallViewed({
         trigger,
         ...paywallOffer({ plans: shown.plans, start }),
         ...(offersImportPack(trigger, shown.plans) ? { packOffered: true as const } : {}),
