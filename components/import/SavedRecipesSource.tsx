@@ -8,6 +8,7 @@ import {
   selectableQueueIds,
   toggleSelection,
   toggleSingleSelection,
+  turnedAway,
 } from "@/lib/importSelection";
 import { buildLibraryRows, copiesOfLibraryRows, normalizeSourceUrl, type LibraryRecipeDoc, type LibraryRow } from "@/lib/recipeLibrary";
 import {
@@ -219,17 +220,18 @@ export function SavedRecipesSource({
   const visibleRows = useMemo(() => filterImportSummaries(rows, queryText), [rows, queryText]);
   const allVisibleSelected = allSelectableSelectedIn(visibleRows, addedIds, selectedIds);
 
+  const chosen = rows.filter((row) => selectedIds.has(row.queueId) && !addedIds.has(row.queueId));
+
   async function handleCommit(): Promise<LibraryCommitResult> {
     if (committing) return false;
-    const chosen = rows.filter((row) => selectedIds.has(row.queueId) && !addedIds.has(row.queueId));
     if (chosen.length === 0) return "nothing";
     setCommitting(true);
     setError(null);
     try {
       const copies = copiesOfLibraryRows(chosen.map((entry) => entry.row));
-      onAdd(copies);
-      setSelectedIds(new Set());
-      return true;
+      const left = turnedAway(chosen, await onAdd(copies));
+      setSelectedIds(new Set(left.map((entry) => entry.queueId)));
+      return left.length === 0;
     } catch {
       setError("We couldn't add those recipes. Please try again.");
       return false;
@@ -240,7 +242,7 @@ export function SavedRecipesSource({
 
   useEffect(() => {
     if (!commitRef) return;
-    commitRef.current = handleCommit;
+    commitRef.current = { commit: handleCommit, ticked: chosen.length };
     return () => {
       commitRef.current = null;
     };

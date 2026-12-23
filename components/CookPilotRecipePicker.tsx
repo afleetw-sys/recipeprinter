@@ -31,6 +31,7 @@ import {
   selectableQueueIds,
   toggleSelection,
   toggleSingleSelection,
+  turnedAway,
 } from "@/lib/importSelection";
 import type { QueueItem } from "@/types/recipe";
 import { EmptyState } from "@/components/EmptyState";
@@ -377,8 +378,8 @@ function SignedInCookPilotImport({
    */
   async function handleCommit(): Promise<LibraryCommitResult> {
     if (committing) return false;
-    if (selectedIds.size === 0) return "nothing";
     const targets = Array.from(selectedIds)
+      .filter((queueId) => !addedIds.has(queueId))
       .map((queueId) => byQueueId.get(queueId))
       .filter((summary): summary is CookPilotRecipeSummary => Boolean(summary));
     if (targets.length === 0) return "nothing";
@@ -386,13 +387,16 @@ function SignedInCookPilotImport({
     setCommitting(true);
     try {
       const { items: queueItems, failedIds } = await loadCookPilotQueueItems(user.uid, targets);
-      await onAddRecipes(queueItems);
-      const failed = new Set(failedIds.map(cookPilotQueueId));
-      setSelectedIds((current) => new Set(Array.from(current).filter((id) => failed.has(id))));
+      const landed = await onAddRecipes(queueItems);
+      const left = new Set([
+        ...failedIds.map(cookPilotQueueId),
+        ...turnedAway(queueItems, landed).map((item) => item.id),
+      ]);
+      setSelectedIds((current) => new Set(Array.from(current).filter((id) => left.has(id))));
       if (failedIds.length > 0) {
-        setError(partialAddMessage(queueItems.length, failedIds.length));
+        setError(partialAddMessage(landed, failedIds.length));
       }
-      return failedIds.length === 0;
+      return left.size === 0;
     } catch (err) {
       // The whole read failed (offline, signed out mid-add), so nothing was
       // added and everything stays selected.
@@ -406,7 +410,10 @@ function SignedInCookPilotImport({
   // Re-registered every render so Done always commits the current selection.
   useEffect(() => {
     if (!commitRef) return;
-    commitRef.current = handleCommit;
+    commitRef.current = {
+      commit: handleCommit,
+      ticked: Array.from(selectedIds).filter((id) => byQueueId.has(id) && !addedIds.has(id)).length,
+    };
     return () => {
       commitRef.current = null;
     };

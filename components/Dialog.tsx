@@ -64,6 +64,7 @@ export function Dialog({
   labelledBy,
   label,
   dismissOnBackdropClick = false,
+  onBackdropPress,
   className,
   backdropClassName,
   panelClassName,
@@ -72,7 +73,8 @@ export function Dialog({
 }: {
   /** Omit for dialogs the parent already renders conditionally. */
   open?: boolean;
-  onClose: () => void;
+  /** Answers `false` when it stayed open instead (it asked something first). */
+  onClose: () => void | false;
   /** Blocks Escape-to-close while an operation is in flight. */
   closeDisabled?: boolean;
   /** id of the element naming this dialog. Prefer this over `label` when the
@@ -85,6 +87,9 @@ export function Dialog({
       every dialog would let a stray click discard in-progress work — the
       "Add recipe" import form especially. */
   dismissOnBackdropClick?: boolean;
+  /** A press on the `backdropClassName` element, for a dialog that answers it
+      with something other than closing. */
+  onBackdropPress?: () => void;
   /** Class on the fixed-position root. */
   className?: string;
   /** Class on the backdrop. Omit for dialogs whose root paints its own. */
@@ -152,7 +157,7 @@ export function Dialog({
           : undefined
       }
     >
-      {backdropClassName && <div className={backdropClassName} aria-hidden />}
+      {backdropClassName && <div className={backdropClassName} aria-hidden onClick={onBackdropPress} />}
       {panelClassName ? <div className={panelClassName}>{children}</div> : children}
     </div>
   );

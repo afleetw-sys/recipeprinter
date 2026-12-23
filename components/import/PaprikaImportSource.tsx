@@ -9,6 +9,7 @@ import {
   selectableQueueIds,
   toggleSelection,
   toggleSingleSelection,
+  turnedAway,
 } from "@/lib/importSelection";
 import { localPhotoUrl, putLocalPhoto } from "@/lib/localPhotos";
 import {
@@ -261,8 +262,8 @@ export function PaprikaImportSource({
    */
   async function handleCommit(): Promise<LibraryCommitResult> {
     if (committing) return false;
-    if (selectedIds.size === 0) return "nothing";
     const targets = Array.from(selectedIds)
+      .filter((queueId) => !addedIds.has(queueId))
       .map((queueId) => byQueueId.get(queueId))
       .filter((entry): entry is PaprikaEntry => Boolean(entry));
     if (targets.length === 0) return "nothing";
@@ -278,10 +279,11 @@ export function PaprikaImportSource({
           failed.add(paprikaImportSummary(entry).queueId);
         }
       }
-      await onAddRecipes(queueItems);
-      setSelectedIds((current) => new Set(Array.from(current).filter((id) => failed.has(id))));
-      if (failed.size > 0) setError(partialAddMessage(queueItems.length, failed.size));
-      return failed.size === 0;
+      const landed = await onAddRecipes(queueItems);
+      const left = new Set([...failed, ...turnedAway(queueItems, landed).map((item) => item.id)]);
+      setSelectedIds((current) => new Set(Array.from(current).filter((id) => left.has(id))));
+      if (failed.size > 0) setError(partialAddMessage(landed, failed.size));
+      return left.size === 0;
     } finally {
       setCommitting(false);
     }
@@ -290,7 +292,10 @@ export function PaprikaImportSource({
   // Re-registered every render so Done always commits the current selection.
   useEffect(() => {
     if (!commitRef) return;
-    commitRef.current = handleCommit;
+    commitRef.current = {
+      commit: handleCommit,
+      ticked: Array.from(selectedIds).filter((id) => byQueueId.has(id) && !addedIds.has(id)).length,
+    };
     return () => {
       commitRef.current = null;
     };
