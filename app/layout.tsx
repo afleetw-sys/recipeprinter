@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { SaleBanner } from "@/components/SaleBanner";
 import { saleInlineScript } from "@/lib/blackFriday";
 import { GiftBanner } from "@/components/GiftBanner";
+import { ConnectionBlockedNotice } from "@/components/ConnectionBlockedNotice";
 import { giftBannerInlineScript } from "@/lib/giftBanner";
 import { holidayGiftPanelInlineScript } from "@/lib/holidayGiftPanel";
 import localFont from "next/font/local";
@@ -385,6 +386,7 @@ export default function RootLayout({
         <ProCancelReasonHost />
         <ActionTitles />
         {children}
+        <ConnectionBlockedNotice />
       </body>
     </html>
   );
