@@ -1,7 +1,7 @@
 "use client";
 
 import { formatOvenTemp } from "@/lib/ovenTemp";
-import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { printableRecipe } from "@/lib/queue";
 import { storedRecipeHeading, withRecipeLabel, type BookHeadings, type BookWords } from "@/lib/recipeHeadings";
 import { ingredientText } from "@/lib/recipeCardLayout";
@@ -22,6 +22,7 @@ import type {
 } from "@/lib/recipeCardLayout";
 import type { AddableRecipeLine, ListStyle, QueueItem, Recipe } from "@/types/recipe";
 import { recipeLinesToText } from "@/lib/recipeText";
+import { readRichField } from "@/lib/richTextField";
 import { listStyle, withListStyle, type RecipeList } from "@/lib/recipeLists";
 
 interface RecipeEditSelection {
@@ -422,6 +423,10 @@ interface UseRecipeInlineEditorOptions {
       switch between the two cards without leaving the page, so the page passes a
       per-SHEET key here — switching cards then keeps edit mode on. */
   resetKey?: string | null;
+  /** The page on screen where one `resetKey` holds two: a phone scrolls a
+      book spread page by page. A line typed in on one is saved when the other
+      is scrolled to. */
+  sheetKey?: number | null;
   /** Whether the website's blurb is currently part of the note field. The
       splitter needs it: an edit made with the blurb switched OFF was never
       looking at it and must leave it alone. See lib/recipeNote.ts. */
@@ -463,6 +468,7 @@ export function useRecipeInlineEditor({
   activeRecipeId,
   activeRecipeItem,
   resetKey,
+  sheetKey,
   keepEditingRef,
   onLinesDeleted,
   onRemoveBranding,
@@ -481,6 +487,47 @@ export function useRecipeInlineEditor({
   const [pageEditMode, setPageEditMode] = useState(false);
   const [editingEdit, setEditingEdit] = useState<RecipeEditSelection | null>(null);
   const [editValue, setEditValue] = useState("");
+
+  // The rich field last typed in, and the line it was open for; null when a
+  // plain one took over. Its words are only in the field: `editValue` is what
+  // it opened with. A line that is only just opening has no field yet, and the
+  // last line's words are not its own.
+  const richFieldRef = useRef<{ field: HTMLElement; line: string } | null>(null);
+  const lineKey = editingEdit ? JSON.stringify([editingEdit.recipeId, editingEdit.target]) : null;
+  const lineKeyRef = useRef(lineKey);
+  lineKeyRef.current = lineKey;
+  useEffect(() => {
+    const onFocusIn = (event: FocusEvent) => {
+      const field = event.target;
+      if (!(field instanceof HTMLElement) || !field.closest(".recipe-card")) return;
+      if (field.getAttribute("contenteditable") === "true")
+        richFieldRef.current = lineKeyRef.current ? { field, line: lineKeyRef.current } : null;
+      else if (field.matches("input, textarea")) richFieldRef.current = null;
+    };
+    document.addEventListener("focusin", onFocusIn);
+    return () => document.removeEventListener("focusin", onFocusIn);
+  }, []);
+  // A line that closes is done with its field: the same line opened again
+  // starts from what is saved.
+  useEffect(() => {
+    if (!lineKey) richFieldRef.current = null;
+  }, [lineKey]);
+  /** The open line's own rich field, once it has one. */
+  const openRichField = () => (richFieldRef.current?.line === lineKey ? richFieldRef.current.field : null);
+  /** What the open field says now. */
+  const typedValue = () => {
+    const field = openRichField();
+    return field ? readRichField(field, editingEdit?.target.kind === "noteLine") : editValue;
+  };
+  // The edit a plain field was typed in under (`editValue` alone can't say).
+  const typedInRef = useRef<RecipeEditSelection | null>(null);
+  const changeEditValue = useCallback(
+    (value: string) => {
+      typedInRef.current = editingEdit;
+      setEditValue(value);
+    },
+    [editingEdit],
+  );
 
   const editingRecipeItem =
     editingEdit?.recipeId && items
@@ -962,7 +1009,7 @@ export function useRecipeInlineEditor({
       editingTarget: editingEdit?.recipeId === activeRecipeItem.id ? editingEdit.target : null,
       value: editValue,
       onFocusTarget: startEditTarget,
-      onValueChange: setEditValue,
+      onValueChange: changeEditValue,
       onCommit: commitEditTarget,
       onSetLineKind: setLineKind,
       lists: activeRecipeItem.recipe
@@ -987,6 +1034,7 @@ export function useRecipeInlineEditor({
     activeRecipeItem,
     editingEdit,
     editValue,
+    changeEditValue,
     startEditTarget,
     commitEditTarget,
     setLineKind,
@@ -1016,19 +1064,38 @@ export function useRecipeInlineEditor({
   // a recipe the user never asked to edit. Keyed to `resetKey` (the page), not
   // the active recipe, so switching between the two cards of one half sheet
   // keeps edit mode on. Falls back to `activeRecipeId` when unset.
+  //
+  // A field open on the page being left is saved, as clicking out of it saves
+  // it: scrolling away takes the field off its card with no blur to do it. In
+  // a layout effect, so the field is read before the next page's card can open
+  // one of its own.
   const resetOn = resetKey ?? activeRecipeId;
-  useEffect(() => {
+  const shownRef = useRef(resetOn);
+  useLayoutEffect(() => {
+    const samePage = shownRef.current === resetOn;
+    shownRef.current = resetOn;
     // A recipe we deliberately moved (placement change) is following focus to
     // its new page — skip the reset once so it stays selected AND in edit mode.
     if (keepEditingRef?.current && keepEditingRef.current === activeRecipeId) {
-      keepEditingRef.current = null;
+      if (!samePage) keepEditingRef.current = null;
       return;
     }
-    setPageEditMode(false);
+    if (samePage) {
+      if (!editingEdit) return;
+      // Only the page of the spread changed. When that is the same recipe's
+      // other page, a line just opened may be on its way there, so only one
+      // that was typed in, and has gone from the page, is finished.
+      const rich = openRichField();
+      const typed = rich ? !rich.isConnected && typedValue() !== editValue : typedInRef.current === editingEdit;
+      if (editingEdit.recipeId === activeRecipeId && !typed) return;
+    } else {
+      setPageEditMode(false);
+    }
+    if (editingEdit) commitEditTarget(typedValue());
     setEditingEdit(null);
     setEditValue("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resetOn]);
+  }, [resetOn, sheetKey]);
 
   /**
    * The reveal ends when the cook is done with the card, not on a Done button
@@ -1039,7 +1106,7 @@ export function useRecipeInlineEditor({
    */
   const closeRevealRef = useRef<() => void>(() => undefined);
   closeRevealRef.current = () => {
-    if (editingEdit) commitEditTarget(editValue);
+    if (editingEdit) commitEditTarget(typedValue());
     setPageEditMode(false);
   };
   useEffect(() => {
@@ -1067,7 +1134,7 @@ export function useRecipeInlineEditor({
     if (pageEditMode && editingEdit) {
       // A field being hidden by the toggle isn't guaranteed to fire a blur in
       // every browser, so commit explicitly before it goes.
-      commitEditTarget(editValue);
+      commitEditTarget(typedValue());
     }
     setPageEditMode((mode) => !mode);
   }
