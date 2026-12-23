@@ -189,8 +189,7 @@ export default function SimplerPlansPage() {
               <CookbookStartButton label="Start a cookbook" />
             </div>
             <p className="max-w-[34rem] text-cp-small leading-relaxed text-ink-soft">
-              Subscribe monthly for as long as you need. We&rsquo;ll remind you that you can switch plans or cancel when
-              you download your cookbook.
+              Subscribe monthly for as long as you need. You can switch plans or cancel any time from Settings.
             </p>
           </div>
         </section>

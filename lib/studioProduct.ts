@@ -69,10 +69,10 @@ export function downloadSellsStudio(hasGiftCredit: boolean, isPartner: boolean):
 }
 
 /**
- * Monthly Studio's promise, said where someone decides (the Studio dialog, the
- * pricing page, the cookbook pages, the product update page) and kept by the
- * reminder after a book's download (lib/studioDoneReminder.ts). Monthly only:
- * annual is a year chosen on purpose. Draft words, for review on staging.
+ * How monthly Studio can be used for one book, said where someone decides (the
+ * pricing page, the cookbook pages). Monthly only: annual is a year chosen on
+ * purpose. It promises nothing we do for them: the reminder after a download
+ * was removed (Amelia, 2026-12-23).
  */
-export const STUDIO_MONTHLY_PROMISE =
-  "Use it for as long as your cookbook takes. When you download your cookbook, we'll remind you that you can switch to Pro or cancel.";
+export const STUDIO_MONTHLY_NOTE =
+  "Use it for as long as your cookbook takes, then switch to Pro or cancel from Settings.";

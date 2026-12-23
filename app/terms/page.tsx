@@ -360,8 +360,7 @@ export default function TermsPage() {
             until you cancel. Canceling stops future renewals, and access
             continues through the end of the period you have already paid
             for. If a renewal payment fails, we may suspend access until it
-            is resolved. On monthly Studio, we remind you after you download
-            a cookbook that you can switch to Pro or cancel.
+            is resolved.
           </li>
           <li>
             <strong>Changing plans or canceling.</strong> You can switch

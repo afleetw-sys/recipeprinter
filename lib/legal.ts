@@ -67,8 +67,8 @@ export const PRIVACY_LAST_UPDATED = {
 } as const;
 
 export const TERMS_LAST_UPDATED = {
-  iso: "2026-12-19",
-  display: "December 19, 2026",
+  iso: "2026-12-23",
+  display: "December 23, 2026",
 } as const;
 
 /**

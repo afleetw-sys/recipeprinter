@@ -48,7 +48,7 @@ const FAQS = [
   },
   {
     question: "Can I subscribe to Studio just to make one cookbook?",
-    answer: `Yes, and plenty of people do. Pick monthly Studio and keep it for as long as your cookbook takes. When you download your cookbook, we'll remind you that you can switch to Pro or cancel, and you can do either from Settings whenever you like.`,
+    answer: `Yes, and plenty of people do. Pick monthly Studio and keep it for as long as your cookbook takes, then switch to Pro or cancel from Settings whenever you like.`,
   },
   {
     question: "What happens to my cookbooks if I cancel?",

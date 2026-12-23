@@ -19,7 +19,7 @@ import {
   GIFT_COOKBOOK_PRICE,
   STUDIO_ANY_SIZE_SENTENCE,
   STUDIO_MONTHLY_PRICE,
-  STUDIO_MONTHLY_PROMISE,
+  STUDIO_MONTHLY_NOTE,
   STUDIO_PRICE_SENTENCE,
 } from "@/lib/marketingFacts";
 
@@ -2488,7 +2488,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "How much does a recipe binder cost?",
         answer:
-          `RecipePrinter Studio designs the whole binder, with its cover and section pages, and downloads it ready to print, for ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_ANY_SIZE_SENTENCE} You can see your own recipes as binder pages before you subscribe. ${STUDIO_MONTHLY_PROMISE}`,
+          `RecipePrinter Studio designs the whole binder, with its cover and section pages, and downloads it ready to print, for ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_ANY_SIZE_SENTENCE} You can see your own recipes as binder pages before you subscribe. ${STUDIO_MONTHLY_NOTE}`,
       },
       {
         question: "Can I make a recipe binder for free?",
@@ -2749,7 +2749,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Do these have to become a cookbook?",
         answer:
-          `No. Printing one card and stopping there is enough. When you want a bound cookbook with a cover and chapters, RecipePrinter Studio (${STUDIO_MONTHLY_PRICE} a month) is the full cookbook designer. ${STUDIO_MONTHLY_PROMISE}`,
+          `No. Printing one card and stopping there is enough. When you want a bound cookbook with a cover and chapters, RecipePrinter Studio (${STUDIO_MONTHLY_PRICE} a month) is the full cookbook designer. ${STUDIO_MONTHLY_NOTE}`,
       },
     ],
     links: [
@@ -3124,7 +3124,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "How much does the cookbook maker cost?",
         answer:
-          `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE} per month and includes everything you need to design and download your cookbooks. You only need to stay subscribed while you're working on your books, and we'll even remind you to downgrade or cancel when you download your finished cookbook.`,
+          `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE} per month and includes everything you need to design and download your cookbooks. You only need to stay subscribed while you're working on your books.`,
       },
       {
         question: "What types of recipes can I import?",
@@ -3413,7 +3413,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     faqs: [
       {
         question: "Can I create a cookbook PDF for free?",
-        answer: `You can import recipes and preview your cookbook for free. RecipePrinter Studio costs ${STUDIO_MONTHLY_PRICE} a month and includes unlimited cookbook creation, customization and PDF downloads. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_PROMISE}`,
+        answer: `You can import recipes and preview your cookbook for free. RecipePrinter Studio costs ${STUDIO_MONTHLY_PRICE} a month and includes unlimited cookbook creation, customization and PDF downloads. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_NOTE}`,
       },
       {
         question: "What size is the cookbook PDF?",
@@ -3543,7 +3543,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         question: "How much does it cost to make a cookbook?",
-        answer: `You can preview your cookbook for free. RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE} a month and includes unlimited recipe imports, cookbook customization and PDF downloads. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_PROMISE}`,
+        answer: `You can preview your cookbook for free. RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE} a month and includes unlimited recipe imports, cookbook customization and PDF downloads. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_NOTE}`,
       },
       {
         question: "Does RecipePrinter print and ship my cookbook?",
@@ -4054,7 +4054,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         question: "How much does it cost?",
-        answer: `Designing and downloading your cookbook is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_PROMISE} Printing and binding are paid to your printer.`,
+        answer: `Designing and downloading your cookbook is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_NOTE} Printing and binding are paid to your printer.`,
       },
       {
         question: "Can I give everyone at the shower a copy?",

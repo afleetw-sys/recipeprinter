@@ -483,7 +483,6 @@ for (const [file, limit] of spacingLiteralLimits) {
     ["components/ImagePicker.tsx", 1],
     ["components/PrintDialogs.tsx", 1],
     ["components/RenameProjectDialog.tsx", 1],
-    ["components/StudioDoneReminder.tsx", 1],
     ["components/gift/GiftPage.tsx", 3],
     ["components/import/RecipeAppsPanel.tsx", 1],
     ["components/print/BookCapDialog.tsx", 1],
