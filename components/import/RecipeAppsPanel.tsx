@@ -176,9 +176,7 @@ function ErrorWithAction({ error, action }: { error: string; action?: { label: s
 
 function IntegrationCard({
   name,
-  description,
   status,
-  note,
   icon,
   action,
   onOpen,
@@ -192,13 +190,10 @@ function IntegrationCard({
   busy = false,
 }: {
   name: string;
-  description: string;
   /** A short state worth knowing, as a chip. Omitted when there is nothing
       true to say: Paprika used to read "No file yet", which is not a state so
       much as the absence of one, and every visitor saw it forever. */
   status?: string;
-  /** A passing state that is not worth a chip, like a check in flight. */
-  note?: string;
   /** The product's own mark, at whatever size suits it. CookPilot's is a
       transparent glyph that wants room around it; Paprika's is a square app
       icon. Passing a node rather than a component is what lets each one arrive
@@ -227,21 +222,18 @@ function IntegrationCard({
   busy?: boolean;
 }) {
   return (
-    <li className="flex flex-col gap-cp-3 rounded-xl border border-line bg-card p-cp-3">
-      {/* Mark, then the words, then the action: the order you read the card
-          in, so the button arrives once you know what it will do. The card
-          used to be one wide button with a chevron; the button is a real
-          control of its own now, which is why nothing outside it is clickable
-          — a button inside a button is not something a screen reader or a
-          keyboard can make sense of. */}
-      <span className="h-11 w-11 flex-shrink-0 overflow-hidden rounded-xl bg-page grid place-items-center text-ink">
-        {icon}
-      </span>
-
-      <div className="min-w-0">
+    <li className="flex flex-col gap-cp-2 rounded-xl border border-line bg-card p-cp-3">
+      {/* Mark and name on one line, then the action. No subtitle: the name and
+          the button say it all (Amelia, 2026-12-23). Only the button is
+          clickable, not the card: a button inside a button is not something a
+          screen reader or a keyboard can make sense of. */}
+      <div className="flex items-center gap-cp-2">
+        <span className="h-9 w-9 flex-shrink-0 overflow-hidden rounded-lg bg-page grid place-items-center text-ink">
+          {icon}
+        </span>
         {/* Chips take the shared `rounded-lg`, the radius every other chip in
             the product uses, rather than a pill. */}
-        <div className="flex flex-wrap items-center gap-x-cp-2 gap-y-0.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-cp-2 gap-y-0.5">
           <span className="text-cp-body font-bold leading-snug">{name}</span>
           {status && (
             <span className="inline-flex items-center rounded-lg bg-[var(--cp-accent-soft)] px-2 py-0.5 text-cp-caption font-bold text-ink">
@@ -249,12 +241,10 @@ function IntegrationCard({
             </span>
           )}
         </div>
-        <p className="mt-0.5 text-cp-caption text-ink-soft">{description}</p>
-        {note && <p className="mt-0.5 text-cp-caption text-ink-soft">{note}</p>}
       </div>
 
-      {/* `mt-auto` so the two buttons sit on one line when the descriptions
-          wrap to different heights, which they do at most widths. */}
+      {/* `mt-auto` so the two buttons sit on one line when a chip
+          wraps under one card's name. */}
       <div className="mt-auto flex flex-col gap-cp-2">
         {/* The how-to sits on the action's line, to its RIGHT, at every width
             (Amelia, 2026-12-16; phones used to stack it above), so the action
@@ -603,19 +593,10 @@ export function RecipeAppsPanel({
   const cookPilotStatus = ready && user && cookPilotTotal
     ? `${cookPilotTotal} ${cookPilotTotal === 1 ? "recipe" : "recipes"}`
     : undefined;
-  const cookPilotNote = ready ? undefined : "Checking your account…";
   // Signed in with nothing in CookPilot is where most RecipePrinter-first
-  // accounts start. The picker would open on an empty list, so the card points
-  // at the app instead.
+  // accounts start. The picker would open on an empty list, so the card's button
+  // points at the app instead.
   const cookPilotEmpty = Boolean(ready && user && cookPilotTotal === 0);
-  // One short line (Amelia, 2026-11-22): the card's name and button carry the
-  // rest, and that the account is shared is not news worth a sentence here.
-  const cookPilotDescription = !user
-    ? "Sign in to bring over your saved recipes."
-    : cookPilotEmpty
-      ? "Recipes you save in CookPilot show up here."
-      : "Bring over your saved CookPilot recipes.";
-
   const paprikaLibrary = useMemo(
     () => cachedPaprikaLibrary(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -891,13 +872,12 @@ export function RecipeAppsPanel({
             come from (Amelia, 2026-12-01). */}
         <IntegrationCard
           name="Paprika"
-          description="Open your Paprika export here, then pick the recipes you want."
           status={paprikaStatus}
-          // Inset in the 44px tile like CookPilot's, rather than filling it.
+          // Inset in the 36px tile like CookPilot's, rather than filling it.
           // Smaller than CookPilot's 22 rather than equal to it: that mark is
           // an open glyph on nothing, this is a solid app icon, so matching
           // their box sizes would not have matched their weight.
-          icon={<PaprikaLogoIcon size={26} />}
+          icon={<PaprikaLogoIcon size={24} />}
           // What the button says depends on whether there is a library open.
           // The file is cached between visits, so "Open file" was asking for
           // one that had already been given: picking again was the only route
@@ -925,17 +905,14 @@ export function RecipeAppsPanel({
         {yourRecipes && (
           <IntegrationCard
             name="RecipePrinter"
-            description={user ? "From your cookbooks and recipe cards." : "Recipes you've imported on this browser."}
-            icon={<LogoMark size={26} rounded={7} />}
+            icon={<LogoMark size={24} rounded={6} />}
             action="Choose recipes"
             onOpen={() => open("saved")}
           />
         )}
         <IntegrationCard
           name="CookPilot"
-          description={cookPilotDescription}
           status={cookPilotStatus}
-          note={cookPilotNote}
           icon={<CookPilotLogoIcon size={22} />}
           // Pressing this while signed out lands on a sign-in screen, not a
           // recipe list (see CookPilotImportSource's `!user` branch) — the
