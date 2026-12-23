@@ -2,6 +2,8 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { createElement, isValidElement, type ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { SALE_CLAIM_PRO_EVENT } from "@/components/SaleBanner";
+import { resetPaywallSeenForTest } from "@/lib/paywallSeen";
 import { markPostPrintDialogShownOnDevice, resetPostPrintDialogForTest } from "@/lib/postPrintDialog";
 
 /* Characterizes the save EFFECTS in app/print/page.tsx by rendering the real page
@@ -192,6 +194,7 @@ vi.mock("@/lib/useCookbookPurchase", () => ({
     cookbookLocked: false,
     cookbookAccessStatus: "unlocked",
     cookbookPurchaseBusy: false,
+    giftCreditPrompt: null, // undefined reads as an open dialog
     purchaseCookbookAndContinue: vi.fn(),
   }),
 }));
@@ -890,6 +893,7 @@ describe("Firestore's connection around a print", () => {
   it("the first press asks about more recipes, and Print this recipe prints inside its own click", async () => {
     localStorage.clear();
     resetPostPrintDialogForTest();
+    resetPaywallSeenForTest();
     seedRecipes(1);
     await renderPrintPage();
     await settle(100);
@@ -920,6 +924,27 @@ describe("Firestore's connection around a print", () => {
     });
     expect(printNet.calls.slice(-2)).toEqual(["pause", "print"]);
     expect(surfaces.dialogs.showDonateDialog).toBe(false);
+  });
+
+  // A cook who closed a paywall and pressed Print met one more upsell in front
+  // of the print dialog (Amelia, 2026-12-23).
+  it("after a paywall, the first press prints inside its own click and asks nothing", async () => {
+    localStorage.clear();
+    resetPostPrintDialogForTest();
+    resetPaywallSeenForTest();
+    seedRecipes(1);
+    await renderPrintPage();
+    await settle(100);
+
+    act(() => {
+      window.dispatchEvent(new Event(SALE_CLAIM_PRO_EVENT));
+    });
+    act(() => {
+      fireEvent.click(printButton());
+    });
+    expect(printNet.calls.slice(-2)).toEqual(["pause", "print"]);
+    expect(surfaces.dialogs.showDonateDialog).toBe(false);
+    resetPaywallSeenForTest();
   });
 
   /** The spinner on the Print button, or null once it has stopped. */
@@ -1214,6 +1239,134 @@ describe("a new cookbook's first save", () => {
     await settle(10000);
     expect(io.adoptAnonymousProject).toHaveBeenCalledTimes(1);
     expect(io.savePrintProject).not.toHaveBeenCalled();
+  });
+});
+
+/* A save refused because another tab or device saved first ("Newer version
+ * found") combines the two on its own when they changed different things.
+ * Until 2026-12-23 that waited for the cook to press the status, and nobody
+ * did (5 people in 14 days, 0 answers), so their edits stayed on one device.
+ * lib/book/conflictMerge.ts has the rule for what combines. */
+describe("a save refused because another tab saved first", () => {
+  const settings = { cardSize: "letter", template: "classic", doubleSided: false, showPhoto: true, showSourceUrl: true, showDescription: true, showCutLines: false };
+  const theirs = (extra: Record<string, unknown> = {}) =>
+    savedProject("proj-linked", 7, {
+      settings,
+      sections: [{ id: "s1", title: "", items: [recipeItem("sv-1", "Saved 1"), recipeItem("sv-2", "Saved 2"), recipeItem("sv-3", "Theirs")] }],
+      ...extra,
+    });
+  const queuedIds = () => (JSON.parse(sessionStorage.getItem("recipeprinter:queue:v1") ?? "[]") as { id: string }[]).map((item) => item.id);
+  const recipeIds = (project: { sections: { items: { id: string }[] }[] }) => project.sections.flatMap((section) => section.items.map((item) => item.id));
+  const answers = () => analytics.events.filter(([name]) => name === "project_conflict_resolved").map(([, props]) => props);
+
+  /** The book open at revision 6; the account then moves to `newer`, and this
+      tab's next save is refused. */
+  async function refusedBy(newer: ReturnType<typeof savedProject>) {
+    const { PrintProjectConflictError } = await import("@/lib/printProjects");
+    nav.search = "project=proj-linked";
+    io.loadPrintProject.mockResolvedValue(savedProject("proj-linked", 6, { settings }));
+    signIn();
+    await renderPrintPage();
+    await settle(5000);
+    io.loadPrintProject.mockResolvedValue(newer);
+    io.savePrintProject.mockRejectedValueOnce(new PrintProjectConflictError());
+    await editASetting();
+    await settle(1550);
+    expect(io.savePrintProject).toHaveBeenCalledTimes(1);
+  }
+
+  let confirm: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+  });
+  afterEach(() => {
+    document.querySelectorAll("[data-test-field]").forEach((node) => node.remove());
+  });
+
+  it("keeps both sides without being asked, and carries on saving", async () => {
+    await refusedBy(theirs());
+    await settle(3000);
+    expect(io.savePrintProject).toHaveBeenCalledTimes(2);
+    const written = io.savePrintProject.mock.calls[1][0];
+    expect(written).toMatchObject({ id: "proj-linked", revision: 7, settings: { showSourceUrl: false } });
+    expect(recipeIds(written)).toEqual(["sv-1", "sv-2", "sv-3"]);
+    expect(queuedIds()).toEqual(["sv-1", "sv-2", "sv-3"]);
+    expect(panel.props.showSourceUrl).toBe(false);
+    expect(saveControlText()).toContain("Saved");
+    expect(confirm).not.toHaveBeenCalled();
+    expect(answers()).toMatchObject([{ answer: "combined", auto: true }]);
+
+    // Nothing more to write until the cook changes something, then it lands on
+    // the combined version.
+    await settle(10000);
+    expect(io.savePrintProject).toHaveBeenCalledTimes(2);
+    await editASetting("setShowPhoto");
+    await settle(1600);
+    expect(io.savePrintProject).toHaveBeenCalledTimes(3);
+    expect(io.savePrintProject.mock.calls[2][0].revision).toBe(8);
+    expect(recipeIds(io.savePrintProject.mock.calls[2][0])).toEqual(["sv-1", "sv-2", "sv-3"]);
+  });
+
+  it("waits while a field is being typed in", async () => {
+    const field = document.createElement("input");
+    field.dataset.testField = "";
+    document.body.append(field);
+    await refusedBy(theirs());
+    field.focus();
+    await settle(20000);
+    expect(io.savePrintProject).toHaveBeenCalledTimes(1);
+    expect(queuedIds()).toEqual(["sv-1", "sv-2"]);
+    await act(async () => field.blur());
+    await settle(3000);
+    expect(io.savePrintProject).toHaveBeenCalledTimes(2);
+    expect(queuedIds()).toEqual(["sv-1", "sv-2", "sv-3"]);
+  });
+
+  it("keeps an edit made while the two are being combined", async () => {
+    await refusedBy(theirs());
+    const write = deferred<Record<string, unknown>>();
+    io.savePrintProject.mockImplementationOnce(() => write.promise);
+    await settle(1000);
+    expect(io.savePrintProject).toHaveBeenCalledTimes(2);
+    await editASetting("setShowPhoto");
+    const combined = io.savePrintProject.mock.calls[1][0];
+    io.loadPrintProject.mockResolvedValue({ ...combined, revision: 8 });
+    await act(async () => write.resolve({ ...combined, revision: 8 }));
+    await settle(5000);
+    const last = io.savePrintProject.mock.calls.at(-1)![0];
+    expect(last).toMatchObject({ revision: 8, settings: { showSourceUrl: false, showPhoto: false } });
+    expect(recipeIds(last)).toEqual(["sv-1", "sv-2", "sv-3"]);
+    expect(panel.props.showPhoto).toBe(false);
+    expect(saveControlText()).toContain("Saved");
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("writes nothing and leaves the choice to the cook when both changed the same thing", async () => {
+    await refusedBy(theirs({ sections: [{ id: "s1", title: "", items: [recipeItem("sv-1", "Saved 1"), recipeItem("sv-2", "Saved 2")] }], title: "x", settings: { ...settings, showSourceUrl: "theirs" } }));
+    await settle(60000);
+    expect(io.savePrintProject).toHaveBeenCalledTimes(1);
+    expect(saveControlText()).toContain("Newer version found");
+    // Asked only when they press it, never by a dialog out of nowhere.
+    expect(confirm).not.toHaveBeenCalled();
+    await act(async () => {
+      (document.querySelector(".rp-save-state--failed") as HTMLButtonElement).click();
+    });
+    await settle(50);
+    expect(confirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("tries again after a dropped connection, but not forever", async () => {
+    await refusedBy(theirs());
+    io.loadPrintProject.mockRejectedValue(new Error("unavailable"));
+    io.loadPrintProject.mockClear();
+    // In steps: a try's re-render only lands when a step ends.
+    for (let step = 0; step < 60; step += 1) await settle(2000);
+    const tries = io.loadPrintProject.mock.calls.length;
+    expect(tries).toBeGreaterThan(1);
+    expect(tries).toBeLessThanOrEqual(4);
+    expect(io.savePrintProject).toHaveBeenCalledTimes(1);
+    expect(saveControlText()).toContain("Newer version found");
+    expect(confirm).not.toHaveBeenCalled();
   });
 });
 

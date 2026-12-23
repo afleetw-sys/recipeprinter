@@ -59,6 +59,8 @@ export function useModalFocus(
 
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
+        // Escape closes the dialog on top, not every one under it.
+        if (!isInnermost()) return;
         event.preventDefault();
         if (!closeDisabledRef.current) onCloseRef.current();
         return;

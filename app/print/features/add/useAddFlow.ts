@@ -299,6 +299,7 @@ export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialo
     const sectionId = projectMeta.addSection("New chapter");
     ids.forEach((id, index) => moveProjectItem(id, sectionId, index));
     clearRailSelection();
+    setPendingFocusNavId(sectionId);
     if (!editOnPage) {
       track("cookbook_section_created_from_selection", { count: ids.length });
       return;
@@ -306,7 +307,6 @@ export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialo
     setEditingSectionId(sectionId);
     setEditingSectionTitle("New chapter");
     setNewSectionTitleId(sectionId);
-    setPendingFocusNavId(sectionId);
     track("cookbook_section_created_from_selection", { count: ids.length });
   }
 

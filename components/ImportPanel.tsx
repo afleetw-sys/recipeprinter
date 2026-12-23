@@ -154,6 +154,14 @@ function revealAction(target: HTMLElement | null, anchor: HTMLElement | null) {
   const cap = window.setTimeout(stop, REVEAL_WATCH_MAX);
 }
 
+/** What a surface that owns the submit button can do with this panel. */
+export type ImportCommitRef = MutableRefObject<{
+  /** Submits whatever is in the form, or ticked in the open library. */
+  commit: () => boolean | Promise<boolean>;
+  /** Recipes ticked in the open library and not added yet. */
+  ticked: () => number;
+} | null>;
+
 const loadRecipeApps = () => retryChunkLoad(() => import("@/components/import/RecipeAppsPanel"));
 
 const RecipeAppsPanel = dynamic(() => loadRecipeApps().then((mod) => mod.RecipeAppsPanel), {
@@ -258,7 +266,7 @@ export function ImportPanel({
       form, so a parent's own "done" button can finish the job. On the Recipe
       apps tab that is the library's ticked recipes, which take a moment to
       read, so the answer can arrive as a promise. */
-  commitRef?: MutableRefObject<(() => boolean | Promise<boolean>) | null>;
+  commitRef?: ImportCommitRef;
   /** The form's own submit (Enter in a field) handed its entry off. A surface
       that closes on its own Add should close on this too, or Enter adds the
       recipe and leaves the dialog sitting there as if nothing happened. */
@@ -647,17 +655,21 @@ export function ImportPanel({
   }, [libraryError, onLibraryError]);
   useEffect(() => {
     if (!commitRef) return;
-    commitRef.current = () => {
-      // Recipe apps: Add adds whatever is ticked in the open library.
-      if (mode === "apps") {
-        const commitLibrary = appsCommitRef.current;
-        if (!commitLibrary) return fail("Choose a recipe app first.");
-        setError(null);
-        return commitLibrary().then((result) =>
-          result === "nothing" ? fail("Tick the recipes you want to add.") : result,
-        );
-      }
-      return handleSubmit();
+    commitRef.current = {
+      // Read when asked: a tick re-renders the library, not this panel.
+      ticked: () => appsCommitRef.current?.ticked ?? 0,
+      commit: () => {
+        // Recipe apps: Add adds whatever is ticked in the open library.
+        if (mode === "apps") {
+          const library = appsCommitRef.current;
+          if (!library) return fail("Choose a recipe app first.");
+          setError(null);
+          return library.commit().then((result) =>
+            result === "nothing" ? fail("Tick the recipes you want to add.") : result,
+          );
+        }
+        return handleSubmit();
+      },
     };
     return () => {
       commitRef.current = null;

@@ -46,8 +46,8 @@ const settleWaiters: Array<() => void> = [];
 
 function settle(): void {
   selfPopsInFlight = Math.max(0, selfPopsInFlight - 1);
-  if (selfPopsInFlight > 0) return;
-  for (const run of settleWaiters.splice(0, settleWaiters.length)) run();
+  // One at a time: a waiter can start another pop, and the rest wait for it.
+  while (selfPopsInFlight === 0 && settleWaiters.length > 0) settleWaiters.shift()!();
 }
 
 /**
@@ -168,7 +168,8 @@ export function navigateAfterOverlayHistory(navigate: () => void): void {
  */
 export function useBackDismiss(
   open: boolean,
-  onClose: () => void,
+  /** Answers `false` when it stayed open instead (it asked something first). */
+  onClose: () => void | false,
   options: { closeDisabled?: boolean } = {},
 ) {
   const { closeDisabled = false } = options;
@@ -213,12 +214,16 @@ export function useBackDismiss(
         // `selfPopsInFlight`. Closing on it would shut an outer dialog the
         // moment an inner one was dismissed.
         if (selfPopsInFlight > 0) return;
+        // Back closed an overlay opened over this one: our entry is on top
+        // again, so the press was not for us.
+        if (isOwnOverlayEntry(window.history.state, id)) return;
         if (backDismissAction({ closeDisabled: closeDisabledRef.current }) === "reassert") {
           push();
           return;
         }
-        popped = true;
-        onCloseRef.current();
+        // Still open: it needs an entry again, or the next Back leaves the page.
+        if (onCloseRef.current() === false) push();
+        else popped = true;
       }
 
       window.addEventListener("popstate", onPopState);
@@ -228,7 +233,12 @@ export function useBackDismiss(
         // simply unmounting it — leaves our entry on the stack for us to pop.
         // `isOwnOverlayEntry` is what keeps that from undoing a navigation the
         // dialog itself started; see lib/overlayHistory.
-        if (!popped && isOwnOverlayEntry(window.history.state, id)) popOwnEntry();
+        // Once an overlay over this one, closing with it, has popped its own:
+        // until then the entry on top is that one's, and ours would be left.
+        if (popped) return;
+        whenOverlayHistorySettles(() => {
+          if (isOwnOverlayEntry(window.history.state, id)) popOwnEntry();
+        });
       };
     };
 

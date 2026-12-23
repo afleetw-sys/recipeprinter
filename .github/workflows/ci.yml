@@ -10,7 +10,14 @@ name: CI
 # exact commit when it's green. So production is always a tested commit, and
 # nobody has to press "update branch" after every other merge (strict
 # up-to-date protection, 2026-12-17 to the queue, did that by hand and re-ran
-# CI each time). Any branch can be run by hand from the Actions tab.
+# CI each time).
+#
+# The browser tests run once, in the queue, on the commit that ships. They used
+# to run on the pull request as well, 7 to 9 minutes each time, on a version
+# production never gets (2026-12-23). A pull request gets everything else. To
+# run them on a branch before queueing it:
+#
+#   gh workflow run ci.yml --ref <branch>
 on:
   pull_request:
   merge_group:
@@ -140,7 +147,10 @@ jobs:
   # can reach production: analytics only starts on the production hostnames,
   # and every test fails if the browser contacts anything but localhost
   # (e2e/guarded.ts).
+  #
+  # Not on pull requests: see the top of this file, and e2e-in-queue below.
   e2e:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Three machines at once, each with about a third of the time (see the
@@ -205,3 +215,22 @@ jobs:
           name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
+
+  # Stand-ins on a pull request for the browser tests above, which test
+  # nothing. The production ruleset requires "e2e (1)" to "e2e (3)", and GitHub
+  # won't let a pull request into the queue until each has reported on it. The
+  # queue then needs the real ones on its own commit, where these never run
+  # (lib/ciBrowserTests.test.ts). A run started by hand on the branch reports
+  # under the same names, so a failure there still keeps it out of the queue.
+  e2e-in-queue:
+    if: github.event_name == 'pull_request'
+    name: e2e (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    strategy:
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - name: Browser tests run in the merge queue
+        run: echo "Not run here. The merge queue runs the browser tests before anything merges."

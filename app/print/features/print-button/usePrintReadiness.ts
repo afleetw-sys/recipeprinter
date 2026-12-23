@@ -12,6 +12,7 @@ import { printIsNative } from "@/lib/browserApp";
 import { prepareLocalPhotos } from "@/lib/printHandoff";
 import { isIOSPrinter } from "@/lib/printGesture";
 import { type AccountPromptSeen, loadPostPrintDialogSeenOnAccount, markPostPrintDialogShown, markPostPrintDialogShownOnDevice, offerBeforePrint, shouldShowPostPrintDialog } from "@/lib/postPrintDialog";
+import { paywallSeenRecently } from "@/lib/paywallSeen";
 import { QueueItem } from "@/types/recipe";
 import { NavItem } from "@/lib/usePrintSheets";
 import { User } from "firebase/auth";
@@ -148,12 +149,13 @@ export function usePrintReadiness({ bookImageOf, cookbookMode, navItems, printLa
   }, [cookPilotUser?.uid]);
   /**
    * "Have more recipes to print?" (components/PrintDialogs.tsx), in place of
-   * the cook's first card print: Pro to add the rest, or print this one.
+   * the cook's first card print: Pro to add the rest, or print this one. Not
+   * after a paywall (lib/paywallSeen.ts), which leaves the one showing unspent.
    * True when it opened, and the press prints nothing.
    */
   function offerMoreBeforePrint(proLocked: boolean): boolean {
     const account = accountSeenRef.current;
-    if (!offerBeforePrint({ cookbookMode, planKnown, hasPro: hasProRef.current, proLocked, account: account.seen })) return false;
+    if (!offerBeforePrint({ cookbookMode, planKnown, hasPro: hasProRef.current, proLocked, paywallSeen: paywallSeenRecently(), account: account.seen })) return false;
     void markPostPrintDialogShown(account.uid);
     setShowDonateDialog(true);
     return true;

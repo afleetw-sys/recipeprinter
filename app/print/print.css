@@ -10009,6 +10009,51 @@ textarea.recipe-card__toc-title {
   align-items: center;
 }
 
+/* On recipe cards the photo's foot sits just above the "Ingredients" and
+   "Steps" line (Amelia, 2026-12-23). Those headings are short and start at the
+   left of their column, so the space under a photo on the right was empty
+   paper: the header's bottom padding plus the columns' top padding, about
+   0.2in on Full Page. Only the photo tucks into it: a title block taller than
+   the photo still sets the header's height. The words move down half as far,
+   which keeps them centred on the photo.
+
+   Only with a heading printed under the photo (the steps', or the first
+   section's when they stack). With it removed, a line of the recipe runs right
+   under the picture, and the room stays. */
+.recipe-card-set {
+  --recipe-photo-tuck-room: 11px;
+}
+
+.recipe-print-preview--letter .recipe-card-set {
+  --recipe-photo-tuck-room: 14px;
+}
+
+/* Keepsake's header keeps 0.15in under it, where the others keep 5px. */
+.recipe-print-preview .recipe-card-set.recipe-template--keepsake {
+  --recipe-photo-tuck-room: 22px;
+}
+
+.recipe-card:not([data-in-book]):has(
+    :is(
+        .recipe-card__cols:not(.recipe-card__cols--stacked) > .recipe-card__method,
+        .recipe-card__cols--stacked > :first-child,
+        .recipe-card__cols--ingredients-only > .recipe-card__ingredients
+      )
+      > .recipe-card__label:not(.recipe-card__label--empty)
+  )
+  .recipe-card__header--with-photo {
+  --recipe-photo-tuck: var(--recipe-photo-tuck-room);
+}
+
+.recipe-card-set .recipe-card:not([data-in-book]) .recipe-card__header--with-photo .recipe-card__photo {
+  margin-bottom: calc(var(--recipe-photo-tuck, 0px) * -1);
+}
+
+.recipe-card-set:not(.recipe-template--poster) .recipe-card:not([data-in-book]) .recipe-card__header--with-photo .recipe-card__headline {
+  position: relative;
+  top: calc(var(--recipe-photo-tuck, 0px) / 2);
+}
+
 .recipe-card__headline {
   flex: 1 1 auto;
   min-width: 0;

@@ -38,7 +38,7 @@ export default function PrintCardsPage() {
   useEffect(() => {
     if (done.current || !hydrated || !metaHydrated) return;
     done.current = true;
-    const madeFrom = sessionStore.getJson<{ projectId: string }>(CARDS_SOURCE_KEY)?.projectId;
+    const cardsSource = sessionStore.getJson<{ projectId: string; title?: string }>(CARDS_SOURCE_KEY);
     sessionStore.remove(CARDS_SOURCE_KEY);
     // Reached without the recipes (a reload of this address, Back): there is
     // nothing to print, so the book is left exactly as it was.
@@ -77,11 +77,11 @@ export default function PrintCardsPage() {
     // "Make a cookbook" from recipe cards: a new book, which skips the welcome
     // (its own dialog came first) and knows where any recipes that didn't fit
     // the free book are waiting.
-    const bookFromCards = sessionStore.getJson<{ projectId: string | null; waitingIds: string[]; linked: boolean }>(BOOK_FROM_CARDS_KEY);
+    const bookFromCards = sessionStore.getJson<{ projectId: string | null; waitingIds: string[]; linked: boolean; title?: string }>(BOOK_FROM_CARDS_KEY);
     sessionStore.remove(BOOK_FROM_CARDS_KEY);
     if (bookFromCards) {
       sessionStore.remove(CARDS_FROM_COOKBOOK_KEY);
-      startNewProject({ cookbook: true, fillFrom: bookFromCards });
+      startNewProject({ cookbook: true, fillFrom: bookFromCards, title: bookFromCards.title });
       router.replace("/print");
       return;
     }
@@ -96,7 +96,7 @@ export default function PrintCardsPage() {
     }
     const fieldSwitches = sessionStore.getJson<FieldSwitches>(CARDS_FROM_COOKBOOK_KEY) ?? undefined;
     sessionStore.remove(CARDS_FROM_COOKBOOK_KEY);
-    startNewProject({ cardsFromCookbook: true, madeFrom, fieldSwitches });
+    startNewProject({ cardsFromCookbook: true, madeFrom: cardsSource?.projectId, title: cardsSource?.title, fieldSwitches });
     router.replace("/print");
   }, [hydrated, metaHydrated, items, meta, clear, startNewProject, router]);
 

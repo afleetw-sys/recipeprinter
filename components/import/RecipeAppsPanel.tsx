@@ -5,7 +5,12 @@ import { PRINT_ALL_CONTEXT } from "@/lib/proUpgradeCopy";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useCookPilotAuth } from "@/components/CookPilotAuth";
 import { useLocalHistory } from "@/lib/localRecipeHistory";
-import { rememberedRecipeAppsSource, rememberRecipeAppsSource, type RecipeAppsSourceId } from "@/lib/recipeAppsSource";
+import {
+  onOpenSavedRecipes,
+  rememberedRecipeAppsSource,
+  rememberRecipeAppsSource,
+  type RecipeAppsSourceId,
+} from "@/lib/recipeAppsSource";
 import { LogoMark } from "@/components/Logo";
 import { CookPilotImportSource, prewarmCookPilotImport } from "@/components/CookPilotRecipePicker";
 import { SavedRecipesSource, useSavedRecipesSource } from "@/components/import/SavedRecipesSource";
@@ -312,7 +317,7 @@ function PaprikaDropZone({
 
 export function RecipeAppsPanel({
   items,
-  onAddRecipes,
+  onAddRecipes: addRecipes,
   commitLabel,
   commitLeavesPage = false,
   onCommitEmpty,
@@ -375,6 +380,14 @@ export function RecipeAppsPanel({
   // /print's extras for the RecipePrinter tile (leave out the open project,
   // add straight into it). The tile itself needs only an account.
   const savedRecipes = useSavedRecipesSource();
+  // What an unbought book's free size held back is waiting for its purchase
+  // (BookCapDialog), not turned away, so the pickers count it as added.
+  const holdingTheRest =
+    (add: (recipes: QueueItem[]) => number | Promise<number>) => async (recipes: QueueItem[]) => {
+      const landed = await add(recipes);
+      return bookRoom === null ? landed : recipes.length;
+    };
+  const onAddRecipes = holdingTheRest(addRecipes);
   // A Paprika-only panel never reopens CookPilot because it was last open
   // elsewhere; it reopens the Paprika file only if one is still loaded.
   const [source, setSource] = useState<SourceId | null>(() =>
@@ -438,6 +451,10 @@ export function RecipeAppsPanel({
     // `open` only sets state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openSaved, yourRecipes, source]);
+
+  // The import limit's "add one you already have" can be taken with this list
+  // still open under the paywall.
+  useEffect(() => onOpenSavedRecipes(() => setSource("saved")), []);
 
   useEffect(() => {
     onViewChange?.({ source, yourRecipes });
@@ -590,7 +607,7 @@ export function RecipeAppsPanel({
         <SavedRecipesSource
           uid={user?.uid ?? null}
           currentProjectId={savedRecipes?.currentProjectId}
-          onAdd={savedRecipes?.onAdd ?? onAddRecipes}
+          onAdd={savedRecipes ? holdingTheRest(savedRecipes.onAdd) : onAddRecipes}
           items={items}
           commitLabel={commitLabel}
           commitRef={commitRef}

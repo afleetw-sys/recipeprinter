@@ -12,6 +12,8 @@
  * `lastSavedFingerprintRef`), so each side's changes can be told apart:
  *  - a recipe, chapter, book setting or layout setting changed on one side only
  *    takes that side's version (added, edited or deleted);
+ *  - so does an order, or which chapter a recipe is in: a list reordered on one
+ *    side keeps that side's order, with what the other side added placed in it;
  *  - the same change made on both sides is one change;
  *  - the same thing changed differently on both sides is a clash, and only then
  *    is the cook asked, with today's prompt.
@@ -129,6 +131,21 @@ function placeAfterPredecessors(into: string[], additions: Set<string>, order: r
   return out;
 }
 
+/**
+ * One list's order, three ways, read only from the entries all three hold, so
+ * adding or deleting on one side is not a reorder. `null`: reordered both ways.
+ * `side` is whose order to build on; `there` when neither changed it.
+ */
+function orderFrom(base: readonly string[], here: readonly string[], there: readonly string[]): { side: "here" | "there"; changed: "here" | "there" | null } | null {
+  const shared = new Set(base.filter((id) => here.includes(id) && there.includes(id)));
+  const order = (list: readonly string[]) => list.filter((id) => shared.has(id)).join("\u0000");
+  const [b, h, t] = [order(base), order(here), order(there)];
+  if (h === t) return { side: "there", changed: null };
+  if (h === b) return { side: "there", changed: "there" };
+  if (t === b) return { side: "here", changed: "here" };
+  return null;
+}
+
 function withoutItemIds(section: SectionMeta | undefined): Omit<SectionMeta, "itemIds"> | undefined {
   if (!section) return undefined;
   const { itemIds: _itemIds, ...rest } = section;
@@ -161,12 +178,27 @@ export function combineConflictingBooks({ base, here, there }: { base: BookState
   }
   const addedHere = new Set([...hereItems.keys()].filter((id) => !baseItems.has(id) && !thereItems.has(id) && merged.has(id)));
   const addedThere = new Set([...thereItems.keys()].filter((id) => !baseItems.has(id)));
-  const itemOrder = placeAfterPredecessors(
-    there.items.map((item) => item.id).filter((id) => merged.has(id)),
-    addedHere,
-    here.items.map((item) => item.id),
-    addedThere,
-  );
+
+  /** One list both sides may have reordered and added to. `keep` is what ends
+      up in it; an entry the chosen side's list lacks goes after the one it
+      followed on the other. */
+  function mergeList(baseList: readonly string[], hereList: readonly string[], thereList: readonly string[], keep: (id: string) => boolean, what: string): string[] {
+    const from = orderFrom(baseList, hereList, thereList);
+    if (!from) {
+      clashes.push(what);
+      onlyHere += 1;
+      onlyThere += 1;
+    } else if (from.changed === "here") {
+      fromHere += 1;
+      onlyHere += 1;
+    } else if (from.changed === "there") {
+      fromThere += 1;
+      onlyThere += 1;
+    }
+    const [spine, other, spineAdded] = from?.side === "here" ? [hereList, thereList, addedHere] : [thereList, hereList, addedThere];
+    const into = spine.filter(keep);
+    return placeAfterPredecessors(into, new Set(other.filter((id) => keep(id) && !into.includes(id))), other, spineAdded);
+  }
 
   // Book settings and layout, key by key. Chapters are merged below.
   function mergeKeys(baseRecord: Record<string, unknown>, hereRecord: Record<string, unknown>, thereRecord: Record<string, unknown>, ignore: string[], label: string) {
@@ -201,42 +233,60 @@ export function combineConflictingBooks({ base, here, there }: { base: BookState
     if (result.value) sectionAttrs.set(id, result.value);
   }
 
-  if (clashes.length > 0) return { kind: "clash", clashes, onlyHere, onlyThere };
-
-  const sectionOrder = placeAfterPredecessors(
-    [...thereSections.keys()].filter((id) => sectionAttrs.has(id)),
-    new Set([...hereSections.keys()].filter((id) => sectionAttrs.has(id) && !thereSections.has(id))),
+  const sectionOrder = mergeList(
+    [...baseSections.keys()],
     [...hereSections.keys()],
-    new Set([...thereSections.keys()].filter((id) => !baseSections.has(id))),
+    [...thereSections.keys()],
+    (id) => sectionAttrs.has(id),
+    "order of the chapters",
   );
-  const placed = new Set<string>();
-  const sections: SectionMeta[] = sectionOrder.map((id) => {
-    const baseList = baseSections.get(id)?.itemIds;
-    const hereList = hereSections.get(id)?.itemIds;
-    const thereList = thereSections.get(id)?.itemIds;
-    let list: string[];
-    if (hereList && canonical(thereList) === canonical(baseList)) list = [...hereList];
-    else if (thereList && canonical(hereList) === canonical(baseList)) list = [...thereList];
-    else list = placeAfterPredecessors([...(thereList ?? [])], new Set((hereList ?? []).filter((item) => addedHere.has(item))), hereList ?? [], addedThere);
-    list = list.filter((item) => merged.has(item) && !placed.has(item));
-    list.forEach((item) => placed.add(item));
-    return { ...sectionAttrs.get(id)!, itemIds: list };
-  });
-  // A recipe both lists dropped (moved here into a chapter the other side also
-  // changed) goes where this tab put it, or failing that where the other had it.
-  for (const id of itemOrder) {
-    if (placed.has(id)) continue;
-    const home = [hereSections, thereSections]
-      .map((map) => [...map.values()].find((section) => section.itemIds.includes(id)))
-      .find((section) => section && sections.some((kept) => kept.id === section.id));
-    if (!home) continue;
-    const target = sections.find((kept) => kept.id === home.id)!;
-    target.itemIds = placeAfterPredecessors(target.itemIds, new Set([id]), home.itemIds, addedThere);
-    placed.add(id);
+
+  // Which chapter each recipe is in, three ways. One side's new recipe is
+  // where that side put it; a chapter the other side deleted can't hold it.
+  const homesOf = (sections: Map<string, SectionMeta>) => new Map([...sections].flatMap(([id, section]) => section.itemIds.map((item) => [item, id] as const)));
+  const [baseHomes, hereHomes, thereHomes] = [homesOf(baseSections), homesOf(hereSections), homesOf(thereSections)];
+  const homes = new Map<string, string>();
+  for (const id of merged.keys()) {
+    const [hereHome, thereHome] = [hereHomes.get(id), thereHomes.get(id)];
+    let home = thereHome;
+    if (!thereItems.has(id)) home = hereHome;
+    else if (baseItems.has(id) && hereItems.has(id)) home = count(threeWay(baseHomes.get(id), hereHome, thereHome), `chapter of recipe ${id}`).value;
+    const kept = [home, hereHome, thereHome].find((candidate) => candidate !== undefined && sectionAttrs.has(candidate));
+    if (kept !== undefined) homes.set(id, kept);
   }
 
+  // A side with no chapters at all lists its recipes in one run, so that is
+  // its order for whichever chapter the other side has them in.
+  const listOf = (state: BookState, sections: Map<string, SectionMeta>, id: string) =>
+    sections.size === 0 ? state.items.map((item) => item.id) : (sections.get(id)?.itemIds ?? []);
+  const sections: SectionMeta[] = sectionOrder.map((id) => ({
+    ...sectionAttrs.get(id)!,
+    itemIds: mergeList(
+      listOf(base, baseSections, id),
+      listOf(here, hereSections, id),
+      listOf(there, thereSections, id),
+      (item) => homes.get(item) === id,
+      `order of chapter ${id}`,
+    ),
+  }));
+
+  // Recipes no chapter holds (recipe cards), in their own order.
+  const loose = (state: BookState, held: Map<string, string>) => state.items.map((item) => item.id).filter((id) => !held.has(id));
+  const looseOrder = mergeList(
+    loose(base, baseHomes),
+    loose(here, hereHomes),
+    loose(there, thereHomes),
+    (id) => merged.has(id) && !homes.has(id),
+    "order of the recipes",
+  );
+
+  if (clashes.length > 0) return { kind: "clash", clashes, onlyHere, onlyThere };
+
   // The flat order follows the chapters, then anything no chapter holds.
-  const flat = [...sections.flatMap((section) => section.itemIds), ...itemOrder.filter((id) => !placed.has(id))];
+  const inOrder = [...sections.flatMap((section) => section.itemIds), ...looseOrder];
+  // Never lose one: a recipe whose chapter went (deleted on one side) and that
+  // was loose on neither goes last.
+  const flat = [...new Set([...inOrder, ...merged.keys()])];
   return {
     kind: "combined",
     book: {
