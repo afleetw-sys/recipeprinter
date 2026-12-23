@@ -165,6 +165,31 @@ describe("leaving the page with a field open", () => {
     }
   });
 
+  // With "+ Notes" following a note to the page it prints on, the page changes
+  // before the new line has a field, and the last field's words were saved into
+  // it: one recipe's note over the next one's (found in the merge queue,
+  // 2026-12-23).
+  it("never saves one line's words into another that is only just opening", () => {
+    for (const line of ["note", "steps", "ingredients"] as const) {
+      cleanup();
+      const { now } = open({ title: "Slaw", ingredients: [], instructions: [] }, true);
+      act(() => now.add("r1", line));
+      type("Mine 1");
+      act(() => (document.activeElement as HTMLElement).blur());
+      expect(JSON.stringify(now.items[0].recipe), line).toContain("Mine 1");
+
+      // The next recipe's line opens, its card not drawn yet.
+      act(() => now.go({ slide: 1, sheet: 2, recipeId: "r2" }));
+      act(() => now.add("r2", line));
+      act(() => now.go({ slide: 1, sheet: 3, recipeId: "r2" }));
+      expect(JSON.stringify(now.items[1].recipe), line).not.toContain("Mine 1");
+      expect(now.edit.editingTarget, `${line}: still open`).not.toBeNull();
+      act(() => now.go({ slide: 2, sheet: 4, recipeId: "r2" }));
+      expect(now.items[1].recipe, line).toMatchObject({ ingredients: [], instructions: [] });
+      expect(now.items[1].recipe?.note, line).toBeUndefined();
+    }
+  });
+
   it("saves nothing after Escape, and keeps a field open when its own page moves", () => {
     const { now, keepEditingRef } = open(recipe, false);
     const step: RecipeCardEditTarget = { kind: "step", index: 0 };
