@@ -330,8 +330,10 @@ export function ingredientText(ing: Recipe["ingredients"][number]): string {
 //      side of half, `BOUNDARY_SLACK_LINES`);
 //   2. otherwise a break inside a section leaves at least two of its lines on
 //      each side, so no section's first or last line sits alone.
-// If no break meets rule 2 (every section too short to split), balance alone
-// decides. A list with one section, or none, only gets rule 2.
+// If no break meets rule 2 (every section too short to split, like the last
+// three steps on a continued page), balance alone decides: leaving the second
+// column empty is never the answer while there are two items to place. A list
+// with one section, or none, only gets rule 2.
 /** How close two cuts' balance has to be to count as a tie, in px. */
 const SPLIT_TIE_PX = 0.5;
 /** How far past the most even break a between-sections break may land and
@@ -392,13 +394,14 @@ export function splitIntoColumns(heights: number[], groups?: number[]): number {
   });
   const between = (k: number) => k < n && groups[k - 1] !== groups[k];
   const keepsSectionsWhole = (k: number) => {
-    if (k === n || between(k)) return true;
+    if (between(k)) return true;
     const before = seenBefore[k - 1];
     const after = counts.get(groups[k])! - before;
     return before >= MIN_SECTION_LINES_EACH_SIDE && after >= MIN_SECTION_LINES_EACH_SIDE;
   };
 
-  const allowed = everyCut.filter(keepsSectionsWhole);
+  // k === n (nothing in column 2) is not a way to keep a section whole.
+  const allowed = everyCut.filter((k) => k < n && keepsSectionsWhole(k));
   if (allowed.length === 0) return evenestCut(everyCut, diffs);
   const bestDiff = Math.min(...everyCut.map((k) => diffs[k - 1]));
   const slack = BOUNDARY_SLACK_LINES * medianHeight(heights);
