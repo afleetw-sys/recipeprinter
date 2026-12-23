@@ -17,10 +17,6 @@ import {
 import type { PaprikaExportFile } from "@/lib/paprikaHtmlImport";
 import { isHtmlPath } from "@/lib/paprikaImport";
 import type { LibraryCommitRef } from "@/components/import/RecipeSourceList";
-import {
-  getCachedCookPilotTotal,
-  loadCookPilotRecipeTotal,
-} from "@/lib/cookpilotRecipes";
 import { cachedPaprikaLibrary } from "@/lib/paprikaLibrary";
 import { useSingleRecipeOnly } from "@/lib/useSingleRecipeOnly";
 import { useStandaloneProUpgrade } from "@/lib/useStandaloneProUpgrade";
@@ -175,18 +171,15 @@ function ErrorWithAction({ error, action }: { error: string; action?: { label: s
 /**
  * One app in the list: its mark, its name and a caret, all one button.
  * Pressing it opens that app's own screen, which says what it needs: a file
- * to open, a sign-in, or the recipes already there (Amelia, 2026-12-23).
+ * to open, a sign-in, or the recipes already there. No recipe
+ * counts: the list stays a plain choice (Amelia, 2026-12-23).
  */
 function AppRow({
   name,
-  status,
   icon,
   onOpen,
 }: {
   name: string;
-  /** How many recipes are waiting there, as a chip. Omitted when there is
-      nothing to report. */
-  status?: string;
   /** The product's own mark, at whatever size suits it: CookPilot's is an
       open glyph that wants room around it, Paprika's a solid app icon. */
   icon: ReactNode;
@@ -202,14 +195,7 @@ function AppRow({
         <span className="h-9 w-9 flex-shrink-0 overflow-hidden rounded-lg bg-page grid place-items-center text-ink">
           {icon}
         </span>
-        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-cp-2 gap-y-0.5">
-          <span className="text-cp-body font-bold leading-snug">{name}</span>
-          {status && (
-            <span className="inline-flex items-center rounded-lg bg-[var(--cp-accent-soft)] px-2 py-0.5 text-cp-caption font-bold text-ink">
-              {status}
-            </span>
-          )}
-        </span>
+        <span className="min-w-0 flex-1 text-cp-body font-bold leading-snug">{name}</span>
         <ChevronRightIcon size={ICON_SIZE.md} className="flex-shrink-0 text-ink-soft" />
       </button>
     </li>
@@ -457,56 +443,11 @@ export function RecipeAppsPanel({
     onViewChange?.({ source, yourRecipes });
   }, [onViewChange, source, yourRecipes]);
 
-  // ── How many recipes CookPilot holds ──────────────────────────────────
-  // The LIBRARY total, from the server-side aggregation, not a tally of what
-  // has been paged in. This chip used to count the loaded summaries, which is
-  // one page: it read "30 recipes" for a library of 65 and only corrected
-  // itself once you went in and scrolled to the end.
-  //
-  // `getCountFromServer` counts in Firestore and returns a number without
-  // reading the documents, so asking for it here costs a single aggregation
-  // query rather than the library.
-  const [cookPilotTotal, setCookPilotTotal] = useState<number | null>(() =>
-    user ? getCachedCookPilotTotal(user.uid) : null,
-  );
-  useEffect(() => {
-    // No CookPilot card to put the count on.
-    if (!ready || !user || primarySource) return;
-    let live = true;
-    loadCookPilotRecipeTotal(user.uid).then((total) => {
-      if (live) setCookPilotTotal(total);
-    });
-    return () => {
-      live = false;
-    };
-  }, [ready, user, primarySource]);
-
-  // A chip only when there is something to report. Not being signed in is the
-  // starting state for everybody, and "Not connected" spent a chip saying so
-  // on every first visit; the button already says what to do about it.
-  //
-  // The chip is the library, never the account. It used to read "Signed in",
-  // and someone who had only ever signed in to RecipePrinter took that as a
-  // claim they had signed in to a second app. One account covers both, so the
-  // sign-in is not news here; how many recipes are waiting over there is. No
-  // chip until the count is known, and none at zero.
-  const cookPilotStatus = ready && user && cookPilotTotal
-    ? `${cookPilotTotal} ${cookPilotTotal === 1 ? "recipe" : "recipes"}`
-    : undefined;
   const paprikaLibrary = useMemo(
     () => cachedPaprikaLibrary(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [libraryNonce, source],
   );
-  // Nothing at all until a file is open. The filename stays out of the chip:
-  // an export is named by the app, not by the cook, and a chip is no place for
-  // "Export 2026-09-01 11.12.03 All Recipes.paprikarecipes".
-  const paprikaStatus = paprikaLibrary
-    ? `${paprikaLibrary.entries.length} ${
-        paprikaLibrary.entries.length === 1 ? "recipe" : "recipes"
-      } loaded`
-    : undefined;
-
   // Rendered by BOTH branches. It used to live only with the cards, so
   // "Change" from inside an open library called `click()` on a ref pointing at
   // nothing and the button did nothing at all.
@@ -772,7 +713,6 @@ export function RecipeAppsPanel({
             come from (Amelia, 2026-12-01). */}
         <AppRow
           name="Paprika"
-          status={paprikaStatus}
           icon={<PaprikaLogoIcon size={24} />}
           onOpen={() => open("paprika")}
         />
@@ -784,7 +724,6 @@ export function RecipeAppsPanel({
         )}
         <AppRow
           name="CookPilot"
-          status={cookPilotStatus}
           icon={<CookPilotLogoIcon size={22} />}
           onOpen={() => open("cookpilot")}
         />
