@@ -13,7 +13,7 @@ import { track, truncateReason } from "@/lib/analytics";
 import { uid } from "@/lib/ids";
 
 export type PaprikaPickerKind = "file" | "folder";
-export type PaprikaPickerSurface = "card" | "dropzone" | "library";
+export type PaprikaPickerSurface = "dropzone" | "library";
 
 interface Pending {
   attempt: string;

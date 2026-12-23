@@ -16438,11 +16438,11 @@ button.rp-project-title:hover {
 .recipe-design-words__row.is-hidden .recipe-page-fields__input:disabled {
   cursor: default;
 }
-/* What the book prints on its own, switched above the words that say it. */
+/* What the book prints on its own, switched below the words that say it. */
 .recipe-design-words__switches {
   display: grid;
   gap: 8px;
-  margin: 2px 0 6px;
+  margin: 6px 0 2px;
 }
 span.recipe-design-words__eye {
   flex: none;

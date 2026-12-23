@@ -36,8 +36,9 @@ function paprikaExport() {
     the picker's own button on the home page, with Add in /print's dialog. */
 async function addEveryPaprikaRecipe(page: Page, finish: "picker" | "done") {
   await page.getByRole("button", { name: "Apps", exact: true }).filter({ visible: true }).first().click();
+  await page.getByRole("button", { name: /^Paprika/ }).filter({ visible: true }).first().click();
   const chooser = page.waitForEvent("filechooser");
-  await page.getByRole("button", { name: "Open file from Paprika" }).filter({ visible: true }).first().click();
+  await page.getByRole("button", { name: "Open Paprika export" }).filter({ visible: true }).first().click();
   await (await chooser).setFiles(paprikaExport());
   await expect(page.getByText("Kasha").filter({ visible: true }).first()).toBeVisible();
   await page.getByRole("button", { name: "Select all" }).filter({ visible: true }).click();

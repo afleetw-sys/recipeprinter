@@ -23,7 +23,7 @@ type BookWordField = {
   placeholder: string;
   hidden: boolean;
   onCommit: (value: string) => void;
-  /** Absent where a switch above decides whether it prints ("continued"
+  /** Absent where a switch below decides whether it prints ("continued"
       and the other run-on words, PrintedExtrasFields): its row keeps a
       blank where the eye would be, so the fields line up. */
   onShownChange?: (shown: boolean) => void;
@@ -69,7 +69,7 @@ export function BookWordFields({
   switches,
 }: {
   /** The book's switches for what it prints on its own (page numbers,
-      "continued"), above the words. */
+      the chapter name beside them), below the words (Amelia, 2026-12-23). */
   switches?: ReactNode;
   /** The words every recipe has, first. */
   headings: BookWordField[];
@@ -80,12 +80,12 @@ export function BookWordFields({
 }) {
   return (
     <div className="recipe-config-section recipe-design-headings recipe-design-words">
-      {switches && <div className="recipe-design-words__switches">{switches}</div>}
       <div className="recipe-page-fields" role="group" aria-label="Words on every recipe">
         {[...headings, ...words].map((field) => (
           <BookWordRow key={field.kind} field={field} />
         ))}
       </div>
+      {switches && <div className="recipe-design-words__switches">{switches}</div>}
     </div>
   );
 }
