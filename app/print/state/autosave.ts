@@ -11,6 +11,7 @@ import { MutableRefObject, useEffect, useRef } from "react";
 import type { PhotoUploadRetry } from "@/lib/photoUploadRetry";
 import { track } from "@/lib/analytics";
 import { deletePrintProject, PrintLayoutSettings } from "@/lib/printProjects";
+import { keepAgreedVersion } from "@/lib/agreedVersion";
 import { forgetWorkingBase, markWorkingCopyEdited } from "@/lib/workingBase";
 import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
 import { printProjectFingerprint } from "@/lib/printSave";
@@ -68,6 +69,20 @@ export function useAutosave({ cookbookMode, autosaveEnabledForCurrentMode, curre
     };
   });
 
+  // What those edits were made from, so a conflict can still be combined after a
+  // reload (lib/agreedVersion). Again when a save is refused, whose edit may
+  // have been made while an earlier save was out.
+  const keepAgreed = () => {
+    const id = identity.attachedId();
+    const baseline = lastSavedFingerprintRef.current;
+    if (!cookPilotUser || !id || baseline === null || baseline === LOADED_BASELINE) return;
+    void keepAgreedVersion(cookPilotUser.uid, id, identity.revision(), baseline);
+  };
+  useEffect(() => {
+    if (saveStatus === "conflict") keepAgreed();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per refusal
+  }, [saveStatus]);
+
   // The moment the book changes, record that the working copy is ahead of its
   // saved revision (lib/workingBase), so a tab closed before the autosave below
   // lands still knows, when reopened, that its device copy holds edits. Before
@@ -77,6 +92,7 @@ export function useAutosave({ cookbookMode, autosaveEnabledForCurrentMode, curre
     if (!identity.attachedId()) return;
     if (lastSavedFingerprintRef.current === LOADED_BASELINE || lastSavedFingerprintRef.current === null) return;
     markWorkingCopyEdited();
+    keepAgreed();
     // The attachment and lastSavedFingerprintRef are read as of this change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, projectMeta.meta, cardSize, template, doubleSided, showPhoto, showSourceUrl, showCutLines, showDescription]);

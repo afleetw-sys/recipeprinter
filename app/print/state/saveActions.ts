@@ -13,7 +13,8 @@ import { savePrintProject, assemblePrintProject, projectContentFromMeta, type Pr
 import { buildSections, normalizeProjectMeta, workingProjectId, type ProjectMeta } from "@/lib/project";
 import { adoptAnonymousProject, readAdoptionManifest } from "@/lib/anonymousProjectAdoption";
 import { forgetCookbookPurchaseAfterSignIn } from "@/lib/purchaseAfterSignIn";
-import { forgetWorkingBase, rememberWorkingBase } from "@/lib/workingBase";
+import { readAgreedVersion } from "@/lib/agreedVersion";
+import { agreedVersionKey, forgetWorkingBase, rememberWorkingBase } from "@/lib/workingBase";
 import { track } from "@/lib/analytics";
 import { noteBookSave } from "@/lib/perfTelemetry";
 import type { PrintProject, QueueItem, Section } from "@/types/recipe";
@@ -317,8 +318,9 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
    * their other tab saved. Both of the prompt's answers threw one tab's
    * recipes away. Now only a real clash asks.
    *
-   * Only for a book this tab has saved or opened (it needs that baseline to
-   * tell the two sides' changes apart) and is attached to. A conflict raised
+   * Only for a book this tab has saved or opened (it needs what the two sides
+   * last agreed on to tell their changes apart: the autosave baseline, or after
+   * a reload the copy lib/agreedVersion kept) and is attached to. A conflict raised
    * while adopting a signed-out book still asks, as before.
    *
    * It holds the save latch throughout, so no save of this tab's half can
@@ -329,8 +331,10 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
     const uid = cookPilotUser?.uid;
     const id = identity.attachedId();
     const here = onScreen.current;
-    const base = bookFromBaseline(lastSavedFingerprintRef.current);
-    if (!uid || !id || id !== conflictProjectId || !here.items || !base) return "ask";
+    const inMemory = bookFromBaseline(lastSavedFingerprintRef.current);
+    if (!uid || !id || id !== conflictProjectId || !here.items) return "ask";
+    // Reloaded since: the device may have kept it (lib/agreedVersion).
+    if (!inMemory && !agreedVersionKey(id)) return "ask";
     if (saveInFlightRef.current) return "failed";
     // The page's book, and the tab's: this page can be left while the write is
     // out, and the next page's project must not get this one's recipes.
@@ -344,6 +348,9 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
     setSaveStatus("saving");
     let result: CombineResult = "failed";
     try {
+      const base = inMemory ?? bookFromBaseline(await withinDeadline(readAgreedVersion(uid, id)));
+      if (!stillThisBook()) return (result = "left");
+      if (!base) return (result = "ask");
       const remote = await withinDeadline(loadPrintProject(uid, id));
       if (!stillThisBook()) return (result = "left");
       if (!remote) return (result = "ask");
@@ -384,7 +391,7 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
       // Taken from the page once it shows the combined book (autosave.ts).
       lastSavedFingerprintRef.current = LOADED_BASELINE;
       setLastSavedAt(Date.now());
-      track("project_conflict_resolved", { answer: "combined", auto, fromHere: outcome.fromHere, fromThere: outcome.fromThere, recipeCount: book.items.length });
+      track("project_conflict_resolved", { answer: "combined", auto, afterReload: !inMemory, fromHere: outcome.fromHere, fromThere: outcome.fromThere, recipeCount: book.items.length });
       if (outcome.fromThere > 0) showToast("We added the changes you made in another tab or device.");
       return (result = "combined");
     } catch (error) {
