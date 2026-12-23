@@ -1,6 +1,6 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
-import { LANDING_IMAGE_QUALITY } from "@/lib/seoAssets";
+import { landingImageQuality } from "@/lib/seoAssets";
 import { PriceText } from "@/components/PriceText";
 import { FEATURE_IMAGES, type FeatureCard } from "@/lib/seoAssets";
 
@@ -51,7 +51,7 @@ export function FeatureCards({
                   height={image.height}
                   alt={image.alt}
                   sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 30vw"
-                  quality={LANDING_IMAGE_QUALITY}
+                  quality={landingImageQuality(image)}
                   className="w-full rounded-xl object-cover"
                   style={{ aspectRatio: "3 / 2", objectPosition: image.objectPosition }}
                 />
