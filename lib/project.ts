@@ -21,6 +21,7 @@ import { normalizePageLooks, withElementStyle, type ElementStyle, type PageLooks
 import {
   normalizeFieldSwitches,
   withFieldShown,
+  withPageFootShown,
   type FieldSwitchId,
   type FieldSwitches,
 } from "@/lib/recipeFields";
@@ -232,6 +233,8 @@ export interface ProjectMeta {
       to Projects from the start, even with one recipe (see `keepsItself`):
       the cook made it on purpose, from a book they keep, so it is kept too. */
   cardsFromCookbook?: boolean;
+  /** See `PrintProjectSettings.madeFromProjectId`. */
+  madeFromProjectId?: string;
   /** Made from recipe cards ("Make a cookbook"). Its own dialog explained the
       cookbook before it was made, so the book opens without the welcome. */
   bookFromCards?: boolean;
@@ -240,8 +243,8 @@ export interface ProjectMeta {
       and the rest are added from it once this book is bought. Cleared once
       they are. */
   fillFromProjectId?: string;
-  /** Whether those waiting recipes come in kept the same as the cards (the
-      dialog's checkbox), or as separate copies. */
+  /** Whether those waiting recipes come in linked to the cards. False only
+      for a book made while that was a checkbox, and unticked. */
   fillFromLinked?: boolean;
   /** Which of that project's items are waiting, so exactly those come in,
       however the book was made (linked or not) and whatever it holds by then. */
@@ -1117,6 +1120,14 @@ export function useProjectMetaState() {
     [update],
   );
 
+  /** Page numbers and the chapter name beside them, together. */
+  const setPageFootShown = useCallback(
+    (shown: boolean) => {
+      update((current) => ({ ...current, fieldSwitches: withPageFootShown(current.fieldSwitches, shown) }));
+    },
+    [update],
+  );
+
   /** Takes every style off one page at once (Customize theme's Reset clears
       the sizes set for every recipe's parts this way, as one step). */
   const clearPageLook = useCallback(
@@ -1431,6 +1442,7 @@ export function useProjectMetaState() {
     (options: {
       cookbook?: boolean;
       cardsFromCookbook?: boolean;
+      madeFrom?: string;
       fieldSwitches?: FieldSwitches;
       fillFrom?: { projectId: string | null; waitingIds: string[]; linked: boolean };
     } = {}) => {
@@ -1439,6 +1451,7 @@ export function useProjectMetaState() {
         ...EMPTY_META,
         projectId: uid(),
         cardsFromCookbook: options.cardsFromCookbook || undefined,
+        madeFromProjectId: options.madeFrom ?? options.fillFrom?.projectId ?? undefined,
         fieldSwitches: options.fieldSwitches,
         bookFromCards: options.fillFrom ? true : undefined,
         ...(options.fillFrom?.projectId && options.fillFrom.waitingIds.length > 0
@@ -1565,6 +1578,7 @@ export function useProjectMetaState() {
     setTocKicker,
     setElementStyle,
     setFieldShown,
+    setPageFootShown,
     clearPageLook,
     setBookHeading,
     setBookWord,

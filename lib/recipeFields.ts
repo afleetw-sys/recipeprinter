@@ -94,6 +94,20 @@ export function extraPrinted(switches: FieldSwitches | undefined, id: PrintedExt
   return switches?.[id] !== false;
 }
 
+/**
+ * A cookbook page's foot is one choice: its number and the chapter name beside
+ * it show or hide together (Amelia, 2026-12-23). They were two switches for two
+ * days, so a book may have stored just one of them off: it prints as it did,
+ * and counts as shown while either still prints, so one press hides both.
+ */
+export function pageFootShown(switches: FieldSwitches | undefined): boolean {
+  return extraPrinted(switches, "pageNumbers") || extraPrinted(switches, "runningHeader");
+}
+
+export function withPageFootShown(switches: FieldSwitches | undefined, shown: boolean): FieldSwitches {
+  return { ...switches, pageNumbers: shown, runningHeader: shown };
+}
+
 /** Contributor, Source and Category: the byline's facts, each on the byline's
     own line or on the same line as the time and servings. */
 export type BylineField = "contributedBy" | "contributor" | "category";

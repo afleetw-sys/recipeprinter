@@ -214,6 +214,7 @@ export interface PrintLayoutSettings {
  * `bookPreset`.
  */
 export const BOOK_SETTING_KEYS = [
+  "madeFromProjectId",
   "cookbookWelcomeCompleted",
   "tableOfContents",
   "sectionDividers",

@@ -63,7 +63,6 @@ const allowedClayText = new Map([
 
 const exemptTsx = new Set([
   "app/opengraph-image.tsx", // generated brand artwork
-  "app/c/[token]/opengraph-image.tsx", // generated brand artwork (a collection link's preview)
   "app/print/harness/LayoutHarness.tsx", // internal diagnostic UI
   "components/RecipeCardPrint.tsx", // printable theme artwork
   "components/SupportRecipePrinterLink.tsx", // externally branded Buy Me a Coffee treatment
@@ -101,7 +100,7 @@ const cssTargets = [
   { file: "app/globals.css", ranges: [[1, Infinity]] },
   {
     file: "app/print/print.css",
-    ranges: [[1, 2750]],
+    ranges: [[1, 2737]],
     // Selectors rather than line numbers: printable artwork legitimately uses
     // physical-unit typography and its own colours, and it grows as themes
     // evolve, so any line number written here goes stale. Each pair is a run of
@@ -484,7 +483,6 @@ for (const [file, limit] of spacingLiteralLimits) {
     ["components/ImagePicker.tsx", 1],
     ["components/PrintDialogs.tsx", 1],
     ["components/RenameProjectDialog.tsx", 1],
-    ["components/StudioDoneReminder.tsx", 1],
     ["components/gift/GiftPage.tsx", 3],
     ["components/import/RecipeAppsPanel.tsx", 1],
     ["components/print/BookCapDialog.tsx", 1],

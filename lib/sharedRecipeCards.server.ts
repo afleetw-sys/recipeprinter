@@ -20,7 +20,7 @@ const FIRESTORE_DATABASE = "(default)";
    this in. Creating a share link (the old admin-only write path) is gone;
    this file is the read half that keeps already-published links working. */
 
-export type FirestoreRestValue = {
+type FirestoreRestValue = {
   nullValue?: null;
   booleanValue?: boolean;
   integerValue?: string;
@@ -31,7 +31,7 @@ export type FirestoreRestValue = {
   arrayValue?: { values?: FirestoreRestValue[] };
 };
 
-export type FirestoreRestDocument = { fields?: Record<string, FirestoreRestValue> };
+type FirestoreRestDocument = { fields?: Record<string, FirestoreRestValue> };
 
 function firestoreDocumentUrl(slug: string): string {
   const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? "";
@@ -64,7 +64,7 @@ function decodeFirestoreValue(value: FirestoreRestValue | undefined): unknown {
   return undefined;
 }
 
-export function decodeFirestoreDocument(document: FirestoreRestDocument | null): Record<string, unknown> | null {
+function decodeFirestoreDocument(document: FirestoreRestDocument | null): Record<string, unknown> | null {
   if (!document?.fields) return null;
   return Object.fromEntries(
     Object.entries(document.fields).map(([key, value]) => [key, decodeFirestoreValue(value)]),

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
-import { STUDIO_MONTHLY_PROMISE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
+import { STUDIO_MONTHLY_NOTE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
 
 /**
  * What a cookbook costs once Studio is live, where the per-book price used to
@@ -51,7 +51,7 @@ export function StudioCookbookPrice({ variant = "box" }: { variant?: "box" | "sh
         {monthly} <span className="cookbook-tour__per">a month for Studio</span>
       </p>
       {variant === "box" && (
-        <p>The full cookbook designer, with print-ready downloads. {STUDIO_MONTHLY_PROMISE}</p>
+        <p>The full cookbook designer, with print-ready downloads. {STUDIO_MONTHLY_NOTE}</p>
       )}
     </>
   );

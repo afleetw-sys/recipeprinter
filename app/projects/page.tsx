@@ -1,7 +1,5 @@
 "use client";
 
-import { collectRecipesLive } from "@/lib/collectRecipesLive";
-import { deleteCollectionForProject } from "@/lib/collections";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -509,10 +507,6 @@ export default function ProjectsPage() {
     setDeleting(true);
     try {
       await deletePrintProject(user.uid, pendingDelete.id);
-      // Its collection, link, submissions and their photos go with it. Best
-      // effort: CookPilot also removes a collection whose book is gone the
-      // next time its link is used.
-      if (collectRecipesLive()) void deleteCollectionForProject(pendingDelete.id);
       setAccountProjects((current) => current.filter((project) => project.id !== pendingDelete.id));
       setPendingDelete(null);
     } catch {

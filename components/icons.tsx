@@ -89,13 +89,6 @@ export const LinkIcon = (p: IconProps) => (
   </Base>
 );
 
-export const CameraIcon = (p: IconProps) => (
-  <Base {...p}>
-    <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z" />
-    <circle cx="12" cy="13" r="3.2" />
-  </Base>
-);
-
 export const ImageIcon = (p: IconProps) => (
   <Base {...p}>
     <rect x="3" y="4" width="18" height="16" rx="2.5" />

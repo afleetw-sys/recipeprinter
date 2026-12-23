@@ -30,11 +30,6 @@ const HomeKindContext = createContext<{
  */
 export function HomeKindProvider({ children }: { children: ReactNode }) {
   const [kind, setKind] = useState<ImportKind>("cards");
-  // `/?make=cookbook` opens on the Cookbook tab: a recipe collection's
-  // "Start your own collection" lands here (components/collections).
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("make") === "cookbook") setKind("cookbook");
-  }, []);
   return <HomeKindContext.Provider value={{ kind, setKind }}>{children}</HomeKindContext.Provider>;
 }
 

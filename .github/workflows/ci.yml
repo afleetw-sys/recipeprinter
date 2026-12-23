@@ -143,11 +143,11 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Three machines at once, each running a third of the tests. One machine
-    # runs two tests at a time, which made this the 13-minute job everything
-    # else waited on; split, it finishes with the others. Every test still
-    # runs, and one failing third doesn't stop the rest, so a red run names
-    # every failure.
+    # Three machines at once, each with about a third of the time (see the
+    # weights below). One machine runs two tests at a time, which made this the
+    # 13-minute job everything else waited on; split, it finishes with the
+    # others. Every test still runs, and one failing share doesn't stop the
+    # rest, so a red run names every failure.
     strategy:
       fail-fast: false
       matrix:
@@ -184,7 +184,17 @@ jobs:
           path: ~/.cache/firebase/emulators
           key: firebase-emulators-14.27.0
 
+      # The share of the tests each machine takes. Playwright splits by how many
+      # tests there are, in project order, and Safari's take about twice as
+      # long as Chromium's: an even split gave machine 2 half of all the work
+      # and it ran into the 15-minute limit (globalTimeout in
+      # playwright.config.ts) with nothing wrong, twice on 2026-12-23. These
+      # come from the test times in five runs that day. If one machine creeps
+      # well past the others, lower its number. All three must use the same
+      # list, or tests would be run twice or not at all.
       - name: Browser tests
+        env:
+          PWTEST_SHARD_WEIGHTS: "44:19:37"
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
 
       # Screenshots and a step-by-step trace of whatever failed. Fixture data

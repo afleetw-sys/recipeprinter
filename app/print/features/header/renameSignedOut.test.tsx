@@ -42,7 +42,6 @@ function Header({ user, save }: { user: User | null; save: () => Promise<void> }
     place: { kind: "cards" },
     saleLive: false,
     openProUpgradeDialog: () => {},
-    collectRecipes: null,
   } as Parameters<typeof useHeaderControls>[0]);
   return <>{controls.renderProjectCenter()}</>;
 }

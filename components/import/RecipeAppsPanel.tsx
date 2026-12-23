@@ -9,7 +9,6 @@ import { rememberedRecipeAppsSource, rememberRecipeAppsSource, type RecipeAppsSo
 import { LogoMark } from "@/components/Logo";
 import { CookPilotImportSource, prewarmCookPilotImport } from "@/components/CookPilotRecipePicker";
 import { SavedRecipesSource, useSavedRecipesSource } from "@/components/import/SavedRecipesSource";
-import { useCollectRecipesEntry } from "@/components/import/CollectRecipesContext";
 import {
   PaprikaImportSource,
   readPaprikaExport,
@@ -18,23 +17,18 @@ import {
 import type { PaprikaExportFile } from "@/lib/paprikaHtmlImport";
 import { isHtmlPath } from "@/lib/paprikaImport";
 import type { LibraryCommitRef } from "@/components/import/RecipeSourceList";
-import {
-  getCachedCookPilotTotal,
-  loadCookPilotRecipeTotal,
-} from "@/lib/cookpilotRecipes";
 import { cachedPaprikaLibrary } from "@/lib/paprikaLibrary";
 import { useSingleRecipeOnly } from "@/lib/useSingleRecipeOnly";
 import { useStandaloneProUpgrade } from "@/lib/useStandaloneProUpgrade";
-import { Dialog } from "@/components/Dialog";
 import type { QueueItem } from "@/types/recipe";
 import {
   ChevronLeftIcon,
+  ChevronRightIcon,
   CookPilotLogoIcon,
   ICON_SIZE,
   InfoIcon,
   PaprikaLogoIcon,
   UploadIcon,
-  UsersIcon,
 } from "@/components/icons";
 import { track } from "@/lib/analytics";
 import { SplitOpenButton } from "@/components/import/SplitOpenButton";
@@ -48,8 +42,6 @@ import {
   type PaprikaPickerSurface,
 } from "@/lib/paprikaPickerLog";
 import type { PaprikaReadResult } from "@/components/import/PaprikaImportSource";
-
-const COOKPILOT_SITE_URL = "https://cookpilotapp.com/";
 
 export { prewarmCookPilotImport };
 
@@ -176,159 +168,43 @@ function ErrorWithAction({ error, action }: { error: string; action?: { label: s
   );
 }
 
-function IntegrationCard({
+/**
+ * One app in the list: its mark, its name and a caret, all one button.
+ * Pressing it opens that app's own screen, which says what it needs: a file
+ * to open, a sign-in, or the recipes already there. No recipe
+ * counts: the list stays a plain choice (Amelia, 2026-12-23).
+ */
+function AppRow({
   name,
-  description,
-  status,
-  note,
   icon,
-  action,
   onOpen,
-  moreAction,
-  help,
-  helpLabel,
-  helpOpen = false,
-  onToggleHelp,
-  error,
-  errorAction,
-  busy = false,
 }: {
   name: string;
-  description: string;
-  /** A short state worth knowing, as a chip. Omitted when there is nothing
-      true to say: Paprika used to read "No file yet", which is not a state so
-      much as the absence of one, and every visitor saw it forever. */
-  status?: string;
-  /** A passing state that is not worth a chip, like a check in flight. */
-  note?: string;
-  /** The product's own mark, at whatever size suits it. CookPilot's is a
-      transparent glyph that wants room around it; Paprika's is a square app
-      icon. Passing a node rather than a component is what lets each one arrive
-      as it actually exists. */
+  /** The product's own mark, at whatever size suits it: CookPilot's is an
+      open glyph that wants room around it, Paprika's a solid app icon. */
   icon: ReactNode;
-  /** What pressing the button does, in its own words. Deliberately not one
-      shared verb: you sign into CookPilot and you open a file from Paprika,
-      and "Connect" describes neither of those honestly. */
-  action: string;
   onOpen: () => void;
-  /** A second way in, under the action's arrow: Paprika's HTML export is a
-      folder, which the file window can't pick. */
-  moreAction?: { label: string; onSelect: () => void };
-  /** An explainer folded into the card, opened by the ⓘ beside the action.
-      Paprika's export steps used to live on the screen the button reached;
-      there is no such screen any more, so they live here. */
-  help?: ReactNode;
-  helpLabel?: string;
-  helpOpen?: boolean;
-  onToggleHelp?: () => void;
-  /** Shown under the action, where the thing that failed was started. */
-  error?: string | null;
-  /** The next step the error points to, as a button beside it. */
-  errorAction?: { label: string; onSelect: () => void };
-  /** Whether the action is mid-flight. */
-  busy?: boolean;
 }) {
   return (
-    <li className="flex flex-col gap-cp-3 rounded-xl border border-line bg-card p-cp-3">
-      {/* Mark, then the words, then the action: the order you read the card
-          in, so the button arrives once you know what it will do. The card
-          used to be one wide button with a chevron; the button is a real
-          control of its own now, which is why nothing outside it is clickable
-          — a button inside a button is not something a screen reader or a
-          keyboard can make sense of. */}
-      <span className="h-11 w-11 flex-shrink-0 overflow-hidden rounded-xl bg-page grid place-items-center text-ink">
-        {icon}
-      </span>
-
-      <div className="min-w-0">
-        {/* Chips take the shared `rounded-lg`, the radius every other chip in
-            the product uses, rather than a pill. */}
-        <div className="flex flex-wrap items-center gap-x-cp-2 gap-y-0.5">
-          <span className="text-cp-body font-bold leading-snug">{name}</span>
-          {status && (
-            <span className="inline-flex items-center rounded-lg bg-[var(--cp-accent-soft)] px-2 py-0.5 text-cp-caption font-bold text-ink">
-              {status}
-            </span>
-          )}
-        </div>
-        <p className="mt-0.5 text-cp-caption text-ink-soft">{description}</p>
-        {note && <p className="mt-0.5 text-cp-caption text-ink-soft">{note}</p>}
-      </div>
-
-      {/* `mt-auto` so the two buttons sit on one line when the descriptions
-          wrap to different heights, which they do at most widths. */}
-      <div className="mt-auto flex flex-col gap-cp-2">
-        {/* The how-to sits on the action's line, to its RIGHT, at every width
-            (Amelia, 2026-12-16; phones used to stack it above), so the action
-            keeps the same spot as the button on cards with no how-to. Wraps
-            rather than squeezing when the card is narrow. */}
-        <div className="flex flex-wrap items-center gap-cp-2">
-          {help && onToggleHelp && (
-            /* The icon sits BESIDE the words, not instead of them. On its own
-               an ⓘ is a guess; with the label it is a signpost, and the label
-               on its own read as a second action equal to the button. */
-            <button
-              type="button"
-              onClick={onToggleHelp}
-              aria-haspopup="dialog"
-              className="btn-ghost btn-compact order-last"
-            >
-              <InfoIcon size={ICON_SIZE.md} />
-              {helpLabel}
-            </button>
-          )}
-          <SplitOpenButton
-            label={action}
-            onOpen={onOpen}
-            busy={busy}
-            // Opens with the product's name, and keeps the visible words inside
-            // the accessible name so voice control can say what it reads.
-            ariaLabel={`${action} from ${name}`}
-            more={moreAction}
-            variant="secondary"
-          />
-        </div>
-
-        {error && <ErrorWithAction error={error} action={errorAction} />}
-      </div>
-
-      {/* Over the page, not a step on the way to it. These are instructions
-          for something you do in ANOTHER app, so they should hand the page
-          back exactly as they found it rather than navigating anywhere. */}
-      {help && onToggleHelp && (
-        <Dialog
-          open={helpOpen}
-          onClose={onToggleHelp}
-          portal
-          dismissOnBackdropClick
-          labelledBy={`${name}-help-title`}
-          className="fixed inset-0 z-[var(--z-dialog)] grid place-items-center dialog-scrim p-cp-4"
-          panelClassName="relative w-full max-w-md rounded-2xl border border-line bg-card p-cp-6 shadow-cp-lg"
-        >
-          <h2
-            id={`${name}-help-title`}
-            className="text-cp-dialog-title font-extrabold tracking-[-0.02em]"
-          >
-            {helpLabel}
-          </h2>
-          <div className="mt-cp-4">{help}</div>
-          <button
-            type="button"
-            onClick={onToggleHelp}
-            className="btn btn-secondary btn-compact mt-cp-5"
-          >
-            Got it
-          </button>
-        </Dialog>
-      )}
+    <li>
+      <button
+        type="button"
+        onClick={onOpen}
+        className="flex w-full items-center gap-cp-3 rounded-xl border border-line bg-card p-cp-3 text-left transition-colors hover:border-line-strong"
+      >
+        <span className="h-9 w-9 flex-shrink-0 overflow-hidden rounded-lg bg-page grid place-items-center text-ink">
+          {icon}
+        </span>
+        <span className="min-w-0 flex-1 text-cp-body font-bold leading-snug">{name}</span>
+        <ChevronRightIcon size={ICON_SIZE.md} className="flex-shrink-0 text-ink-soft" />
+      </button>
     </li>
   );
 }
 
 /**
- * The Paprika page's way in: the export file is the action, so it gets the
- * whole box rather than one card among the apps. Drop it here or choose it;
- * the export steps fold open underneath for anyone who hasn't made one yet.
+ * Paprika's own screen until a file is open, from the list of apps and on the
+ * Paprika pages. Drop the export here or choose it; the export steps fold open underneath for anyone who hasn't made one yet.
  */
 /** Paprika's export steps, one short list per device. Shared with the
     Paprika landing pages through lib/paprikaExportSteps.ts. */
@@ -399,7 +275,7 @@ function PaprikaDropZone({
         <p className="text-cp-caption font-medium text-ink-soft">
           {onChooseFolder
             ? "Drop your .paprikarecipes file or HTML export folder here, or choose it from your computer."
-            : "Drop your .paprikarecipes file here, or choose it from your computer."}
+            : "Choose your .paprikarecipes file to see its recipes."}
         </p>
         <div className="mt-cp-1">
           <SplitOpenButton
@@ -499,8 +375,6 @@ export function RecipeAppsPanel({
   // /print's extras for the RecipePrinter tile (leave out the open project,
   // add straight into it). The tile itself needs only an account.
   const savedRecipes = useSavedRecipesSource();
-  // A cookbook's "Collect recipes", where the page can open it.
-  const collectRecipes = useCollectRecipesEntry();
   // A Paprika-only panel never reopens CookPilot because it was last open
   // elsewhere; it reopens the Paprika file only if one is still loaded.
   const [source, setSource] = useState<SourceId | null>(() =>
@@ -510,10 +384,8 @@ export function RecipeAppsPanel({
         : null
       : rememberedRecipeAppsSource(),
   );
-  // Paprika holds ONE library at a time, so there is nothing to choose between
-  // on this screen: the button opens the system file dialog and the next
-  // screen is the recipes in the file you picked. It used to take you to a
-  // page whose only content was a second button saying the same thing.
+  // Paprika holds ONE library at a time: its screen asks for a file until one
+  // is open, then shows that file's recipes.
   const paprikaInputRef = useRef<HTMLInputElement>(null);
   const paprikaFolderInputRef = useRef<HTMLInputElement>(null);
   const canPickFolder = useCanPickFolder();
@@ -522,8 +394,7 @@ export function RecipeAppsPanel({
   // Set with the one-page error: the folder button goes beside it.
   const [paprikaOfferFolder, setPaprikaOfferFolder] = useState(false);
   // Which button opened the window, for lib/paprikaPickerLog.ts.
-  const paprikaSurfaceRef = useRef<PaprikaPickerSurface>("card");
-  const [helpOpen, setHelpOpen] = useState(false);
+  const paprikaSurfaceRef = useRef<PaprikaPickerSurface>("dropzone");
 
   // Skips the first run: the count arrives as 0 on mount, and reacting to that
   // would throw away the source it had just restored.
@@ -557,6 +428,7 @@ export function RecipeAppsPanel({
   const effectiveSingleSelect = singleSelect ?? (selfCheckedSingleRecipeOnly && !proJustActivated);
 
   function open(next: SourceId | null) {
+    clearPaprikaError();
     rememberRecipeAppsSource(next);
     setSource(next);
   }
@@ -571,69 +443,11 @@ export function RecipeAppsPanel({
     onViewChange?.({ source, yourRecipes });
   }, [onViewChange, source, yourRecipes]);
 
-  // ── How many recipes CookPilot holds ──────────────────────────────────
-  // The LIBRARY total, from the server-side aggregation, not a tally of what
-  // has been paged in. This chip used to count the loaded summaries, which is
-  // one page: it read "30 recipes" for a library of 65 and only corrected
-  // itself once you went in and scrolled to the end.
-  //
-  // `getCountFromServer` counts in Firestore and returns a number without
-  // reading the documents, so asking for it here costs a single aggregation
-  // query rather than the library.
-  const [cookPilotTotal, setCookPilotTotal] = useState<number | null>(() =>
-    user ? getCachedCookPilotTotal(user.uid) : null,
-  );
-  useEffect(() => {
-    // No CookPilot card to put the count on.
-    if (!ready || !user || primarySource) return;
-    let live = true;
-    loadCookPilotRecipeTotal(user.uid).then((total) => {
-      if (live) setCookPilotTotal(total);
-    });
-    return () => {
-      live = false;
-    };
-  }, [ready, user, primarySource]);
-
-  // A chip only when there is something to report. Not being signed in is the
-  // starting state for everybody, and "Not connected" spent a chip saying so
-  // on every first visit; the button already says what to do about it.
-  //
-  // The chip is the library, never the account. It used to read "Signed in",
-  // and someone who had only ever signed in to RecipePrinter took that as a
-  // claim they had signed in to a second app. One account covers both, so the
-  // sign-in is not news here; how many recipes are waiting over there is. No
-  // chip until the count is known, and none at zero.
-  const cookPilotStatus = ready && user && cookPilotTotal
-    ? `${cookPilotTotal} ${cookPilotTotal === 1 ? "recipe" : "recipes"}`
-    : undefined;
-  const cookPilotNote = ready ? undefined : "Checking your account…";
-  // Signed in with nothing in CookPilot is where most RecipePrinter-first
-  // accounts start. The picker would open on an empty list, so the card points
-  // at the app instead.
-  const cookPilotEmpty = Boolean(ready && user && cookPilotTotal === 0);
-  // One short line (Amelia, 2026-11-22): the card's name and button carry the
-  // rest, and that the account is shared is not news worth a sentence here.
-  const cookPilotDescription = !user
-    ? "Sign in to bring over your saved recipes."
-    : cookPilotEmpty
-      ? "Recipes you save in CookPilot show up here."
-      : "Bring over your saved CookPilot recipes.";
-
   const paprikaLibrary = useMemo(
     () => cachedPaprikaLibrary(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [libraryNonce, source],
   );
-  // Nothing at all until a file is open. The filename stays out of the chip:
-  // an export is named by the app, not by the cook, and a chip is no place for
-  // "Export 2026-09-01 11.12.03 All Recipes.paprikarecipes".
-  const paprikaStatus = paprikaLibrary
-    ? `${paprikaLibrary.entries.length} ${
-        paprikaLibrary.entries.length === 1 ? "recipe" : "recipes"
-      } loaded`
-    : undefined;
-
   // Rendered by BOTH branches. It used to live only with the cards, so
   // "Change" from inside an open library called `click()` on a ref pointing at
   // nothing and the button did nothing at all.
@@ -754,9 +568,7 @@ export function RecipeAppsPanel({
     else if (file) void magicOf(file).then((magic) => pickerRead({ ...result, magic }));
     else pickerRead(result);
     if (!result.ok) {
-      // Stays on the card. A file that will not read has nothing to show
-      // on the next screen, and sending someone there to read the reason
-      // puts the message a page away from the button that retries it.
+      // Shown where the file was chosen, beside the button that retries it.
       setPaprikaError(result.message);
       return;
     }
@@ -793,7 +605,7 @@ export function RecipeAppsPanel({
     );
   }
 
-  if (source === "cookpilot" || source === "paprika") {
+  if (source === "cookpilot" || (source === "paprika" && paprikaLibrary)) {
     return (
       <div className="flex flex-col gap-cp-4">
         <button
@@ -824,8 +636,8 @@ export function RecipeAppsPanel({
             key={libraryNonce}
             onChooseAnotherFile={choosePaprikaFile("library")}
             onChooseAnotherFolder={choosePaprikaFolder?.("library")}
-            // A replacement chosen from in here fails in here. The card is not
-            // on screen to carry the message.
+            // A replacement chosen from in here fails in here: the drop zone is
+            // not on screen to carry the message.
             replaceError={paprikaError}
             items={items}
             onAddRecipes={onAddRecipes}
@@ -852,9 +664,15 @@ export function RecipeAppsPanel({
     );
   }
 
-  if (primarySource === "paprika") {
+  if (primarySource === "paprika" || source === "paprika") {
     return (
       <div className="flex flex-col gap-cp-4">
+        {!primarySource && (
+          <button type="button" className="btn-ghost btn-compact self-start" onClick={() => open(null)}>
+            <ChevronLeftIcon size={ICON_SIZE.sm} />
+            Apps
+          </button>
+        )}
         {/* Loaded earlier and still here: straight back to its recipes,
             rather than asking for the file again. */}
         {paprikaLibrary && (
@@ -893,79 +711,23 @@ export function RecipeAppsPanel({
       <ul className="grid gap-cp-2 sm:grid-cols-2">
         {/* Paprika leads every list of recipe apps: it is the app most cooks
             come from (Amelia, 2026-12-01). */}
-        <IntegrationCard
+        <AppRow
           name="Paprika"
-          description="Open your Paprika export here, then pick the recipes you want."
-          status={paprikaStatus}
-          // Inset in the 44px tile like CookPilot's, rather than filling it.
-          // Smaller than CookPilot's 22 rather than equal to it: that mark is
-          // an open glyph on nothing, this is a solid app icon, so matching
-          // their box sizes would not have matched their weight.
-          icon={<PaprikaLogoIcon size={26} />}
-          // What the button says depends on whether there is a library open.
-          // The file is cached between visits, so "Open file" was asking for
-          // one that had already been given: picking again was the only route
-          // back to recipes that were sitting there the whole time.
-          action={paprikaLibrary ? "Choose recipes" : "Open file"}
-          onOpen={paprikaLibrary ? () => open("paprika") : choosePaprikaFile("card")}
-          moreAction={
-            paprikaLibrary || !choosePaprikaFolder
-              ? undefined
-              : { label: CHOOSE_FOLDER, onSelect: choosePaprikaFolder("card") }
-          }
-          busy={paprikaReading}
-          error={paprikaError}
-          errorAction={paprikaErrorAction}
-          helpLabel="How to export"
-          helpOpen={helpOpen}
-          onToggleHelp={() => setHelpOpen((value) => !value)}
-          help={
-            <PaprikaExportSteps />
-          }
+          icon={<PaprikaLogoIcon size={24} />}
+          onOpen={() => open("paprika")}
         />
         {/* The cook's own recipes, from their other RecipePrinter projects:
             one more app to bring recipes from. Whenever they're signed in, on
             every page (Amelia, 2026-11-22). */}
         {yourRecipes && (
-          <IntegrationCard
-            name="RecipePrinter"
-            description={user ? "From your cookbooks and recipe cards." : "Recipes you've imported on this browser."}
-            icon={<LogoMark size={26} rounded={7} />}
-            action="Choose recipes"
-            onOpen={() => open("saved")}
-          />
+          <AppRow name="RecipePrinter" icon={<LogoMark size={24} rounded={6} />} onOpen={() => open("saved")} />
         )}
-        {/* Not an app: other people. A cookbook only, signed in or not (the
-            Studio upgrade asks for an account when it's needed). */}
-        {collectRecipes && (
-          <IntegrationCard
-            name="Collect recipes"
-            description="Send a link. Anyone can add a recipe, no account needed."
-            status={collectRecipes.waitingCount > 0 ? `${collectRecipes.waitingCount} new` : undefined}
-            icon={<UsersIcon size={22} />}
-            action={collectRecipes.waitingCount > 0 ? "See recipes" : "Collect recipes"}
-            onOpen={collectRecipes.open}
-          />
-        )}
-        <IntegrationCard
+        <AppRow
           name="CookPilot"
-          description={cookPilotDescription}
-          status={cookPilotStatus}
-          note={cookPilotNote}
           icon={<CookPilotLogoIcon size={22} />}
-          // Pressing this while signed out lands on a sign-in screen, not a
-          // recipe list (see CookPilotImportSource's `!user` branch) — the
-          // button has to say so rather than promise the wrong next screen.
-          action={!user ? "Sign in" : cookPilotEmpty ? "Get CookPilot" : "Choose recipes"}
-          onOpen={
-            cookPilotEmpty
-              ? () => window.open(COOKPILOT_SITE_URL, "_blank", "noopener,noreferrer")
-              : () => open("cookpilot")
-          }
+          onOpen={() => open("cookpilot")}
         />
       </ul>
-      {paprikaFileInput}
-        {paprikaFolderInput}
       {proMessage && (
         <p className="text-cp-caption text-ink-soft" role="status">
           {proMessage}

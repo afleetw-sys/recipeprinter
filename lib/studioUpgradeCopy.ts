@@ -23,7 +23,6 @@ export const STUDIO_TRIGGERS = {
   layout: "studio_layout",
   download: "studio_download",
   largeBook: "studio_large_book",
-  collect: "studio_collect",
   /** A Studio upgrade with no one tool behind it (Settings, the header). */
   general: "studio_general",
 } as const;
@@ -52,7 +51,6 @@ const LEAD_BY_TRIGGER: Record<StudioTrigger, { title: string; lead: string[]; ct
   studio_layout: { title: "Lay out your pages your way with Studio", lead: DESIGN_LEAD, cta: "Get Studio and change the layout" },
   studio_download: { title: "Download your cookbook with Studio", lead: [STUDIO_DOWNLOAD_BENEFIT], cta: "Get Studio and download" },
   studio_large_book: { title: "Make your cookbook as big as you like with Studio", lead: [], cta: "Get Studio and add recipes" },
-  studio_collect: { title: "Collect recipes from anyone with Studio", lead: [], cta: "Get Studio and collect recipes" },
   studio_general: { title: "Make cookbooks with Studio", lead: [], cta: "Get Studio" },
 };
 
@@ -171,7 +169,6 @@ export function studioUpgradeCopy(trigger: StudioTrigger): ProUpgradeCopy {
     // The title already says the one that opened it.
     highlights: STUDIO_BENEFITS.filter((benefit) => !lead.includes(benefit)),
     ctaLabel: cta,
-    atDownload: trigger === STUDIO_TRIGGERS.download,
     listHeading: lead.length ? "You'll also get" : "Studio includes",
     images: [STUDIO_IMAGE],
   };
@@ -214,12 +211,6 @@ export const PLAN_PICK_CANCEL_NOTE = "Cancel anytime in Settings.";
 /** Studio's one line inside its plan option, under Pro's list (Amelia,
     2026-12-18): what it adds over the Pro option above it. */
 export const STUDIO_PICK_LINE = "Everything in Pro, plus the full cookbook designer.";
-
-/** Monthly Studio's fine print where Studio is sold alone, at a cookbook
-    tool (not its download): the promise in full. Kept out of plan
-    comparisons, which use PLAN_CANCEL_NOTE. */
-export const STUDIO_MONTHLY_DIALOG_NOTE =
-  "Subscribe for as long as you need. After you download your cookbook, we'll remind you that you can switch to Pro or cancel.";
 
 /** Studio's mark inside a book: the one we'd suggest, not the only way
     (Amelia, 2026-12-14). Pro keeps its own tagline beside it; telling a

@@ -34,7 +34,7 @@ export function useCookbookInstead({
   cookbookMode: boolean;
   recipeCount: number;
   signedIn: boolean;
-  makeCookbook: (keepInSync: boolean) => Promise<void>;
+  makeCookbook: () => Promise<void>;
   proBusy: boolean;
   setProUpgradeTrigger: (trigger: string) => void;
   continueProCheckout: (cycle: ProBillingCycle, trigger: string) => void;
@@ -87,7 +87,7 @@ export function useCookbookInstead({
             setSignInCycle(cycle);
             setShowProUpgradeDialog(true);
           }}
-          onCookbook={() => makeCookbook(signedIn)}
+          onCookbook={() => makeCookbook()}
           onChangeRecipe={() => changeRecipeRef.current()}
           cookbookPrice={price}
           cookbookFullPrice={shownFullPrice}

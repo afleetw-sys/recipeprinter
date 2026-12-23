@@ -4,7 +4,7 @@ import { addFirstRecipe } from "./workspace";
 /**
  * Nothing the app prints on its own is forced on the cook (Amelia,
  * 2026-12-21). A cookbook's page numbers and the chapter name beside them
- * each come off from the panel's Recipe headings & fields page, for every page at once,
+ * come off together from the panel's Recipe headings & fields page, for every page at once,
  * and come back the same way. The faces' own rules are unit tests
  * (components/printedExtrasOnFace.test.tsx); this is the panel reaching the
  * pages through the book's saved switches.
@@ -21,7 +21,7 @@ test("a cookbook's page numbers come off and back from the panel", async ({ page
   // On Layout's "Recipe headings & fields" page, with the other printed words.
   await page.locator(".recipe-design-panel__tabs").getByRole("button", { name: "Layout", exact: true }).filter({ visible: true }).first().click();
   await page.getByRole("button", { name: "Recipe headings & fields" }).filter({ visible: true }).first().click();
-  const box = page.getByRole("checkbox", { name: "Page numbers" }).filter({ visible: true }).first();
+  const box = page.getByRole("switch", { name: "Page numbers" }).filter({ visible: true }).first();
   await expect(box).toBeChecked();
   await box.click();
   await expect(folios).toHaveCount(0);

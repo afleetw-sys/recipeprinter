@@ -3,7 +3,9 @@ import { slimRecipe } from "@/lib/slimIngredients";
 
 /**
  * Linked recipes: one recipe used in several projects (a cookbook and the
- * recipe cards printed from it), with edits kept in step.
+ * recipe cards printed from it). An edit in one is OFFERED to the others and
+ * only ever comes in when the cook says so (Amelia, 2026-12-23): nothing here
+ * changes a project on its own.
  *
  * Every project still holds its own full copy of the recipe, so nothing that
  * draws, paginates, exports or saves a project changes. What a linked copy adds
@@ -28,6 +30,10 @@ export const CARDS_FROM_COOKBOOK_KEY = "recipeprinter:cards-from-cookbook:v1";
     project the book comes from, and how many of its recipes wait for the book
     to be bought (see `ProjectMeta.fillFromProjectId`). */
 export const BOOK_FROM_CARDS_KEY = "recipeprinter:book-from-cards:v1";
+
+/** "Print as recipe cards" leaves the project the cards were made from, for
+    the "From …" line under their name (`ProjectMeta.madeFromProjectId`). */
+export const CARDS_SOURCE_KEY = "recipeprinter:cards-source:v1";
 
 /** A paywall's "print just this recipe on its own" (`ProFreeWay` "solo")
     leaves this for /print-cards, which starts a plain card job rather than
@@ -107,66 +113,48 @@ export function hasLocalChanges(recipe: Recipe | undefined, link: RecipeLink | u
   return Boolean(recipe && link && changedFields(recipe, link.base).length > 0);
 }
 
-export interface FieldConflict {
-  field: string;
-  /** What the other place had written into this field. Undefined means it
-      removed the field. */
-  theirs: unknown;
-}
-
 export interface LinkedMerge {
-  /** The recipe both places should hold now. */
+  /** What the record should hold now: its own recipe with this copy's edits. */
   recipe: Recipe;
-  /** Fields this copy has to take from the record: present with the record's
-      value, or present as `undefined` where the record removed the field. */
+  /** Fields changed elsewhere and not here, which this copy can be offered:
+      present with the record's value, or present as `undefined` where the
+      record removed the field. */
   fromRemote: Partial<Record<keyof Recipe, unknown>>;
   /** The merged recipe differs from the record, so the record must be written. */
   pushes: boolean;
-  /** The same field edited both here and elsewhere, differently. The version
-      on screen (this copy's) is kept, and the other is handed back so it can
-      be offered as an Undo instead of disappearing. */
-  conflicts: FieldConflict[];
 }
 
 /**
  * Field-by-field three-way merge of a linked copy with its record.
  *
  *  - Changed only here: this copy's value is written to the record.
- *  - Changed only elsewhere: the record's value comes into this copy.
- *  - Changed in both, to the same thing: nothing to do.
- *  - Changed in both, differently: a conflict. The copy on screen wins (it is
- *    what the cook is looking at and just did), and the other value is
- *    returned in `conflicts` so nothing is lost without the cook being told.
+ *  - Changed only elsewhere: the record's value can be offered to this copy.
+ *  - Changed in both: this copy's value is written to the record, and the
+ *    other project, which still holds its own, is offered it in turn. Neither
+ *    copy loses anything.
  *
- * `base` is the record as this copy last saw it. A copy with no edits of its
- * own therefore just takes the record, whatever it says.
+ * `base` is the record as this copy last agreed with it.
  */
 export function mergeLinked(local: Recipe, base: FieldPrints, remote: Recipe): LinkedMerge {
   const merged: Record<string, unknown> = { ...(local as unknown as Record<string, unknown>) };
   const fromRemote: Record<string, unknown> = {};
-  const conflicts: FieldConflict[] = [];
   const remoteFields = remote as unknown as Record<string, unknown>;
   for (const key of allKeys(local, base, remote)) {
     const localPrint = printOf(local, key);
     const remotePrint = printOf(remote, key);
-    const changedHere = localPrint !== base[key];
-    const changedThere = remotePrint !== base[key];
     if (localPrint === remotePrint) continue;
-    if (!changedHere) {
-      merged[key] = remoteFields[key];
-      fromRemote[key] = remoteFields[key];
-      continue;
-    }
-    if (changedThere) conflicts.push({ field: key, theirs: remoteFields[key] });
+    if (localPrint !== base[key]) continue;
+    merged[key] = remoteFields[key];
+    fromRemote[key] = remoteFields[key];
   }
   const recipe = Object.fromEntries(
     Object.entries(merged).filter(([, value]) => value !== undefined),
   ) as unknown as Recipe;
   const pushes = allKeys(recipe, remote).some((key) => printOf(recipe, key) !== printOf(remote, key));
-  return { recipe, fromRemote: fromRemote as LinkedMerge["fromRemote"], pushes, conflicts };
+  return { recipe, fromRemote: fromRemote as LinkedMerge["fromRemote"], pushes };
 }
 
-/** A copy's recipe with the record's fields applied: what a pull writes. */
+/** A copy's recipe with the record's fields applied: what accepting an offer writes. */
 export function applyRemoteFields(recipe: Recipe, fromRemote: LinkedMerge["fromRemote"]): Recipe {
   const next: Record<string, unknown> = { ...(recipe as unknown as Record<string, unknown>) };
   for (const [key, value] of Object.entries(fromRemote)) {
@@ -202,4 +190,125 @@ export function storedRecipe(recipe: Recipe): Recipe {
 /** A link agreeing with `recipe` at record version `rev`. */
 export function linkAt(id: string, rev: number, recipe: Recipe): RecipeLink {
   return { id, rev, base: fieldPrints(storedRecipe(recipe)) };
+}
+
+/** Fields as offered: their fingerprints, `""` for one that was removed. */
+function printsOfFields(fields: LinkedMerge["fromRemote"], recipe: Recipe): FieldPrints {
+  const applied = applyRemoteFields(recipe, fields);
+  return Object.fromEntries(Object.keys(fields).map((key) => [key, printOf(applied, key) ?? ""]));
+}
+
+function withDeclined(link: RecipeLink, declined: FieldPrints): RecipeLink {
+  const { declined: _was, ...rest } = link;
+  return Object.keys(declined).length > 0 ? { ...rest, declined } : rest;
+}
+
+function setBase(base: FieldPrints, key: string, print: string | undefined) {
+  if (print) base[key] = print;
+  else delete base[key];
+}
+
+/**
+ * The link after a merge that left this copy's recipe alone. It agrees with
+ * the record on everything except what is only on offer: those fields keep the
+ * version this copy still holds, so they are neither mistaken for an edit made
+ * here nor forgotten.
+ */
+export function linkAfterMerge(link: RecipeLink, rev: number, merge: LinkedMerge): RecipeLink {
+  const base = fieldPrints(storedRecipe(merge.recipe));
+  const declined: FieldPrints = {};
+  for (const key of Object.keys(merge.fromRemote)) {
+    const theirs = base[key] ?? "";
+    setBase(base, key, link.base[key]);
+    if (link.declined?.[key] === theirs) declined[key] = theirs;
+  }
+  return withDeclined({ id: link.id, rev, base }, declined);
+}
+
+/** Whether two links say the same thing, whatever order their keys came back in. */
+export function sameLink(a: RecipeLink, b: RecipeLink): boolean {
+  return stableStringify(a) === stableStringify(b);
+}
+
+/** What of a merge to offer the cook: everything they haven't turned down. */
+export function offeredFields(
+  recipe: Recipe,
+  link: RecipeLink,
+  fromRemote: LinkedMerge["fromRemote"],
+): LinkedMerge["fromRemote"] {
+  const prints = printsOfFields(fromRemote, recipe);
+  return Object.fromEntries(Object.entries(fromRemote).filter(([key]) => link.declined?.[key] !== prints[key]));
+}
+
+/** What an accepted offer replaced and put in, so undoing it can be told from
+    an edit (`undoneOffer`). */
+export interface AcceptedOffer {
+  before: FieldPrints;
+  after: FieldPrints;
+}
+
+/** The cook said yes. A field edited here since the offer was made keeps the
+    edit: that is newer than what they were shown. */
+export function acceptOffer(recipe: Recipe, link: RecipeLink, fields: LinkedMerge["fromRemote"]) {
+  const edited = new Set(changedFields(recipe, link.base));
+  const taken = Object.fromEntries(Object.entries(fields).filter(([key]) => !edited.has(key))) as LinkedMerge["fromRemote"];
+  const after = printsOfFields(taken, recipe);
+  const before: FieldPrints = {};
+  const base = { ...link.base };
+  const declined = { ...link.declined };
+  for (const [key, print] of Object.entries(after)) {
+    before[key] = printOf(recipe, key) ?? "";
+    setBase(base, key, print);
+    delete declined[key];
+  }
+  return {
+    recipe: applyRemoteFields(recipe, taken),
+    link: withDeclined({ ...link, base }, declined),
+    accepted: { before, after } satisfies AcceptedOffer,
+  };
+}
+
+/** The cook said no to these versions. A later change is offered afresh. */
+export function declineOffer(recipe: Recipe, link: RecipeLink, fields: LinkedMerge["fromRemote"]): RecipeLink {
+  return withDeclined(link, { ...link.declined, ...printsOfFields(fields, recipe) });
+}
+
+/**
+ * Undo after accepting an offer puts this copy's old fields back. That is
+ * turning the change down after all, not an edit to send to the project it came
+ * from, so those fields go back to declined. Null when nothing was undone.
+ */
+export function undoneOffer(recipe: Recipe, link: RecipeLink, { before, after }: AcceptedOffer): RecipeLink | null {
+  const undone = Object.keys(after).filter(
+    (key) =>
+      before[key] !== after[key] && (printOf(recipe, key) ?? "") === before[key] && (link.base[key] ?? "") === after[key],
+  );
+  if (undone.length === 0) return null;
+  const base = { ...link.base };
+  const declined = { ...link.declined };
+  for (const key of undone) {
+    setBase(base, key, before[key]);
+    declined[key] = after[key]!;
+  }
+  return withDeclined({ ...link, base }, declined);
+}
+
+/**
+ * The project these recipes were made from, for one from before that was
+ * remembered (`ProjectMeta.madeFromProjectId`): a shared record is named after
+ * the project its recipe was first shared out of (`linkedRecipeId`). Only when
+ * most of the recipes came from it, so one borrowed recipe doesn't claim a book.
+ */
+export function madeFromLinks(
+  items: ReadonlyArray<{ recipe?: Recipe; link?: RecipeLink }>,
+  projectIds: readonly string[],
+  self: string | null,
+): string | null {
+  const recipes = items.filter((item) => item.recipe);
+  if (self && recipes.some((item) => item.link?.id.startsWith(`${self}_`))) return null;
+  return (
+    projectIds.find(
+      (id) => id !== self && recipes.filter((item) => item.link?.id.startsWith(`${id}_`)).length * 2 > recipes.length,
+    ) ?? null
+  );
 }
