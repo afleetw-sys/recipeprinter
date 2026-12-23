@@ -4600,12 +4600,17 @@
      for the ground (a 32 KB WebP), over cream while it loads. Text on it is
      ink, and the blur is palest where the copy sits. */
   .rp-cookbook-offer {
-    display: grid;
+    /* Shown only while the inline script marks <html> (lib/holidayGiftPanel.ts),
+       so a page built before Christmas ends drops it on time, without a flash. */
+    display: none;
     border-radius: var(--cp-radius-card);
     background: var(--cp-cream);
     /* Its own stacking context, so the faded layer below sits over the cream
        and under everything else in the panel. */
     isolation: isolate;
+  }
+  html[data-holiday-gift] .rp-cookbook-offer {
+    display: grid;
   }
   /* The blur on its own layer, so it can be faded without fading the copy. */
   .rp-cookbook-offer::before {
@@ -4632,26 +4637,11 @@
     padding: 1.5rem 1.5rem 1.25rem;
   }
   .rp-cookbook-offer__title {
+    text-wrap: balance;
     font-size: clamp(1.375rem, 2.2vw, 1.75rem);
     font-weight: 850;
     line-height: 1.1;
     letter-spacing: -0.025em;
-  }
-  /* Christmas (lib/holidayGiftPanel.ts): the same panel and the same look,
-     with the holiday copy and the gift first (Amelia, 2026-12-19: a recoloured
-     panel looked out of place). Hidden unless the inline script has marked
-     <html>, so a stale page shows the everyday copy and never flashes. */
-  .rp-cookbook-offer .rp-cookbook-offer__holiday {
-    display: none;
-  }
-  html[data-holiday-gift] .rp-cookbook-offer .rp-cookbook-offer__holiday {
-    display: flex;
-  }
-  html[data-holiday-gift] .rp-cookbook-offer .rp-cookbook-offer__everyday {
-    display: none;
-  }
-  .rp-cookbook-offer__holiday .rp-cookbook-offer__title {
-    text-wrap: balance;
   }
   /* A photograph of a printed book. On a phone it sits above the copy as a
      wide crop; desktop overrides the placement below. */
