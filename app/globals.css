@@ -1777,7 +1777,11 @@
   /* Hover changes a BUTTON's colour and never its position (Amelia,
      2026-10-11): a lift moved one half of a split button away from the other.
      Each variant states its own hover colour below. Tiles are different: theme
-     and size tiles and rail items keep their 1px lift. */
+     and size tiles and rail items keep their 1px lift.
+
+     Hover is for a mouse only: a phone keeps :hover on the last thing tapped,
+     so the primary stayed in its lighter shade and read as disabled (Amelia,
+     2026-12-22). `:active` is a finger's press. lib/buttonHoverTouch.test.ts. */
   .btn:disabled {
     @apply opacity-50;
     cursor: default;
@@ -1788,7 +1792,12 @@
     background: var(--cp-ink);
     color: var(--cp-card);
   }
-  .btn-primary:hover:not(:disabled) {
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--cp-ink) 84%, var(--cp-card));
+    }
+  }
+  .btn-primary:active:not(:disabled) {
     background: color-mix(in srgb, var(--cp-ink) 84%, var(--cp-card));
   }
 
@@ -1801,8 +1810,10 @@
     background: var(--cp-surface-strong);
     color: var(--cp-ink);
   }
-  .btn-neutral:hover:not(:disabled) {
-    background: var(--cp-surface-strong-hover);
+  @media (hover: hover) and (pointer: fine) {
+    .btn-neutral:hover:not(:disabled) {
+      background: var(--cp-surface-strong-hover);
+    }
   }
 
   /* Outlined, secondary action */
@@ -1811,8 +1822,10 @@
     color: var(--cp-ink);
     border: 1px solid var(--cp-line-strong);
   }
-  .btn-secondary:hover:not(:disabled) {
-    background: var(--cp-overlay-hover);
+  @media (hover: hover) and (pointer: fine) {
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--cp-overlay-hover);
+    }
   }
 
   /* The one button that IS the Pro upsell, not a lock badge marking some
@@ -1828,8 +1841,10 @@
     background: transparent;
     color: var(--cp-premium);
   }
-  .btn-premium:hover:not(:disabled) {
-    background: var(--cp-premium-soft);
+  @media (hover: hover) and (pointer: fine) {
+    .btn-premium:hover:not(:disabled) {
+      background: var(--cp-premium-soft);
+    }
   }
 
   /* Ghost / icon */
@@ -1853,9 +1868,11 @@
       background-color 150ms ease,
       transform 150ms ease;
   }
-  .btn-ghost:hover:not(:disabled) {
-    background: var(--cp-overlay-hover-strong);
-    color: var(--cp-ink);
+  @media (hover: hover) and (pointer: fine) {
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--cp-overlay-hover-strong);
+      color: var(--cp-ink);
+    }
   }
 
   /* A tighter corner than the 12px control radius. At 30px tall a 12px radius
@@ -1930,15 +1947,19 @@
     background: var(--cp-error);
     color: var(--cp-card);
   }
-  .btn-danger:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--cp-error) 88%, var(--cp-ink));
+  @media (hover: hover) and (pointer: fine) {
+    .btn-danger:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--cp-error) 88%, var(--cp-ink));
+    }
   }
   .btn-ghost--danger {
     color: var(--cp-error);
   }
-  .btn-ghost--danger:hover:not(:disabled) {
-    color: var(--cp-error);
-    background: color-mix(in srgb, var(--cp-error) 10%, transparent);
+  @media (hover: hover) and (pointer: fine) {
+    .btn-ghost--danger:hover:not(:disabled) {
+      color: var(--cp-error);
+      background: color-mix(in srgb, var(--cp-error) 10%, transparent);
+    }
   }
   /* A ghost that must read as something to press, not a caption: accent
      text, as every link is (docs/color-roles.md, "cornflower acts"). The
@@ -1949,10 +1970,12 @@
   }
   /* Hover keeps the ghost's own grey ground (cornflower on a cornflower tint
      falls under 4.5:1) and underlines, as a link does. */
-  .btn-ghost--accent:hover:not(:disabled) {
-    color: var(--cp-accent);
-    text-decoration: underline;
-    text-underline-offset: 2px;
+  @media (hover: hover) and (pointer: fine) {
+    .btn-ghost--accent:hover:not(:disabled) {
+      color: var(--cp-accent);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
   }
 
   /* The icon-only button — dialog closes, rail and toolbar glyphs — in one
@@ -3432,8 +3455,10 @@
     font-size: var(--cp-fs-small);
     cursor: pointer;
   }
-  .btn-toggle__option:hover:not(.is-active):not(:disabled) {
-    background: var(--cp-surface-muted);
+  @media (hover: hover) and (pointer: fine) {
+    .btn-toggle__option:hover:not(.is-active):not(:disabled) {
+      background: var(--cp-surface-muted);
+    }
   }
   .btn-toggle__option.is-active {
     /* Edge and label, not fill. The border carries the state (5.1:1 on the
@@ -4440,9 +4465,11 @@
     background: var(--cp-card);
     font-size: var(--cp-fs-small);
   }
-  .rp-cookbook-demo__play.btn:hover:not(:disabled) {
-    background: var(--cp-card);
-    border-color: var(--cp-line-strong);
+  @media (hover: hover) and (pointer: fine) {
+    .rp-cookbook-demo__play.btn:hover:not(:disabled) {
+      background: var(--cp-card);
+      border-color: var(--cp-line-strong);
+    }
   }
   /* Once it runs, a real player's controls (Amelia, 2026-12-11): pause,
      start over, a slider, the time and full screen, on one card along the
@@ -4996,16 +5023,20 @@ html[data-bf-last-day] .rp-sale-last-day {
   background: var(--cp-premium-bright);
   color: var(--cp-ink);
 }
-.rp-sale-btn--pro:hover {
-  background: color-mix(in srgb, var(--cp-premium-bright) 85%, var(--cp-card));
+@media (hover: hover) and (pointer: fine) {
+  .rp-sale-btn--pro:hover {
+    background: color-mix(in srgb, var(--cp-premium-bright) 85%, var(--cp-card));
+  }
 }
 .rp-sale-btn--book {
   border: 1px solid color-mix(in srgb, var(--cp-card) 55%, transparent);
   background: transparent;
   color: var(--cp-card);
 }
-.rp-sale-btn--book:hover {
-  background: color-mix(in srgb, var(--cp-card) 12%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .rp-sale-btn--book:hover {
+    background: color-mix(in srgb, var(--cp-card) 12%, transparent);
+  }
 }
 /* Inside an unbought cookbook on /print (SALE_OPEN_BOOK_ATTR): Claim cookbook
    buys this book and takes the gold; Claim Pro steps back to the outline. */
@@ -5141,8 +5172,10 @@ html[data-gift-banner-scrolled] .rp-gift-banner__edge {
   white-space: nowrap;
   text-decoration: none;
 }
-.rp-gift-banner__btn:hover {
-  background: color-mix(in srgb, var(--cp-ink) 85%, var(--cp-card));
+@media (hover: hover) and (pointer: fine) {
+  .rp-gift-banner__btn:hover {
+    background: color-mix(in srgb, var(--cp-ink) 85%, var(--cp-card));
+  }
 }
 .rp-gift-banner__btn:focus-visible,
 .rp-gift-banner__close:focus-visible {

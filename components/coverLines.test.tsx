@@ -8,9 +8,10 @@ import type { CoverConfig } from "@/types/recipe";
 afterEach(cleanup);
 
 /**
- * Rewording a cover, dedication or back cover is Studio's; taking a line off
- * never is (Amelia, 2026-12-21). Without Studio the only way to lose a sample
- * line used to be deleting the whole page.
+ * A cover, dedication or back cover shows its words and nothing else. From
+ * 2026-12-21 every line carried a × without Studio, to take it off for free;
+ * it read as part of the page and confused people, so it's gone (Amelia,
+ * 2026-12-22). Changing the lines is Studio's, and pressing one says so.
  */
 const cover: CoverConfig = { title: "Our Favorite Recipes", subtitle: "Recipes worth making again and again", template: "bistro" };
 
@@ -26,19 +27,16 @@ function page(studio: boolean) {
 }
 
 describe("a cover's lines", () => {
-  it("come off without Studio, every one, and nothing asks for Studio to do it", () => {
-    const { onChange, ask } = page(false);
-    const removes = screen.getAllByRole("button", { name: /^Remove/ });
-    expect(removes.length).toBeGreaterThanOrEqual(2);
-    for (const remove of removes) fireEvent.click(remove);
-    expect(ask).not.toHaveBeenCalled();
-    const written = onChange.mock.calls.map(([next]) => next as CoverConfig);
-    expect(written.some((next) => next.title === "")).toBe(true);
-    expect(written.some((next) => next.subtitle === "")).toBe(true);
+  it.each([false, true])("carry no × (Studio: %s)", (studio) => {
+    page(studio);
+    expect(screen.getByText("Our Favorite Recipes")).toBeTruthy();
+    expect(screen.queryAllByRole("button", { name: /^Remove/ })).toHaveLength(0);
   });
 
-  it("with Studio, are edited in place as before, with no extra ×", () => {
-    page(true);
-    expect(screen.queryAllByRole("button", { name: /^Remove/ })).toHaveLength(0);
+  it("ask for Studio when pressed without it, and change nothing", () => {
+    const { onChange, ask } = page(false);
+    fireEvent.click(screen.getByText("Our Favorite Recipes"));
+    expect(ask).toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
   });
 });
