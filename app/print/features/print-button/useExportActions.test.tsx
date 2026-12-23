@@ -69,7 +69,6 @@ describe("downloading a cookbook", () => {
         }),
         revenueCatUserId: null,
         browserHasPro: false,
-        offerNextRecipe: vi.fn(),
         printBusy: false,
         sheets: [],
         cookbookAccessReady: async () => true,

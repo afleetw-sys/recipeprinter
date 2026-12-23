@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BookWordFields } from "@/components/print/RecipeDesignScope";
+import { BookWordFields } from "@/components/print/BookWordFields";
 
 /* Recipe headings & fields (2026-12-21): the headings, then every other
  * printed word, all showing on their own page. */

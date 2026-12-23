@@ -13,7 +13,8 @@ import {
   sourceNotesFromResponse,
   sourceUrlFromResponse,
 } from "@/lib/cookpilot";
-import { OUR_SIDE_FAILURE_COPY, reasonedFailure, type ReasonedFailure } from "@/lib/importFailureReason";
+import { CONNECTION_BLOCKED_COPY, OUR_SIDE_FAILURE_COPY, reasonedFailure, type ReasonedFailure } from "@/lib/importFailureReason";
+import { checkConnectionBlocksGoogle, ownSiteAnswers } from "@/lib/googleReachability";
 import { BLOCKED_REMEDY, joinedLinksMessage, searchPageMessage, unwrapRedirectUrl } from "@/lib/importUrl";
 import { errorParts } from "@/lib/friendlyErrors";
 import { anonymousOwnerId } from "@/lib/anonymousOwner";
@@ -127,13 +128,30 @@ export async function callCookPilotParser(
     try {
       return (await callable(payload)).data;
     } catch (again) {
-      if (isDroppedConnection(again) && (await ownSiteAnswers())) throw new ParserUnreachable(again);
+      if (isDroppedConnection(again) && (await ownSiteAnswers())) {
+        if (await checkConnectionBlocksGoogle()) throw new ConnectionBlocksGoogle(again);
+        throw new ParserUnreachable(again);
+      }
       throw again;
     }
   }
 }
 
 const RETRY_AFTER_DROP_MS = 1500;
+
+/**
+ * A callable that got no answer twice while our own site answered and Google
+ * didn't: the cook's connection blocks Google (lib/googleReachability), so
+ * nothing on our side will change it.
+ */
+class ConnectionBlocksGoogle extends Error {
+  readonly code: string;
+  constructor(cause: unknown) {
+    const { code, message } = errorParts(cause);
+    super(`${message} (google unreachable)`);
+    this.code = code;
+  }
+}
 
 /**
  * Callables that run longer than the SDK's 70-second default wait. CookPilot's
@@ -194,22 +212,6 @@ class ParserUnreachable extends Error {
     const { code, message } = errorParts(cause);
     super(`${message} (own site reachable)`);
     this.code = code;
-  }
-}
-
-const OWN_SITE_PROBE_MS = 3000;
-
-/** Whether this site's own static favicon still loads, uncached. Never throws. */
-async function ownSiteAnswers(): Promise<boolean> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), OWN_SITE_PROBE_MS);
-  try {
-    const response = await fetch("/favicon.ico", { method: "HEAD", cache: "no-store", signal: controller.signal });
-    return response.ok;
-  } catch {
-    return false;
-  } finally {
-    clearTimeout(timer);
   }
 }
 
@@ -367,6 +369,9 @@ function classifyError(
   }
   if (isAuthOrAppCheckError(err)) {
     return new ImportError(unavailableCopy, "backend_unavailable");
+  }
+  if (err instanceof ConnectionBlocksGoogle) {
+    return new ImportError(CONNECTION_BLOCKED_COPY, "network");
   }
   if (err instanceof ParserUnreachable) {
     return new ImportError(unavailableCopy, "backend_unavailable");

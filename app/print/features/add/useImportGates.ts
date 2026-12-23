@@ -51,7 +51,7 @@ export function useImportGates({ owned, cookbookMode, cookbookLocked, bookSaleab
   const { swapRef } = useAddTargetStore();
   const { cookbookPurchaseThenRef } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
-  const { recipeChoice, holdRecipeChoice } = useRecipeChoiceStore();
+  const { recipeChoice, holdRecipeChoice, settleRecipeChoice, spendWaitingImports } = useRecipeChoiceStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const queue = useQueueStore();
   const { showToast, showErrorToast } = useToastStore();
@@ -156,6 +156,9 @@ export function useImportGates({ owned, cookbookMode, cookbookLocked, bookSaleab
    */
   function addChosen(choice: RecipeChoice, chosen: Recipe[]): number {
     const added = queue.addChosenRecipes(choice, chosen);
+    // Its second recipe on each used a free import the choices still waiting
+    // were offered (app/print/state/recipeChoice).
+    if (choice.counts === true && recipeChoiceCounts) spendWaitingImports(added - 1);
     const oldId = choice.replacesId;
     if (added > 0 && oldId && !swapRef.current && queue.items.some((item) => item.id === oldId)) {
       removeFromJob([oldId]);
@@ -175,12 +178,12 @@ export function useImportGates({ owned, cookbookMode, cookbookLocked, bookSaleab
     if (!recipeChoice || !queue.hydrated) return;
     if (!recipeChoiceAnchorPresent) {
       queue.addChosenRecipes(recipeChoice, []);
-      holdRecipeChoice(null);
+      settleRecipeChoice(recipeChoice.itemId);
       return;
     }
     if (needsChoice(recipeChoice.recipes.length, recipeChoiceLimit, recipeChoiceCounts)) return;
     const added = addChosen(recipeChoice, recipeChoice.recipes);
-    holdRecipeChoice(null);
+    settleRecipeChoice(recipeChoice.itemId);
     // Added by itself, after a purchase and maybe a reload: news (rule 4 in
     // useToast), where a pick the cook made is not.
     if (added > 1) showToast(`We added all ${added} recipes.`);

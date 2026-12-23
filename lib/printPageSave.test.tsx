@@ -862,7 +862,7 @@ describe("Firestore's connection around a print", () => {
 
   // The Output store (app/print/state/output.ts) took over the print's
   // mechanics from the page; what follows a print stays the page's.
-  it("names the PDF after its recipe, gives the tab its name back, then offers the next recipe", async () => {
+  it("names the PDF after its recipe, gives the tab its name back, and asks nothing after", async () => {
     seedRecipes(1);
     await renderPrintPage();
     await settle(100);
@@ -877,10 +877,7 @@ describe("Firestore's connection around a print", () => {
     });
     expect(document.title).toBe(pageTitle);
     await settle(1000);
-    // A toast with Change recipe on it, not a dialog.
     expect(surfaces.dialogs.showDonateDialog).toBe(false);
-    expect(document.querySelector(".recipe-toast .recipe-toast__icon")).not.toBeNull();
-    expect(document.querySelector(".recipe-toast .recipe-toast__action")).not.toBeNull();
 
     // A print the page didn't start (the cook's own Ctrl+P) is left alone.
     act(() => {

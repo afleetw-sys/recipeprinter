@@ -3,7 +3,7 @@ import { holdWork } from "@/lib/workInProgress";
 import type { adoptAnonymousProject } from "@/lib/anonymousProjectAdoption";
 import type { savePrintProject } from "@/lib/printProjects";
 import type { materializeProjectPhotos, MaterializedPhotos } from "@/lib/photoStorage";
-import type { ProjectMeta } from "@/lib/project";
+import { workingProjectId, type ProjectMeta } from "@/lib/project";
 import { printProjectFingerprint, SAVE_TIMEOUT_MS, type PendingSave } from "@/lib/printSave";
 import type { PrintProject } from "@/types/recipe";
 import { markWorkingCopyRefused, rememberWorkingBase } from "@/lib/workingBase";
@@ -106,6 +106,36 @@ export interface SaveWriteContext {
   /** Every save's recipes-document size, for the page to report once when a
       book nears the limit (`project_size_warning`). Telemetry only. */
   reportProjectSize?: (size: { bytes: number; recipeCount: number }) => void;
+}
+
+/**
+ * How a landed save writes back into the working copy: the uploaded photos'
+ * Storage links, and the document's id. Wired to the print page's queue and
+ * project meta.
+ *
+ * Which book the working copy holds is read from the working copy itself
+ * (`workingProjectId`), not from the page's own meta. The page that started a
+ * save is not always there when it lands: clicking the logo starts one last save and
+ * leaves, and the homepage files the project and starts a new one before it
+ * answers. The print page's meta never hears about that, so comparing with it
+ * said "same book" and the write-back put the old recipes and the old project
+ * id back over the new project (2026-12-22): going home, then importing, added
+ * to the last project. On a page that is still there the two always agree,
+ * because every change to the meta records its project id at once.
+ */
+export function workingCopyWriteBack(
+  queue: { adoptUploadedPhotos: SaveWriteContext["adoptUploadedPhotos"] },
+  projectMeta: {
+    setProjectId: (id: string) => void;
+    adoptUploadedPhotoUrls: NonNullable<SaveWriteContext["adoptUploadedMetaPhotos"]>;
+  },
+): Pick<SaveWriteContext, "adoptUploadedPhotos" | "adoptUploadedMetaPhotos" | "metaProjectId" | "setMetaProjectId"> {
+  return {
+    adoptUploadedPhotos: (uploaded) => queue.adoptUploadedPhotos(uploaded),
+    adoptUploadedMetaPhotos: (uploaded) => projectMeta.adoptUploadedPhotoUrls(uploaded),
+    metaProjectId: workingProjectId,
+    setMetaProjectId: (id) => projectMeta.setProjectId(id),
+  };
 }
 
 /**

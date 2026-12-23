@@ -194,30 +194,3 @@ export function legacyPartSizeWrites(
   }
   return writes;
 }
-
-/**
- * One page's sizes taken off (Recipe design's "Reset this recipe"): every
- * element's own text size goes, so it follows the book's again. What isn't a
- * size, a photo's crop, stays. An empty page drops out.
- */
-export function withoutElementSizes(looks: PageLooks | undefined, page: string): PageLooks | undefined {
-  const elements = looks?.[page]?.elements;
-  if (!looks || !elements) return looks;
-  const kept: PageElementStyles = {};
-  for (const [name, style] of Object.entries(elements as PageElementStyles)) {
-    const { textSize: _textSize, partScale: _partScale, ...rest } = style;
-    if (Object.keys(rest).length > 0) kept[name] = rest;
-  }
-  const next: PageLooks = { ...looks };
-  const look = cleanLook({ ...looks[page], elements: kept });
-  if (look) next[page] = look;
-  else delete next[page];
-  return Object.keys(next).length > 0 ? next : undefined;
-}
-
-/** The elements on one page with a text size of their own. */
-export function sizedElements(looks: PageLooks | undefined, page: string): string[] {
-  return Object.entries((looks?.[page]?.elements ?? {}) as PageElementStyles)
-    .filter(([, style]) => style.partScale !== undefined || style.textSize !== undefined)
-    .map(([name]) => name);
-}

@@ -3,7 +3,7 @@
 /**
  * `cookbook_recipes_reached` (the `cookbook` feature): a book passing 1, 5 and
  * 10 recipes, the sizes the welcome's recipe step is meant to get more books
- * to (lib/welcomeRecipes `COOKBOOK_MILESTONES`).
+ * to (lib/cookbookMilestones).
  *
  * Only recipes added in this visit count. Opening a saved book brings all its
  * recipes in at once, and those were counted when they were added, so a recipe
@@ -12,7 +12,7 @@
  */
 import { useEffect, useRef } from "react";
 import { isRecipeEntry } from "@/lib/bookPages";
-import { milestonesCrossed } from "@/lib/welcomeRecipes";
+import { milestonesCrossed } from "@/lib/cookbookMilestones";
 import { track } from "@/lib/analytics";
 import type { QueueItem } from "@/types/recipe";
 

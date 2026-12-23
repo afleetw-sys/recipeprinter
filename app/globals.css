@@ -647,181 +647,6 @@
   font-weight: 600;
 }
 
-/* The last step (components/CookbookWelcomeRecipes.tsx): the cook's recipes
-   to choose from, or the ways to import some, across the whole panel with no
-   picture. Its height is fixed, so a long list scrolls between the words and
-   the buttons rather than growing the panel or pushing the buttons away. */
-.cookbook-tour__stage--recipes {
-  grid-template-columns: minmax(0, 1fr);
-}
-.cookbook-tour__stage--recipes .cookbook-tour__pictures {
-  display: none;
-}
-/* As tall as what it holds, up to the window: the list scrolls inside it
-   once it's longer. */
-/* The X rides level with the first line, not in a row of its own above
-   it, so the words start at the top. */
-.cookbook-tour__stage--recipes .cookbook-tour__copy {
-  position: relative;
-  grid-template-rows: minmax(0, 1fr) auto;
-  max-height: min(720px, calc(100dvh - 48px));
-  overflow: hidden;
-}
-/* The buttons on a hairline of their own, with room above it, as the list
-   scrolls under. */
-.cookbook-tour__stage--recipes .cookbook-tour__actions {
-  margin-top: var(--cp-space-2);
-  padding-top: var(--cp-space-5);
-  border-top: 1px solid var(--cp-line);
-}
-.cookbook-tour__stage--recipes .cookbook-tour__top {
-  position: absolute;
-  z-index: 1;
-  top: 18px;
-  right: 26px;
-}
-.cookbook-tour__stage--recipes .cookbook-tour__words {
-  align-self: stretch;
-  min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  /* Room inside the scroller for the importer's container, which reaches
-     12px past the words on a phone as it does on the home page, and for a
-     focused row's ring. It scrolls up and down only. */
-  margin-inline: calc(-1 * var(--cp-space-3));
-  padding: 0 var(--cp-space-3) var(--cp-space-4);
-}
-.cookbook-tour__stage--recipes .cookbook-tour__count {
-  padding-right: calc(var(--cp-space-6) * 2);
-}
-.cookbook-tour__recipes {
-  margin-top: var(--cp-space-5);
-}
-/* The import options sit on the page colour, no outline: inside a white
-   dialog that fill is what sets a group apart (Amelia, 2026-12-16). */
-/* Padding, outward margin and corners are the home page's own (set on
-   the panel in ImportPanel), so the container matches it exactly. */
-.cookbook-tour__recipes .rp-import-panel {
-  background: var(--cp-page);
-  box-shadow: none;
-}
-/* The four ways in on one row once the dialog has the room; a phone keeps
-   the 2×2 grid. */
-@media (min-width: 640px) {
-  .cookbook-tour__recipes .mode-toggle.mode-toggle--expanded {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-.cookbook-tour__loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--cp-space-2);
-  min-height: 160px;
-  margin-top: var(--cp-space-5);
-  border: 1px dashed var(--cp-line-strong);
-  border-radius: var(--cp-radius-xl);
-  color: var(--cp-ink-soft);
-}
-/* The last import, a line under the panel: a settled state, so neutral
-   (docs/color-roles.md). */
-.cookbook-tour__added {
-  display: flex;
-  align-items: center;
-  gap: var(--cp-space-2);
-  margin: var(--cp-space-4) 0 0;
-  min-height: 1.5em;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-small);
-}
-.cookbook-tour__added--failed {
-  color: var(--cp-error);
-}
-/* Every recipe the book will start with, behind one line that opens it. */
-.cookbook-tour__picked {
-  margin-top: var(--cp-space-4);
-  border: 1px solid var(--cp-line);
-  border-radius: var(--cp-radius-xl);
-}
-/* Before any recipe: where they'll be, quietly. */
-.cookbook-tour__picked--empty {
-  display: flex;
-  align-items: center;
-  gap: var(--cp-space-3);
-  padding: var(--cp-space-3) var(--cp-space-4);
-  border-color: transparent;
-  background: var(--cp-page);
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-small);
-}
-.cookbook-tour__picked--empty .cookbook-tour__picked-icon {
-  background: var(--cp-card);
-}
-.cookbook-tour__picked--loading {
-  display: flex;
-  align-items: center;
-  gap: var(--cp-space-2);
-  /* The summary's height, so the step holds still as the recipes arrive. */
-  min-height: 66px;
-  padding: 0 var(--cp-space-4);
-  color: var(--cp-ink-soft);
-}
-.cookbook-tour__picked-head {
-  display: flex;
-  align-items: center;
-  gap: var(--cp-space-3);
-  width: 100%;
-  min-height: 44px;
-  padding: var(--cp-space-3) var(--cp-space-4);
-  border-radius: inherit;
-  text-align: left;
-  color: var(--cp-ink);
-}
-.cookbook-tour__picked-head:focus-visible {
-  outline: none;
-  box-shadow: var(--cp-focus-ring);
-}
-.cookbook-tour__picked-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--cp-radius-lg);
-  background: var(--cp-surface-muted);
-  color: var(--cp-ink-soft);
-}
-.cookbook-tour__picked-text {
-  display: flex;
-  flex: 1 1 auto;
-  min-width: 0;
-  flex-direction: column;
-}
-.cookbook-tour__picked-text strong {
-  font-weight: 800;
-}
-.cookbook-tour__picked-text span {
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-small);
-}
-.cookbook-tour__picked-toggle {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--cp-space-1);
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-small);
-}
-.cookbook-tour__picked-toggle svg {
-  transition: transform 150ms ease;
-}
-.cookbook-tour__picked-head[aria-expanded="true"] .cookbook-tour__picked-toggle svg {
-  transform: rotate(180deg);
-}
-.cookbook-tour__picked-list {
-  padding: 0 var(--cp-space-4) var(--cp-space-4);
-}
-
 /* Free cards' "Add more": a paywall of two plans, recipe cards (Pro) or a
    cookbook (components/print/AddMoreChoiceDialog). Flat cards on a hairline,
    side by side from sm up, stacked on a phone. */
@@ -1154,11 +979,6 @@
 .cookbook-tour__back {
   gap: 6px;
 }
-/* The way in sits on the right, where Next was, and the way out to its left
-   (the app's cancel-left, commit-right order). */
-.cookbook-tour__start {
-  order: 2;
-}
 @media (prefers-reduced-motion: reduce) {
   .cookbook-tour__picture {
     transition: none;
@@ -1259,27 +1079,6 @@
        running out of its button. */
     white-space: normal;
     text-wrap: balance;
-  }
-  /* The last step's two buttons sit side by side like Back and Next, so the
-     sheet keeps its height on every step. */
-  /* The recipe step has no picture: the sheet is as tall as it goes, the list
-     scrolls inside it, and its X is the one in the top bar. */
-  .cookbook-tour__stage--recipes {
-    grid-template-rows: auto;
-    max-height: var(--cp-sheet-max-h);
-  }
-  .cookbook-tour__stage--recipes .cookbook-tour__copy {
-    max-height: var(--cp-sheet-max-h);
-  }
-  .cookbook-tour__stage--recipes .cookbook-tour__close--top {
-    display: grid;
-  }
-  .cookbook-tour__stage--recipes .cookbook-tour__copy {
-    padding-top: var(--cp-space-6);
-  }
-  .cookbook-tour__stage--recipes .cookbook-tour__top {
-    top: 12px;
-    right: 14px;
   }
 }
 
@@ -1978,7 +1777,11 @@
   /* Hover changes a BUTTON's colour and never its position (Amelia,
      2026-10-11): a lift moved one half of a split button away from the other.
      Each variant states its own hover colour below. Tiles are different: theme
-     and size tiles and rail items keep their 1px lift. */
+     and size tiles and rail items keep their 1px lift.
+
+     Hover is for a mouse only: a phone keeps :hover on the last thing tapped,
+     so the primary stayed in its lighter shade and read as disabled (Amelia,
+     2026-12-22). `:active` is a finger's press. lib/buttonHoverTouch.test.ts. */
   .btn:disabled {
     @apply opacity-50;
     cursor: default;
@@ -1989,7 +1792,12 @@
     background: var(--cp-ink);
     color: var(--cp-card);
   }
-  .btn-primary:hover:not(:disabled) {
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--cp-ink) 84%, var(--cp-card));
+    }
+  }
+  .btn-primary:active:not(:disabled) {
     background: color-mix(in srgb, var(--cp-ink) 84%, var(--cp-card));
   }
 
@@ -2002,8 +1810,10 @@
     background: var(--cp-surface-strong);
     color: var(--cp-ink);
   }
-  .btn-neutral:hover:not(:disabled) {
-    background: var(--cp-surface-strong-hover);
+  @media (hover: hover) and (pointer: fine) {
+    .btn-neutral:hover:not(:disabled) {
+      background: var(--cp-surface-strong-hover);
+    }
   }
 
   /* Outlined, secondary action */
@@ -2012,8 +1822,10 @@
     color: var(--cp-ink);
     border: 1px solid var(--cp-line-strong);
   }
-  .btn-secondary:hover:not(:disabled) {
-    background: var(--cp-overlay-hover);
+  @media (hover: hover) and (pointer: fine) {
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--cp-overlay-hover);
+    }
   }
 
   /* The one button that IS the Pro upsell, not a lock badge marking some
@@ -2029,8 +1841,10 @@
     background: transparent;
     color: var(--cp-premium);
   }
-  .btn-premium:hover:not(:disabled) {
-    background: var(--cp-premium-soft);
+  @media (hover: hover) and (pointer: fine) {
+    .btn-premium:hover:not(:disabled) {
+      background: var(--cp-premium-soft);
+    }
   }
 
   /* Ghost / icon */
@@ -2054,9 +1868,11 @@
       background-color 150ms ease,
       transform 150ms ease;
   }
-  .btn-ghost:hover:not(:disabled) {
-    background: var(--cp-overlay-hover-strong);
-    color: var(--cp-ink);
+  @media (hover: hover) and (pointer: fine) {
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--cp-overlay-hover-strong);
+      color: var(--cp-ink);
+    }
   }
 
   /* A tighter corner than the 12px control radius. At 30px tall a 12px radius
@@ -2131,15 +1947,19 @@
     background: var(--cp-error);
     color: var(--cp-card);
   }
-  .btn-danger:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--cp-error) 88%, var(--cp-ink));
+  @media (hover: hover) and (pointer: fine) {
+    .btn-danger:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--cp-error) 88%, var(--cp-ink));
+    }
   }
   .btn-ghost--danger {
     color: var(--cp-error);
   }
-  .btn-ghost--danger:hover:not(:disabled) {
-    color: var(--cp-error);
-    background: color-mix(in srgb, var(--cp-error) 10%, transparent);
+  @media (hover: hover) and (pointer: fine) {
+    .btn-ghost--danger:hover:not(:disabled) {
+      color: var(--cp-error);
+      background: color-mix(in srgb, var(--cp-error) 10%, transparent);
+    }
   }
   /* A ghost that must read as something to press, not a caption: accent
      text, as every link is (docs/color-roles.md, "cornflower acts"). The
@@ -2150,10 +1970,12 @@
   }
   /* Hover keeps the ghost's own grey ground (cornflower on a cornflower tint
      falls under 4.5:1) and underlines, as a link does. */
-  .btn-ghost--accent:hover:not(:disabled) {
-    color: var(--cp-accent);
-    text-decoration: underline;
-    text-underline-offset: 2px;
+  @media (hover: hover) and (pointer: fine) {
+    .btn-ghost--accent:hover:not(:disabled) {
+      color: var(--cp-accent);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
   }
 
   /* The icon-only button — dialog closes, rail and toolbar glyphs — in one
@@ -3633,8 +3455,10 @@
     font-size: var(--cp-fs-small);
     cursor: pointer;
   }
-  .btn-toggle__option:hover:not(.is-active):not(:disabled) {
-    background: var(--cp-surface-muted);
+  @media (hover: hover) and (pointer: fine) {
+    .btn-toggle__option:hover:not(.is-active):not(:disabled) {
+      background: var(--cp-surface-muted);
+    }
   }
   .btn-toggle__option.is-active {
     /* Edge and label, not fill. The border carries the state (5.1:1 on the
@@ -4641,9 +4465,11 @@
     background: var(--cp-card);
     font-size: var(--cp-fs-small);
   }
-  .rp-cookbook-demo__play.btn:hover:not(:disabled) {
-    background: var(--cp-card);
-    border-color: var(--cp-line-strong);
+  @media (hover: hover) and (pointer: fine) {
+    .rp-cookbook-demo__play.btn:hover:not(:disabled) {
+      background: var(--cp-card);
+      border-color: var(--cp-line-strong);
+    }
   }
   /* Once it runs, a real player's controls (Amelia, 2026-12-11): pause,
      start over, a slider, the time and full screen, on one card along the
@@ -4801,12 +4627,17 @@
      for the ground (a 32 KB WebP), over cream while it loads. Text on it is
      ink, and the blur is palest where the copy sits. */
   .rp-cookbook-offer {
-    display: grid;
+    /* Shown only while the inline script marks <html> (lib/holidayGiftPanel.ts),
+       so a page built before Christmas ends drops it on time, without a flash. */
+    display: none;
     border-radius: var(--cp-radius-card);
     background: var(--cp-cream);
     /* Its own stacking context, so the faded layer below sits over the cream
        and under everything else in the panel. */
     isolation: isolate;
+  }
+  html[data-holiday-gift] .rp-cookbook-offer {
+    display: grid;
   }
   /* The blur on its own layer, so it can be faded without fading the copy. */
   .rp-cookbook-offer::before {
@@ -4833,26 +4664,11 @@
     padding: 1.5rem 1.5rem 1.25rem;
   }
   .rp-cookbook-offer__title {
+    text-wrap: balance;
     font-size: clamp(1.375rem, 2.2vw, 1.75rem);
     font-weight: 850;
     line-height: 1.1;
     letter-spacing: -0.025em;
-  }
-  /* Christmas (lib/holidayGiftPanel.ts): the same panel and the same look,
-     with the holiday copy and the gift first (Amelia, 2026-12-19: a recoloured
-     panel looked out of place). Hidden unless the inline script has marked
-     <html>, so a stale page shows the everyday copy and never flashes. */
-  .rp-cookbook-offer .rp-cookbook-offer__holiday {
-    display: none;
-  }
-  html[data-holiday-gift] .rp-cookbook-offer .rp-cookbook-offer__holiday {
-    display: flex;
-  }
-  html[data-holiday-gift] .rp-cookbook-offer .rp-cookbook-offer__everyday {
-    display: none;
-  }
-  .rp-cookbook-offer__holiday .rp-cookbook-offer__title {
-    text-wrap: balance;
   }
   /* A photograph of a printed book. On a phone it sits above the copy as a
      wide crop; desktop overrides the placement below. */
@@ -5207,16 +5023,20 @@ html[data-bf-last-day] .rp-sale-last-day {
   background: var(--cp-premium-bright);
   color: var(--cp-ink);
 }
-.rp-sale-btn--pro:hover {
-  background: color-mix(in srgb, var(--cp-premium-bright) 85%, var(--cp-card));
+@media (hover: hover) and (pointer: fine) {
+  .rp-sale-btn--pro:hover {
+    background: color-mix(in srgb, var(--cp-premium-bright) 85%, var(--cp-card));
+  }
 }
 .rp-sale-btn--book {
   border: 1px solid color-mix(in srgb, var(--cp-card) 55%, transparent);
   background: transparent;
   color: var(--cp-card);
 }
-.rp-sale-btn--book:hover {
-  background: color-mix(in srgb, var(--cp-card) 12%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .rp-sale-btn--book:hover {
+    background: color-mix(in srgb, var(--cp-card) 12%, transparent);
+  }
 }
 /* Inside an unbought cookbook on /print (SALE_OPEN_BOOK_ATTR): Claim cookbook
    buys this book and takes the gold; Claim Pro steps back to the outline. */
@@ -5352,8 +5172,10 @@ html[data-gift-banner-scrolled] .rp-gift-banner__edge {
   white-space: nowrap;
   text-decoration: none;
 }
-.rp-gift-banner__btn:hover {
-  background: color-mix(in srgb, var(--cp-ink) 85%, var(--cp-card));
+@media (hover: hover) and (pointer: fine) {
+  .rp-gift-banner__btn:hover {
+    background: color-mix(in srgb, var(--cp-ink) 85%, var(--cp-card));
+  }
 }
 .rp-gift-banner__btn:focus-visible,
 .rp-gift-banner__close:focus-visible {
@@ -5775,3 +5597,88 @@ html[data-gift-banner-scrolled] .rp-gift-banner__edge {
   }
 }
 
+
+/* The homepage's snow (components/HomeSnow.tsx). Behind everything on the page,
+   so it shows only in the empty space around the content, from the very top of
+   the screen: the header is clear until content scrolls under it. */
+html[data-snow-clear-header] .rp-site-header {
+  background-color: transparent;
+}
+.rp-home-snow {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  animation: rp-snow-in 2.5s ease-out both;
+}
+.rp-home-snow > span {
+  position: absolute;
+  top: -20px;
+  width: var(--size);
+  height: var(--size);
+}
+/* The span is moved by the mouse's wind, this by the falling and swaying. */
+.rp-home-snow i {
+  display: block;
+  /* Pale blue, since white alone disappears on the page. */
+  color: color-mix(in srgb, var(--cp-accent) 60%, var(--cp-card));
+  opacity: var(--fade);
+  animation:
+    rp-snow-fall var(--fall) linear var(--delay) infinite,
+    rp-snow-sway var(--sway-time) ease-in-out var(--delay) infinite alternate;
+}
+.rp-home-snow svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  /* The same thin line on every flake, whatever its size. */
+  stroke-width: 0.8px;
+}
+.rp-home-snow path {
+  vector-effect: non-scaling-stroke;
+}
+@keyframes rp-snow-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rp-snow-fall {
+  to {
+    translate: 0 calc(100vh + 20px);
+  }
+}
+@keyframes rp-snow-sway {
+  from {
+    transform: translateX(calc(var(--sway) * -1)) rotate(var(--tilt));
+  }
+  to {
+    transform: translateX(var(--sway)) rotate(calc(var(--tilt) + 40deg));
+  }
+}
+/* A phone has less empty space, so fewer flakes. */
+@media (max-width: 639.98px) {
+  .rp-home-snow > span:nth-child(2n) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-home-snow {
+    display: none;
+  }
+}
+/* The snow button on a phone: as near the account as their 44px tap areas
+   allow (both are drawn at 38px), as the bar's middle is the homepage's tabs.
+   On the narrowest phones the tabs move over for it. */
+@media (max-width: 820px) {
+  .rp-snow-toggle {
+    margin-right: calc(var(--cp-hit-min) - 38px - var(--cp-space-2));
+  }
+}
+@media (max-width: 374.98px) {
+  .rp-site-header:has(.rp-snow-toggle) .rp-phone-center {
+    left: -12px;
+    right: 44px;
+  }
+}

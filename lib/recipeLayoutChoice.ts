@@ -1,6 +1,5 @@
 import type { ResolvedThemeLook } from "@/lib/themeLooks";
 import type { PageSheet } from "@/lib/usePrintSheets";
-import type { RecipePagePlacement } from "@/types/recipe";
 
 /**
  * Customize theme's Layout: how ingredients and steps sit on a recipe page.
@@ -24,41 +23,6 @@ export function layoutChoiceOf(look: Pick<ResolvedThemeLook, "stacked" | "sideBy
 /** The look change that picks `choice`: both keys, so one can't linger. */
 export function layoutChange(choice: RecipeLayoutChoice): Pick<ResolvedThemeLook, "stacked" | "sideBySide"> {
   return { stacked: choice === "stacked", sideBySide: choice === "side" };
-}
-
-const CHOICES: readonly RecipeLayoutChoice[] = ["auto", "side", "stacked"];
-
-/** A recipe's own layout, if its placement sets one it can read. A value it
-    doesn't know (a later release's, or damaged data) follows the book. */
-export function ownLayoutChoice(placement: Pick<RecipePagePlacement, "layout"> | undefined): RecipeLayoutChoice | undefined {
-  const own = placement?.layout;
-  return own && CHOICES.includes(own) ? own : undefined;
-}
-
-/**
- * How one recipe is laid out: its own choice when it has one (Recipe design's
- * This recipe, 2026-12-21), the book's otherwise. Every reader of the layout
- * goes through this, so the page, its measurer and the PDF can't disagree.
- */
-export function recipeLayout(
-  book: Pick<ResolvedThemeLook, "stacked" | "sideBySide">,
-  placement: Pick<RecipePagePlacement, "layout"> | undefined,
-): Pick<ResolvedThemeLook, "stacked" | "sideBySide"> {
-  const own = ownLayoutChoice(placement);
-  return own ? layoutChange(own) : { stacked: Boolean(book.stacked), sideBySide: Boolean(book.sideBySide) };
-}
-
-/** Whether some recipe in the job has a layout of its own other than Auto,
-    which is Pro the way the book's is. Placements of deleted recipes don't
-    count. */
-export function recipeLayoutsCustomized(
-  placements: Record<string, Pick<RecipePagePlacement, "layout">> | undefined,
-  recipeIds: readonly string[],
-): boolean {
-  return recipeIds.some((id) => {
-    const own = ownLayoutChoice(placements?.[id]);
-    return own !== undefined && own !== "auto";
-  });
 }
 
 /**
@@ -118,14 +82,4 @@ export function autoLooksStacked(outcome: AutoLayoutOutcome): boolean {
     default:
       return false;
   }
-}
-
-/** What Auto did with one recipe: the outcome read off its own pages. */
-export function recipeAutoLayoutOutcome(sheets: readonly PageSheet[], recipeId: string): AutoLayoutOutcome {
-  return autoLayoutOutcome(
-    sheets.map((sheet) => ({
-      ...sheet,
-      slots: sheet.slots.map((slot) => (slot?.kind === "recipe" && slot.recipeId === recipeId ? slot : null)),
-    })),
-  );
 }

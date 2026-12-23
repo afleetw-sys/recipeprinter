@@ -11,10 +11,10 @@ import type { JSX } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { PAGE_SETTINGS_TAB_ENABLED } from "@/app/print/features/config";
 import { PrintDownloadMenu } from "@/components/print/PrintDownloadMenu";
-import { useCopyRecipeText } from "@/app/print/features/print-button";
+import { useCopyPrimary } from "@/app/print/features/print-button";
 import type { Recipe } from "@/types/recipe";
 import { phoneAddTileLabel } from "@/lib/bookCapAdd";
-import { PagesIcon, SettingsIcon, CrownIcon, ICON_SIZE, PlusIcon, PrintIcon, DownloadIcon, SizeIcon, SlidersIcon, SpinnerIcon, TemplateIcon } from "@/components/icons";
+import { PagesIcon, SettingsIcon, CopyIcon, CrownIcon, ICON_SIZE, PlusIcon, PrintIcon, DownloadIcon, SizeIcon, SlidersIcon, SpinnerIcon, TemplateIcon } from "@/components/icons";
 import { NavItem } from "@/lib/usePrintSheets";
 import { MobileBookSheet } from "@/components/print/MobileStructureSheet";
 import { Dispatch, SetStateAction } from "react";
@@ -39,6 +39,8 @@ export interface MobileToolbarProps {
   mobileDrawer: DesignSheet | null;
   setMobileDrawer: Dispatch<SetStateAction<DesignSheet | null>>;
   printPrimary: PrintPrimaryAction;
+  /** Makes an action the split button's main half (usePrintPrimary). */
+  choosePrintPrimary: (action: PrintPrimaryAction) => void;
   renderDownloadPrimary: (output: ExportOutput, className: string) => JSX.Element;
   printEmphasis: "btn-secondary" | "btn-primary";
   pressPrint: (event: ReactPointerEvent) => void;
@@ -59,8 +61,8 @@ export interface MobileToolbarProps {
   openRecipe?: Recipe;
 }
 
-export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAddLocked, cookbookMode, recipeCount, bookCapReached, hasGiftCredit, pagesPanelOpen, togglePagesPanel, activeNavItem, bookSheet, setSizeMenuOpen, setBookSheet, mobileDrawer, setMobileDrawer, printPrimary, renderDownloadPrimary, printEmphasis, pressPrint, handleMobilePrint, printBusy, printSpinner, cookbookLocked, downloadSellsStudio = false, bookOrStudio = false, handleDownloadCards, openRecipe }: MobileToolbarProps) {
-  const copyRecipeText = useCopyRecipeText(openRecipe);
+export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAddLocked, cookbookMode, recipeCount, bookCapReached, hasGiftCredit, pagesPanelOpen, togglePagesPanel, activeNavItem, bookSheet, setSizeMenuOpen, setBookSheet, mobileDrawer, setMobileDrawer, printPrimary, choosePrintPrimary, renderDownloadPrimary, printEmphasis, pressPrint, handleMobilePrint, printBusy, printSpinner, cookbookLocked, downloadSellsStudio = false, bookOrStudio = false, handleDownloadCards, openRecipe }: MobileToolbarProps) {
+  const { primary, copy: copyRecipeText } = useCopyPrimary(printPrimary, openRecipe, choosePrintPrimary);
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cardDownloadBusy } = usePrintOutputStore();
   return (
@@ -172,8 +174,13 @@ export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAdd
           on a phone the bottom of the screen is where your thumb already
           is. Save stays at the top: it is housekeeping, not the finish. */}
       <div className="recipe-print-split recipe-print-split--wide">
-      {printPrimary !== "print" ? (
-        renderDownloadPrimary(printPrimary, "btn btn-primary recipe-mobile-actions__print")
+      {primary === "copy" && copyRecipeText ? (
+        <button type="button" className="btn btn-primary recipe-mobile-actions__print" onClick={copyRecipeText}>
+          <CopyIcon size={ICON_SIZE.md} />
+          Copy recipe text
+        </button>
+      ) : primary !== "print" && primary !== "copy" ? (
+        renderDownloadPrimary(primary, "btn btn-primary recipe-mobile-actions__print")
       ) : (
       <button
         type="button"
@@ -203,7 +210,7 @@ export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAdd
       )}
       {!cookbookMode && (
         <PrintDownloadMenu
-          primary={printPrimary}
+          primary={primary}
           disabled={printBusy || cardDownloadBusy}
           onPrint={handleMobilePrint}
           onDownload={(output) => void handleDownloadCards(output)}

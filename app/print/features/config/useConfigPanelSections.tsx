@@ -35,20 +35,8 @@ import type { CoverConfig, SlotPhotoMode, BookPageContent, Section, QueueItem } 
 import { NavItem } from "@/lib/usePrintSheets";
 import { PhotoCrop } from "@/components/PhotoCropEditor";
 import { useBookSettingsStore, usePrintJobStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
-import { BookWordFields, RecipeDesignScope } from "@/components/print/RecipeDesignScope";
-import {
-  FOLLOW_BOOK_LAYOUT,
-  FOLLOW_BOOK_LINK,
-  FOLLOW_BOOK_PHOTO,
-  hasRecipeOverrides,
-  RECIPE_HEADING_KINDS,
-  recipeOverrides,
-  recipeWithBookHeadings,
-} from "@/lib/book/recipeDesign";
-import { layoutChoiceOf, ownLayoutChoice, recipeAutoLayoutOutcome } from "@/lib/recipeLayoutChoice";
-import type { PageSheet } from "@/lib/usePrintSheets";
-import { recipePageAddress } from "@/lib/pageLooks";
-import { DEFAULT_PRINTED_WORDS, DEFAULT_RECIPE_HEADINGS, PRINTED_WORD_KINDS, recipeCardWords, storedRecipeHeading, type PrintedWordKind } from "@/lib/recipeHeadings";
+import { BookWordFields } from "@/components/print/BookWordFields";
+import { DEFAULT_PRINTED_WORDS, DEFAULT_RECIPE_HEADINGS, PRINTED_WORD_KINDS, RECIPE_HEADING_KINDS, type PrintedWordKind } from "@/lib/recipeHeadings";
 
 export interface ConfigPanelSectionsDeps {
   twoPerSheetOffered: boolean;
@@ -86,7 +74,7 @@ export interface ConfigPanelSectionsDeps {
 
 export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, activeNavItem, coverSideFromNavItem, openPhotoDialog, requestDeleteNavItem, coverForSide, setCoverForSide, renderPageImagePicker, coverPhotoCandidates, elementPhotoCrop, photoDialogSignal, clearPhotoDialogSignal, sections, photoStyle, bookSectionImages, setArtPhoto, setArtCaption, photoModeFor, photoChoiceFor, setRecipePhotoChoice, bookImageOf, fieldSwitches, cookbookMode, moveRecipeToSection, moveRecipeToNewSection }: ConfigPanelSectionsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
-  const { twoPerSheet, setTwoPerSheet, setShowCutLines, cardSize, showCutLines, doubleSided, setDoubleSided, showDescription, showSourceUrl, promoCreditOffered, promoCreditSetting, setPromoCreditSetting, themeLook } = useBookSettingsStore();
+  const { twoPerSheet, setTwoPerSheet, setShowCutLines, cardSize, showCutLines, doubleSided, setDoubleSided, showDescription, showSourceUrl, promoCreditOffered, promoCreditSetting, setPromoCreditSetting } = useBookSettingsStore();
   const projectMeta = useProjectMetaStore();
   const { items } = usePrintJobStore();
   const queue = useQueueStore();
@@ -568,109 +556,6 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
    * book's settings already are its own. Written through the same setters as
    * the page's toolbar and Page settings, so the two can't disagree.
    */
-  function renderRecipeDesign(proMarked: boolean, sheets: readonly PageSheet[]) {
-    const page = activeNavItem;
-    if (page?.kind !== "recipe") return null;
-    const recipeItems = items?.filter(isRecipeEntry) ?? [];
-    if (recipeItems.length < 2) return null;
-    const recipeItem = items?.find((item) => item.id === page.recipeId && item.recipe);
-    const recipe = recipeItem?.recipe;
-    if (!recipeItem || !recipe) return null;
-    const id = recipeItem.id;
-    const placement = projectMeta.meta.itemPlacements?.[id];
-    const overrides = recipeOverrides(id, recipe, placement, projectMeta.meta.pageLooks);
-    const bookHeadings = projectMeta.meta.recipeHeadings;
-    const words = recipeCardWords(recipe.language);
-    const bookName = cookbookMode ? "the cookbook" : "all cards";
-    const resetPhoto = () => projectMeta.setItemPlacement(id, FOLLOW_BOOK_PHOTO);
-    const resetLink = () => projectMeta.setItemPlacement(id, FOLLOW_BOOK_LINK);
-    const resetLayout = () => projectMeta.setItemPlacement(id, FOLLOW_BOOK_LAYOUT);
-    const bookLayout = layoutChoiceOf(themeLook);
-    const resetSizes = () => projectMeta.clearPageSizes(recipePageAddress(id));
-    const resetHeadings = () => queue.updateRecipe(id, recipeWithBookHeadings(recipe));
-    const photoMode = photoModeFor(id);
-    return {
-      title: recipe.title?.trim() || "Untitled recipe",
-      customized: hasRecipeOverrides(overrides),
-      content: (
-        <RecipeDesignScope
-          bookName={bookName}
-          photo={
-            cookbookMode
-              ? {
-                  value: photoChoiceFor(id),
-                  options: RECIPE_LOOKS,
-                  onChange: (choice) => setRecipePhotoChoice(id, choice as PhotoChoice),
-                  changed: overrides.photo,
-                  onReset: resetPhoto,
-                  action:
-                    photoMode === "none" ? null : (
-                      <button type="button" className="btn btn-secondary btn-compact" onClick={() => { const key = photoDialogKey(page, () => coverSideFromNavItem(page)); if (key) openPhotoDialog(key); }}>
-                        {bookImageOf(recipeItem) ? "Change photo" : "Add photo"}
-                      </button>
-                    ),
-                }
-              : null
-          }
-          link={
-            recipe.sourceUrl
-              ? {
-                  checked: recipeLinkOn(showSourceUrl, true, placement),
-                  // Choosing what the book does drops the override.
-                  onChange: (shown) => projectMeta.setItemPlacement(id, { showSourceUrl: shown === showSourceUrl ? undefined : shown }),
-                  changed: overrides.link,
-                  onReset: resetLink,
-                }
-              : null
-          }
-          layout={{
-            value: ownLayoutChoice(placement) ?? bookLayout,
-            // Choosing what the book does drops the override, so the recipe
-            // follows the book again, as its link does.
-            onChange: (choice) => projectMeta.setItemPlacement(id, { layout: choice === bookLayout ? undefined : choice }),
-            autoLayout: recipeAutoLayoutOutcome(sheets, id),
-            proMarked,
-            changed: overrides.layout,
-            onReset: resetLayout,
-          }}
-          sizes={{
-            pageLooks: projectMeta.meta.pageLooks,
-            address: recipePageAddress(id),
-            setSize: (part, size) => projectMeta.setElementStyle(recipePageAddress(id), part, { partScale: size, textSize: undefined }),
-            changed: overrides.sizes.length > 0,
-            onReset: resetSizes,
-            proMarked,
-          }}
-          headings={{
-            fields: RECIPE_HEADING_KINDS.map((kind) => ({
-              kind,
-              label: DEFAULT_RECIPE_HEADINGS[kind],
-              // A removed heading reads as removed; emptying the field here
-              // follows the book again (removing stays on the page).
-              value: recipe[kind] ?? "",
-              placeholder: recipe[kind] === "" ? "Removed" : (bookHeadings?.[kind] || words[kind]),
-              onCommit: (typed: string) =>
-                queue.updateRecipe(id, {
-                  ...recipe,
-                  [kind]: typed.trim() ? storedRecipeHeading(kind, typed, recipe.language, bookHeadings) : undefined,
-                }),
-            })),
-            changed: overrides.headings.length > 0,
-            onReset: resetHeadings,
-          }}
-          customized={hasRecipeOverrides(overrides)}
-          onResetAll={() => {
-            resetPhoto();
-            resetLink();
-            resetLayout();
-            resetSizes();
-            resetHeadings();
-          }}
-        />
-      ),
-    };
-  }
-
   /** Recipe design's Layout, All recipes: every word the book prints that
       isn't a recipe's own, its section headings first. */
   function renderBookHeadings() {
@@ -716,5 +601,5 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
     );
   }
 
-  return { renderPrintSettingsFields, renderPageSettings, renderRecipeDesign, renderBookHeadings };
+  return { renderPrintSettingsFields, renderPageSettings, renderBookHeadings };
 }

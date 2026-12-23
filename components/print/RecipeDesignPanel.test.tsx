@@ -50,7 +50,6 @@ function renderPanel(overrides: Partial<Props> = {}) {
     textFont: null,
     setTextFont: vi.fn(),
     designResets: { layoutCustomized: true, appearanceCustomized: true, resetLayout: vi.fn(), resetAppearance: vi.fn() },
-    recipeScope: null,
     layoutExtras: <div data-testid="book-headings" />,
     customizeProMarked: false,
     themeBackgroundShown: () => true,
@@ -161,28 +160,22 @@ describe("Recipe design panel", () => {
     expect(screen.queryByRole("button", { name: /reset/i })).toBeNull();
   });
 
-  it("applies the recipe layout to every recipe, or to the selected one only when asked", () => {
-    renderPanel({
-      recipeScope: { title: "Pea Soup", customized: true, content: <div data-testid="pea-soup-only" /> },
-    });
+  it("offers Photo size only while the photos have a place, cards and cookbooks", () => {
+    const photoSize = () => screen.queryByRole("button", { name: /^(Recipe )?photo size/i });
+    for (const cookbookMode of [false, true]) {
+      for (const [bookPhotoStyle, shown] of [["card", true], ["none", false], [null, true]] as const) {
+        renderPanel({ cookbookMode, bookPhotoStyle });
+        fireEvent.click(tab("Layout"));
+        expect(Boolean(photoSize()), `${cookbookMode ? "cookbook" : "cards"} ${bookPhotoStyle}`).toBe(shown);
+        cleanup();
+      }
+    }
+    renderPanel({ cookbookMode: true, bookPhotoStyle: "above" });
     fireEvent.click(tab("Layout"));
-    const applyTo = () => screen.getByRole("button", { name: /apply changes to/i });
-    expect(applyTo().textContent).toMatch(/All recipes/);
-    expect(screen.queryByTestId("pea-soup-only")).toBeNull();
-
-    fireEvent.click(applyTo());
-    fireEvent.click(screen.getByRole("menuitemradio", { name: /Only Pea Soup/ }));
-    expect(screen.getByTestId("pea-soup-only")).toBeTruthy();
-    expect(screen.queryByRole("radiogroup", { name: "Layout" })).toBeNull();
-    // The book's Reset isn't one recipe's: that recipe's own sits in its view.
-    expect(screen.queryByRole("button", { name: /reset settings for every theme/i })).toBeNull();
-
-    fireEvent.click(applyTo());
-    fireEvent.click(screen.getByRole("menuitemradio", { name: /All recipes/ }));
-    expect(screen.getByRole("radiogroup", { name: "Layout" })).toBeTruthy();
+    expect(photoSize()).toBeTruthy();
   });
 
-  it("offers no recipe scope without a recipe to scope to", () => {
+  it("sets Layout for the whole book: no settings for one recipe", () => {
     renderPanel();
     fireEvent.click(tab("Layout"));
     expect(screen.queryByRole("button", { name: /apply changes to/i })).toBeNull();

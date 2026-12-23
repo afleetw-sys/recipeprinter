@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { SaleBanner } from "@/components/SaleBanner";
 import { saleInlineScript } from "@/lib/blackFriday";
 import { GiftBanner } from "@/components/GiftBanner";
+import { ConnectionBlockedNotice } from "@/components/ConnectionBlockedNotice";
 import { giftBannerInlineScript } from "@/lib/giftBanner";
 import { holidayGiftPanelInlineScript } from "@/lib/holidayGiftPanel";
 import localFont from "next/font/local";
@@ -369,7 +370,7 @@ export default function RootLayout({
         {saleScript && <script id="rp-sale" dangerouslySetInnerHTML={{ __html: saleScript }} />}
         {/* The gift strip (lib/giftBanner.ts): the same, so it never flashes. */}
         <script id="rp-gift-banner" dangerouslySetInnerHTML={{ __html: giftBannerInlineScript() }} />
-        {/* The homepage cookbook panel's holiday look (lib/holidayGiftPanel.ts), the same way. */}
+        {/* The homepage's Christmas cookbook panel (lib/holidayGiftPanel.ts), the same way. */}
         {holidayGiftScript && <script id="rp-holiday-gift" dangerouslySetInnerHTML={{ __html: holidayGiftScript }} />}
       </head>
       <body>
@@ -385,6 +386,7 @@ export default function RootLayout({
         <ProCancelReasonHost />
         <ActionTitles />
         {children}
+        <ConnectionBlockedNotice />
       </body>
     </html>
   );

@@ -38,7 +38,6 @@ export interface ExportActionsDeps {
   /** The browser's read of the account has Pro (live RevenueCat, so true the
       moment a purchase clears, before the server's mirror catches up). */
   browserHasPro: boolean;
-  offerNextRecipe: (delayMs: number) => void;
   /** A purchase is in flight: the only time the download half is disabled. */
   printBusy: boolean;
   /** Pressed with nothing on the deck: open Add recipe instead. */
@@ -52,7 +51,7 @@ export interface ExportActionsDeps {
   cookPilotUser: User | null;
 }
 
-export function useExportActions({ proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, browserHasPro, offerNextRecipe, printBusy, onNothingToPrint, sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser, downloadsEveryBook }: ExportActionsDeps) {
+export function useExportActions({ proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, browserHasPro, printBusy, onNothingToPrint, sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser, downloadsEveryBook }: ExportActionsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cardDownloadBusy, setCardDownloadBusy } = usePrintOutputStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -99,8 +98,6 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
         setToastTone("info");
         setToastMessage(skippedMessage);
       }
-      // A download is an export like Print: the same next-recipe toast.
-      offerNextRecipe(600);
     } catch (error) {
       const failure = error instanceof CardExportError ? error : null;
       track("card_download_failed", {

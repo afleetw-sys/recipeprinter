@@ -21,6 +21,7 @@ test("no cookbook dialog quotes a partner a price", () => {
           cover={{} as CoverConfig}
           price="$15.99"
           partner
+          onAddRecipes={vi.fn()}
           onClose={vi.fn()}
         />,
       );

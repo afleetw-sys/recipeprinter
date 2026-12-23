@@ -619,6 +619,11 @@
   max-height: min(60vh, 420px);
   overflow-y: auto;
 }
+/* The Move menu is also the Add dialog's chapter choice (ChapterSelect), so
+   it sits above dialogs, like `.anchored-menu`. */
+.move-to-section-menu {
+  z-index: calc(var(--z-dialog) + 1);
+}
 
 /* The page toolbar's "+" (AddLineMenu): one row per line or field, down a
    single column (Amelia, 2026-11-21), as narrow as the names and their hints
@@ -1663,11 +1668,13 @@
   color: var(--cp-ink);
 }
 
-.recipe-page-rail__head .recipe-page-rail__add-menu-trigger:hover:not(:disabled) {
-  /* Re-stated so the divider survives the hover, which would otherwise repaint
-     every edge including the one holding the two halves apart. */
-  border-left-color: color-mix(in srgb, var(--cp-ink) 14%, var(--cp-surface-strong));
-  background: var(--cp-surface-strong-hover);
+@media (hover: hover) and (pointer: fine) {
+  .recipe-page-rail__head .recipe-page-rail__add-menu-trigger:hover:not(:disabled) {
+    /* Re-stated so the divider survives the hover, which would otherwise repaint
+       every edge including the one holding the two halves apart. */
+    border-left-color: color-mix(in srgb, var(--cp-ink) 14%, var(--cp-surface-strong));
+    background: var(--cp-surface-strong-hover);
+  }
 }
 
 /* Beside the ink primary (a cookbook's Add recipes) the chevron is the other
@@ -1678,9 +1685,11 @@
   color: var(--cp-card);
 }
 
-.recipe-page-rail__head .recipe-page-rail__add-main.btn-primary + .recipe-page-rail__add-menu-trigger:hover:not(:disabled) {
-  border-left-color: color-mix(in srgb, var(--cp-card) 28%, var(--cp-ink));
-  background: color-mix(in srgb, var(--cp-ink) 84%, var(--cp-card));
+@media (hover: hover) and (pointer: fine) {
+  .recipe-page-rail__head .recipe-page-rail__add-main.btn-primary + .recipe-page-rail__add-menu-trigger:hover:not(:disabled) {
+    border-left-color: color-mix(in srgb, var(--cp-card) 28%, var(--cp-ink));
+    background: color-mix(in srgb, var(--cp-ink) 84%, var(--cp-card));
+  }
 }
 
 /* Fills the row on its own (no cookbook mode → no chevron trigger next to
@@ -1719,8 +1728,10 @@
   color: var(--cp-ink);
 }
 
-.recipe-page-rail__add-menu-trigger:hover {
-  background: var(--cp-overlay-hover);
+@media (hover: hover) and (pointer: fine) {
+  .recipe-page-rail__add-menu-trigger:hover {
+    background: var(--cp-overlay-hover);
+  }
 }
 
 /* Portalled to the body and placed from JS — see the note on the placement
@@ -10437,15 +10448,13 @@ textarea.recipe-card__toc-title {
 
 /* On a recipe card the × goes by the line's type too (above). */
 .recipe-card .recipe-card__field-prompt .recipe-card__field-remove svg,
-.recipe-card .recipe-card__editable-line > .recipe-card__field-remove svg,
-.recipe-card [data-field-line] > .recipe-card__field-remove svg {
+.recipe-card .recipe-card__editable-line > .recipe-card__field-remove svg {
   flex: none;
   width: 0.9em;
   height: 0.9em;
 }
 .recipe-card .recipe-card__field-prompt .recipe-card__field-remove,
-.recipe-card .recipe-card__editable-line > .recipe-card__field-remove,
-.recipe-card [data-field-line] > .recipe-card__field-remove {
+.recipe-card .recipe-card__editable-line > .recipe-card__field-remove {
   width: 1.4em;
   height: 1.4em;
   margin: -0.2em 0;
@@ -12428,6 +12437,17 @@ img[data-photo-zoom] {
    from the form rather than a raised card. */
 /* "Add recipes to [chapter ▾]": the title and the chapter picker on one
    line, the picker dropping under the words when a phone runs out of room. */
+/* The new cookbook welcome's last step: "Step 3 of 3" over the title, as
+   the welcome's own steps have it (.cookbook-tour__count). */
+.recipe-add-dialog__heading {
+  min-width: 0;
+}
+.recipe-add-dialog__step {
+  margin: 0 0 6px;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+  font-weight: 700;
+}
 .recipe-add-dialog__title {
   display: flex;
   flex-wrap: wrap;
@@ -15228,6 +15248,19 @@ button.rp-project-title:hover {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* The recipe count beside the name: a quiet chip, flat, with the controls'
+   corner, in the panel's caption size (Amelia, 2026-12-22). */
+.rp-project-count {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: var(--cp-radius-control);
+  background: var(--cp-surface-muted);
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-caption);
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+}
 /* The first row of the phone's "⋯" (PrintMoreMenu): the name, then a pencil
    at the row's far end (Amelia, 2026-12-20). The row's own size and padding,
    so it lines up with the rows under it. */
@@ -15921,29 +15954,6 @@ button.rp-project-title:hover {
 .recipe-design-panel__header + .recipe-config-panel__scroll {
   padding-top: 16px;
 }
-/* Layout's Apply to: one row, a label and a menu, so it reads as a setting
-   rather than a second set of tabs. */
-.recipe-design-panel__scope {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 8px 0;
-}
-.recipe-design-panel__scope-label {
-  flex: none;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-small);
-  font-weight: 700;
-}
-.recipe-design-panel__scope > :last-child {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.recipe-design-panel__scope + .recipe-config-panel__scroll {
-  padding-top: 16px;
-}
-
 /* Appearance opens on the theme itself, on one line: its page, its name and
    Change at the right. */
 .recipe-config-section.recipe-design-panel__theme {
@@ -16029,22 +16039,19 @@ button.rp-project-title:hover {
 
 /* Section headings as rows, a name beside its field, the way Fonts sets out
    Titles and Text: the same compact box as the panel's dropdowns. */
-.recipe-design-panel .recipe-design-headings .recipe-page-fields__row,
-.recipe-design-panel .recipe-design-scope .recipe-page-fields__row {
+.recipe-design-panel .recipe-design-headings .recipe-page-fields__row {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
   gap: var(--cp-space-2);
 }
-.recipe-design-panel .recipe-design-headings .recipe-config-sublabel,
-.recipe-design-panel .recipe-design-scope .recipe-page-fields__row .recipe-config-sublabel {
+.recipe-design-panel .recipe-design-headings .recipe-config-sublabel {
   flex: none;
   color: var(--cp-ink);
   font-size: var(--cp-fs-small);
   font-weight: 400;
 }
-.recipe-design-panel .recipe-design-headings .recipe-page-fields__input,
-.recipe-design-panel .recipe-design-scope .recipe-page-fields__row .recipe-page-fields__input {
+.recipe-design-panel .recipe-design-headings .recipe-page-fields__input {
   width: 58%;
   min-height: 28px;
   padding: 0 9px;
@@ -16053,17 +16060,10 @@ button.rp-project-title:hover {
   font-size: var(--cp-fs-small);
 }
 
-.recipe-design-panel .recipe-design-headings .recipe-page-fields,
-.recipe-design-panel .recipe-design-scope .recipe-page-fields {
+.recipe-design-panel .recipe-design-headings .recipe-page-fields {
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-/* A recipe's own Photo tiles carry the same corner crowns as every
-   recipe's. */
-.recipe-design-scope .recipe-page-look__tile {
-  position: relative;
 }
 
 /* Layout's Photos: one row of four, like Layout's own three, rather than
@@ -16080,39 +16080,6 @@ button.rp-project-title:hover {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
-}
-
-/* This recipe: each choice says when it is the recipe's own, with a way back
-   to the book's beside it. */
-.recipe-design-scope {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-.recipe-design-scope__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 10px;
-}
-.recipe-design-scope__follow {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 24px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--cp-accent);
-  font: inherit;
-  font-size: var(--cp-fs-small);
-  font-weight: 700;
-  cursor: pointer;
-}
-.recipe-design-scope__follow:hover {
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
 @media screen and (max-width: 820px) and (pointer: fine), screen and (max-width: 820px) and (pointer: none), screen and (pointer: coarse) and (max-width: 819.98px), screen and (pointer: coarse) and (max-device-width: 999px), screen and (pointer: coarse) and (max-device-height: 999px) {
@@ -16155,8 +16122,6 @@ button.rp-project-title:hover {
      settings are part of it. */
   .recipe-config-panel[data-mobile-drawer="template"] .recipe-design-panel__theme,
   .recipe-config-panel[data-mobile-drawer="template"] .recipe-design-panel__themes,
-  .recipe-config-panel[data-mobile-drawer="template"] .recipe-design-scope,
-  .recipe-config-panel[data-mobile-drawer="template"] .recipe-design-scope .recipe-config-section,
   .recipe-config-panel[data-mobile-drawer="template"] .recipe-design-section .recipe-config-section,
   /* A card's print size leads Design, on a phone too: it has no Size sheet
      of its own any more (Amelia, 2026-12-21). */
@@ -16164,11 +16129,7 @@ button.rp-project-title:hover {
   .recipe-config-panel[data-mobile-drawer="template"] .recipe-config-section--card-settings {
     display: flex;
   }
-  .recipe-design-scope__follow {
-    min-height: 44px;
-  }
-  .recipe-design-panel .recipe-design-headings .recipe-page-fields__input,
-  .recipe-design-panel .recipe-design-scope .recipe-page-fields__row .recipe-page-fields__input {
+  .recipe-design-panel .recipe-design-headings .recipe-page-fields__input {
     min-height: 44px;
   }
 }
@@ -16407,14 +16368,8 @@ button.rp-project-title:hover {
   font-weight: 500;
 }
 .recipe-design-every + .recipe-design-section,
-.recipe-design-section--lead,
-.recipe-design-panel__scope + .recipe-design-section--lead,
-.recipe-design-every + .recipe-design-panel__scope,
-.recipe-design-panel__scope + .recipe-design-section {
+.recipe-design-section--lead {
   border-top: 0;
-}
-.recipe-design-every + .recipe-design-panel__scope {
-  padding: 4px 0 8px;
 }
 
 /* Customize as rows (Amelia's mockup, 2026-12-21): each setting's name on

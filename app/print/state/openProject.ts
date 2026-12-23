@@ -11,6 +11,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { isBookPage } from "@/lib/bookPages";
+import { promoteSharedBookWords } from "@/lib/book/promoteBookWords";
 import { savedProjectOpensAsCookbook, metaFromProject, loadPrintProject, loadPrintProjectHead } from "@/lib/printProjects";
 import { loadLocalProject, workingCopyAsProject } from "@/lib/localProjects";
 import { newerLocalCopy, refusedLocalCopy } from "@/lib/unsavedLocalCopy";
@@ -141,7 +142,11 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
      *    is the point. Opening a shelved book while signed in files it to the
      *    account, which is the product's rule for cookbooks.
      */
-    const applyProject = (project: PrintProject, source: "account" | "shelf" | "recovered", account?: PrintProject) => {
+    const applyProject = (saved: PrintProject, source: "account" | "shelf" | "recovered", account?: PrintProject) => {
+        // A heading or label most recipes changed one by one becomes the
+        // book's (lib/book/promoteBookWords.ts). Nothing printed changes; it
+        // is saved with the next edit.
+        const project = promoteSharedBookWords(saved);
         // The deck now holds this project. Read during render to keep the
         // previous project (or an empty workspace) off screen until here.
         appliedProjectIdRef.current = accountProjectId;
@@ -423,9 +428,8 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
       // the import below has already started, so the queue's own cookbook
       // gate still reads "cards" for it. Saying so here keeps the import
       // meter off a recipe that is landing in a book (lib/importMeter).
-      const intoNewBook = Boolean(projectMeta.meta.cookbookIntent && !projectMeta.meta.cookbookMode);
+      const intoNewBook = !projectMeta.meta.cookbookMode && projectMeta.clearCookbookIntent();
       if (intoNewBook) {
-        projectMeta.clearCookbookIntent();
         // A book made from recipe cards had its own dialog first, so it skips
         // the welcome (see MakeCookbookDialog).
         beginCookbookBuild({ offerAfter: !projectMeta.meta.bookFromCards, followImport: pending.kind !== "empty" });

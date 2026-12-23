@@ -183,10 +183,10 @@ test("no page scrolls sideways at any width", async ({ page, isMobile }) => {
   }
 });
 
-test("the phone Basics sheet: the themes full height, two across", async ({ page, isMobile }) => {
+test("the phone Theme sheet: the themes full height, two across", async ({ page, isMobile }) => {
   test.skip(!isMobile, "the Recipe design sheet is the phone layout's");
   await openDeck(page);
-  await page.locator(".recipe-mobile-toolbar__btn").filter({ hasText: /^Basics$/ }).tap();
+  await page.locator(".recipe-mobile-toolbar__btn").filter({ hasText: /^Theme$/ }).tap();
   const sheet = page.locator(".recipe-config-panel.is-mobile-open");
   await expect(sheet).toBeVisible();
   await expect.poll(() => sheet.evaluate((el) => getComputedStyle(el).transform)).toMatch(/none|matrix\(1, 0, 0, 1, 0, 0\)/);

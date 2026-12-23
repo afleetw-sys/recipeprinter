@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ImportTab } from "@/types/recipe";
 import { IMAGE_SUBMIT_LABEL, ImportPanel, PDF_SUBMIT_LABEL } from "@/components/ImportPanel";
-import { MenuSelect } from "@/components/MenuSelect";
+import { ChapterSelect } from "@/components/print/ChapterSelect";
 import { BookRecipePicker, type BookRecipe } from "@/components/BookRecipePicker";
 import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
 import type { PrimaryImportSource } from "@/components/import/RecipeAppsPanel";
@@ -38,9 +38,12 @@ export function AddRecipeDialog({
   title,
   replacing = false,
   primarySource,
+  step,
 }: {
   open: boolean;
-  onClose: () => void;
+  /** `added` when it closed because something went in (Add, or a form that
+      submits itself); absent for the X, Escape and the backdrop. */
+  onClose: (added?: boolean) => void;
   items: QueueItem[];
   onAddUrl: (url: string) => void;
   onAddImageFiles: (files: File[], label: string) => void;
@@ -70,6 +73,9 @@ export function AddRecipeDialog({
     options: { id: string; label: string }[];
     value: string | null;
     onChange: (sectionId: string) => void;
+    /** "Add chapter" in the menu: makes an empty chapter and aims the add
+        at it, the same menu the Move button opens. */
+    onNewChapter?: () => void;
   };
   /**
    * The recipes the book already holds, so a chapter can take some of them
@@ -93,6 +99,9 @@ export function AddRecipeDialog({
   /** Opens on this app's export alone (see ImportPanel's own
       `primarySource`): a book started from the Paprika cookbook page. */
   primarySource?: PrimaryImportSource;
+  /** Opened as the new cookbook welcome's last step: "Step 3 of 3" over the
+      title. Otherwise it is the same dialog (Amelia, 2026-12-22). */
+  step?: { at: number; of: number };
 }) {
   const openingSource: ImportTab = primarySource ? "apps" : lastSource;
   const [bookSelection, setBookSelection] = useState<Set<string>>(() => new Set());
@@ -167,7 +176,7 @@ export function AddRecipeDialog({
   return (
     <Dialog
       open={open}
-      onClose={onClose}
+      onClose={() => onClose()}
       labelledBy="recipe-add-dialog-title"
       className="recipe-add-dialog no-print"
       backdropClassName="recipe-add-dialog__backdrop"
@@ -179,29 +188,35 @@ export function AddRecipeDialog({
         {/* With a chapter to aim at, the title says where: "Add recipes to
             [Desserts ▾]", the chapter picked right in it rather than on a
             line of its own under the header. */}
+        <div className="recipe-add-dialog__heading">
+        {step && (
+          <p className="recipe-add-dialog__step">
+            Step {step.at} of {step.of}
+          </p>
+        )}
         <div className="recipe-add-dialog__title">
           <h2 id="recipe-add-dialog-title">
             {title ?? (fromBook ? "Add existing recipes" : "Add recipes")}
             {chapterTarget ? " to" : ""}
           </h2>
           {chapterTarget && (
-            <MenuSelect
+            <ChapterSelect
+              variant="inline"
               label="Adding to"
-              labelHidden
-              placeholder="Choose a chapter"
+              heading="Add recipes to"
               value={chapterTarget.value}
-              options={chapterTarget.options.map((option) => ({ value: option.id, label: option.label }))}
-              onChange={(value) => {
-                if (value !== null) chapterTarget.onChange(value);
-              }}
+              options={chapterTarget.options.map((option) => ({ id: option.id, title: option.label }))}
+              onSelect={chapterTarget.onChange}
+              onNewChapter={chapterTarget.onNewChapter}
             />
           )}
+        </div>
         </div>
         <button
           type="button"
           className="recipe-add-dialog__close icon-close-btn"
           aria-label="Close"
-          onClick={onClose}
+          onClick={() => onClose()}
         >
           <XIcon size={ICON_SIZE.md} />
         </button>
@@ -222,7 +237,7 @@ export function AddRecipeDialog({
         ) : (
         <ImportPanel
           commitRef={commitImportRef}
-          onSubmitted={onClose}
+          onSubmitted={() => onClose(true)}
           hideSubmit
           showAllModes
           /* Read once per open: `Dialog` renders nothing while closed, so the
@@ -291,7 +306,7 @@ export function AddRecipeDialog({
                 .map((recipe) => recipe.item.id)
                 .filter((id) => bookSelection.has(id));
               bookRecipes?.onMove(ids, targetSectionId);
-              onClose();
+              onClose(true);
               return;
             }
             const result = commitImportRef.current?.();
@@ -307,7 +322,7 @@ export function AddRecipeDialog({
             } else if (result === false) {
               return;
             }
-            onClose();
+            onClose(true);
           }}
         >
           {finishing && <SpinnerIcon size={ICON_SIZE.md} />}

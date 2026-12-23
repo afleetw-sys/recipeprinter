@@ -5,7 +5,6 @@ import type { AutoLayoutOutcome, RecipeLayoutChoice } from "@/lib/recipeLayoutCh
 import type { Access } from "@/lib/access/plans";
 import { useEffect, useId, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
 import { ChevronLeftIcon, ChevronRightIcon, ICON_SIZE, XIcon } from "@/components/icons";
-import { MenuSelect } from "@/components/MenuSelect";
 import { SegmentedControl } from "@/components/Controls";
 import { PrintSetupControls } from "@/components/print/PrintSetupControls";
 import type { PhotoStyleTipState } from "@/components/print/PhotoStyleTip";
@@ -62,10 +61,6 @@ interface PrintConfigPanelProps {
   /** Recipe design's two resets (lib/themeLooks.ts): the book's layout (its
       sizes, Layout and each part's size) and the theme's appearance. */
   designResets: { layoutCustomized: boolean; appearanceCustomized: boolean; resetLayout: () => void; resetAppearance: () => void };
-  /** Layout's This recipe scope: the selected recipe's own changes over the
-      book's (lib/book/recipeDesign.ts). Absent when no recipe is selected or
-      there is only one, where the book's settings are that recipe's. */
-  recipeScope?: { title: string; customized: boolean; content: ReactNode } | null;
   /** More of the book's layout, after Photos: its section headings. */
   layoutExtras?: ReactNode;
   /** Customize theme's Fine-tune sizes: the book's page looks, holding the
@@ -109,7 +104,6 @@ interface PrintConfigPanelProps {
 }
 
 type DesignTab = "basics" | "customize";
-type DesignScope = "book" | "recipe";
 
 /**
  * The right-hand panel: Recipe design (a mobile drawer under
@@ -122,8 +116,8 @@ type DesignScope = "book" | "recipe";
  *   and background. Each theme keeps its own (lib/themeLooks.ts).
  * - **Layout**: how the recipes are set out, their sizes, Auto / Side by side /
  *   Stacked, photos and headings. The book's: a theme switch keeps it.
- *   For All recipes, or for the selected recipe alone (`recipeScope`), whose
- *   changes override only what they name.
+ *   One set for every recipe, so the book stays consistent (Amelia,
+ *   2026-12-22: no settings for one recipe or one chapter).
  * The theme library opens in the panel itself from "Change theme", with its
  * own way back, and picking a theme comes back to its settings; a book that
  * hasn't chosen a theme opens on the library. A card's print size and card
@@ -156,7 +150,6 @@ export function PrintConfigPanel({
   setTextFont,
   previewFont,
   designResets,
-  recipeScope,
   layoutExtras,
   partSizes,
   setPartSize,
@@ -184,7 +177,6 @@ export function PrintConfigPanel({
   // opens on Basics (Amelia, 2026-12-21; "Design" until later that day): the print size and every theme,
   // there to pick from without a Change button first.
   const [tab, setTab] = useState<DesignTab>("basics");
-  const [scope, setScope] = useState<DesignScope>("book");
   // Basics' chosen theme opened by its Customize button: that theme's own
   // colors and fonts in the library's place, with a way back (Amelia,
   // 2026-12-21: they belong with the theme, not with what every theme shares).
@@ -195,11 +187,10 @@ export function PrintConfigPanel({
   const fieldsRowId = useId();
   const photoStyleTip = photoStyleTipShown?.state ?? null;
   // The photo-style tip points at Layout's Photos, so it brings that
-  // tab (and the book's scope) forward rather than pointing at something hidden.
+  // tab forward rather than pointing at something hidden.
   useEffect(() => {
     if (!photoStyleTip) return;
     setTab("customize");
-    setScope("book");
   }, [photoStyleTip]);
   // A phone opens each sheet from a button of its own, so its sheet opens
   // on the tab that holds it.
@@ -210,7 +201,6 @@ export function PrintConfigPanel({
   // of Basics.
   const sizeShown = mobileDrawer !== "theme";
   const themesShown = mobileDrawer !== "size";
-  const editingRecipe = scope === "recipe" && Boolean(recipeScope);
 
   const setupControls = (part: "print" | "photos") => (
     <PrintSetupControls
@@ -242,7 +232,10 @@ export function PrintConfigPanel({
       footless
       cookbook={cookbookMode}
       proMarked={customizeProMarked}
-      photosShown={photosShown}
+      // No Photo size while Photo placement is None: there's no photo to
+      // size (Amelia, 2026-12-22). Read as each menu shows it: a card's
+      // anything-but-In-card is None.
+      photosShown={photosShown && !(cookbookMode ? bookPhotoStyle === "none" : bookPhotoStyle !== null && bookPhotoStyle !== "card")}
       fontScale={fontScale}
       setFontScale={setFontScale}
       {...pictureSizes}
@@ -411,25 +404,7 @@ export function PrintConfigPanel({
           </>
         ) : (
           <>
-            {/* To every recipe, or to the one selected, named in the choice
-                itself. Only offered with a recipe selected among several. */}
-            {recipeScope && (
-              <div className="recipe-design-panel__scope">
-                <span className="recipe-design-panel__scope-label">Apply to</span>
-                <MenuSelect<DesignScope>
-                  label="Apply changes to"
-                  labelHidden
-                  placeholder=""
-                  value={scope}
-                  options={[
-                    { value: "book", label: cookbookMode ? "All recipes" : "All cards" },
-                    { value: "recipe", label: `Only ${recipeScope.title}` },
-                  ]}
-                  onChange={(value) => setScope(value ?? "book")}
-                />
-              </div>
-            )}
-            {fieldsOpen && layoutExtras && !editingRecipe ? (
+            {fieldsOpen && layoutExtras ? (
               <section className="recipe-design-section recipe-design-theme is-open" aria-label="Recipe headings & fields">
                 <button type="button" className="recipe-customize__back recipe-design-theme__back" onClick={() => setFieldsOpen(false)} aria-label="Back to Layout">
                   <ChevronLeftIcon size={ICON_SIZE.sm} />
@@ -440,8 +415,6 @@ export function PrintConfigPanel({
                 </div>
                 <div className="recipe-design-section__body">{layoutExtras}</div>
               </section>
-            ) : editingRecipe && recipeScope ? (
-              <div className="recipe-design-section__body">{recipeScope.content}</div>
             ) : (
               <>
                 {/* Scale and the layout tiles lead, with no heading over them

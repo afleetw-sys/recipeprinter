@@ -5,11 +5,13 @@
  * "Your recipes" in it for a signed-in cook. Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
 import { AddRecipeDialog } from "@/components/AddRecipeDialog";
+import { WELCOME_ADD_STEP, WELCOME_ADD_TITLE } from "@/components/CookbookWelcomeDialog";
+import { isRecipeEntry } from "@/lib/bookPages";
 import { track } from "@/lib/analytics";
 import { SavedRecipesContext } from "@/components/import/SavedRecipesSource";
 import { CollectRecipesContext, type CollectRecipesEntry } from "@/components/import/CollectRecipesContext";
 import { QueueItem, Section } from "@/types/recipe";
-import { useAddDialogStore, useAddTargetStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
+import { useAddDialogStore, useAddTargetStore, usePageDialogsStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
 
 export interface AddRecipePaneProps {
   savedRecipesSource: { uid: string | null; currentProjectId: string; onAdd: (copies: QueueItem[]) => Promise<number>; } | null;
@@ -17,7 +19,7 @@ export interface AddRecipePaneProps {
   multiRecipeAddLocked: boolean;
   singleRecipeOnly: boolean;
   openProUpgradeDialog: (trigger: string) => void;
-  addChapterTarget: { options: { id: string; label: string; }[]; value: string | null; onChange: (sectionId: string) => void; } | undefined;
+  addChapterTarget: { options: { id: string; label: string; }[]; value: string | null; onChange: (sectionId: string) => void; onNewChapter?: () => void; } | undefined;
   sections: Section[];
   /** Recipes an unbought cookbook's free preview still has room for; null
       when there's no cap (lib/cookbookFreeSize.ts). */
@@ -30,7 +32,8 @@ export function AddRecipePane({ savedRecipesSource, armSwap, multiRecipeAddLocke
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { swapRef, cancelSwap } = useAddTargetStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
-  const { showAddRecipeDialog, setShowAddRecipeDialog, setAddDialogFrom, setSwapDialogOpen, swapDialogOpen, addDialogFrom } = useAddDialogStore();
+  const { showAddRecipeDialog, setShowAddRecipeDialog, setAddDialogFrom, setSwapDialogOpen, swapDialogOpen, addDialogFrom, addDialogWelcome, setAddDialogWelcome } = useAddDialogStore();
+  const { welcomeAddSource } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const queue = useQueueStore();
   const projectMeta = useProjectMetaStore();
@@ -42,14 +45,24 @@ export function AddRecipePane({ savedRecipesSource, armSwap, multiRecipeAddLocke
       <SavedRecipesContext.Provider value={savedRecipesSource}>
       <AddRecipeDialog
         open={showAddRecipeDialog}
-        onClose={() => {
+        onClose={(added) => {
+          if (addDialogWelcome) {
+            // The welcome's last step, answered the way the Add dialog always
+            // is: something added, or closed.
+            const recipeCount = queue.items.filter(isRecipeEntry).length;
+            if (added) track("cookbook_onboarding_started", { hasRecipes: recipeCount > 0, recipeStep: "import", choice: "imported", recipeCount });
+            else track("cookbook_onboarding_dismissed", { via: "close", recipeStep: "import", recipeCount });
+            setAddDialogWelcome(false);
+          }
           setShowAddRecipeDialog(false);
           setAddDialogFrom("new");
           setSwapDialogOpen(false);
           // Closed without adding anything: the swap never happened.
           if (swapRef.current && !swapRef.current.baseline) cancelSwap();
         }}
-        title={swapDialogOpen ? "Print a different recipe" : undefined}
+        title={swapDialogOpen ? "Print a different recipe" : addDialogWelcome ? WELCOME_ADD_TITLE : undefined}
+        step={addDialogWelcome ? WELCOME_ADD_STEP : undefined}
+        primarySource={addDialogWelcome ? (welcomeAddSource ?? undefined) : undefined}
         replacing={swapDialogOpen}
         items={queue.items}
         onAddUrl={(url) => {

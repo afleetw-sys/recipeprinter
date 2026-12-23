@@ -18,7 +18,7 @@ import { noteBookSave } from "@/lib/perfTelemetry";
 import type { PrintProject, QueueItem, Section } from "@/types/recipe";
 import { bookFromBaseline, combineConflictingBooks, type BookState } from "@/lib/book/conflictMerge";
 import { type PendingSave } from "@/lib/printSave";
-import { writeProject as runSaveWrite } from "@/lib/printSaveWrite";
+import { writeProject as runSaveWrite, workingCopyWriteBack } from "@/lib/printSaveWrite";
 import { PROJECT_SIZE_WARNING_BYTES } from "@/lib/projectCapacity";
 import { hasSomethingToSave } from "@/lib/printAutosave";
 import { saveTarget } from "@/lib/book/identity";
@@ -232,12 +232,7 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
       },
       attachedId: identity.attachedId,
       noteSaved: identity.noteSaved,
-      adoptUploadedPhotos: (uploaded) => queue.adoptUploadedPhotos(uploaded),
-      adoptUploadedMetaPhotos: (uploaded) => projectMeta.adoptUploadedPhotoUrls(uploaded),
-      // Read live: a write that lands late must compare against the book the
-      // page holds now, not the one it held when the write began.
-      metaProjectId: () => projectMeta.getMeta().projectId,
-      setMetaProjectId: (id) => projectMeta.setProjectId(id),
+      ...workingCopyWriteBack(queue, projectMeta),
       reportSaveFailure: (failure) => {
         noteBookSave(false);
         track("project_save_failed", failure);

@@ -53,11 +53,10 @@ export interface ConfigPaneProps {
   renderPrintSettingsFields: () => JSX.Element;
   websitePhotosField: JSX.Element | null;
   /** Recipe design's This recipe and the book's headings (useConfigPanelSections). */
-  renderRecipeDesign: (proMarked: boolean, sheets: readonly PageSheet[]) => { title: string; customized: boolean; content: JSX.Element } | null;
   renderBookHeadings: () => JSX.Element;
 }
 
-export function ConfigPane({ mobileDrawer, setMobileDrawer, configPanelRef, cookbookMode, fontScale, photoScale, accent, posterColor, utensil, sheets, background, titleFont, textFont, previewFont, access, coverPhotoCandidates, anyRecipeHasImage, anyRecipeHasSourceUrl, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, setAllShowPhoto, setBookShowSourceUrl, pickTemplate, hasPrintSettingsFields, renderPrintSettingsFields, websitePhotosField, renderRecipeDesign, renderBookHeadings }: ConfigPaneProps) {
+export function ConfigPane({ mobileDrawer, setMobileDrawer, configPanelRef, cookbookMode, fontScale, photoScale, accent, posterColor, utensil, sheets, background, titleFont, textFont, previewFont, access, coverPhotoCandidates, anyRecipeHasImage, anyRecipeHasSourceUrl, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, setAllShowPhoto, setBookShowSourceUrl, pickTemplate, hasPrintSettingsFields, renderPrintSettingsFields, websitePhotosField, renderBookHeadings }: ConfigPaneProps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cardSize, setCardSize, setFontScale, setPhotoScale, setArtScale, setAccent, setPosterColor, setUtensil, setRecipeLayout, themeLooks, setBackground, setTitleFont, setTextFont, themeLook, resetLayout, resetAppearance, showPhoto, showSourceUrl, template } = useBookSettingsStore();
   const projectMeta = useProjectMetaStore();
@@ -127,7 +126,6 @@ export function ConfigPane({ mobileDrawer, setMobileDrawer, configPanelRef, cook
           },
           resetAppearance,
         }}
-        recipeScope={renderRecipeDesign(!access.can({ kind: "customize" }), sheets)}
         layoutExtras={renderBookHeadings()}
         partSizes={projectMeta.meta.pageLooks}
         setPartSize={(address, part, size) => projectMeta.setElementStyle(address, part, { partScale: size, textSize: undefined })}

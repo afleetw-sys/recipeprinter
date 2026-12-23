@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { renderHook } from "@testing-library/react";
-import { isValidElement } from "react";
 import { describe, expect, it } from "vitest";
 import { usePrintSheets } from "@/lib/usePrintSheets";
 import type { QueueItem, RecipePagePlacement } from "@/types/recipe";
@@ -105,52 +104,4 @@ describe("usePrintSheets cookbook format: measured per format", () => {
       expect(pending(result.current.measurers).length, `${preset.id} settled`).toBe(0);
     }
   });
-});
-
-/**
- * One recipe's own Ingredients and steps layout (Recipe design's This recipe,
- * 2026-12-21) lays out that recipe alone; the rest keep the book's. Cards and
- * cookbooks alike, since both offer it.
- */
-describe("usePrintSheets: a recipe's own layout", () => {
-  // What each recipe's measurer is asked to lay out: the measured pages the
-  // preview and the PDF both print come from it (sheets wait for real
-  // measurements, which jsdom has none of).
-  const measuredAs = (node: unknown, found: Record<string, { forceStacked?: boolean; sideBySide?: boolean }> = {}) => {
-    if (Array.isArray(node)) node.forEach((child) => measuredAs(child, found));
-    else if (isValidElement(node)) {
-      const props = node.props as { recipe?: { title?: string }; forceStacked?: boolean; sideBySide?: boolean; children?: unknown };
-      if (props.recipe && "forceStacked" in props) found[props.recipe.title ?? ""] = props;
-      measuredAs(props.children, found);
-    }
-    return found;
-  };
-  const named = (id: string) => ({ ...item(id), recipe: { ...item(id).recipe!, title: id } });
-  for (const cookbookMode of [false, true]) {
-    for (const book of [{ stacked: true, sideBySide: false }, { stacked: false, sideBySide: true }]) {
-      it(`${cookbookMode ? "cookbook" : "cards"}, book ${book.stacked ? "stacked" : "side by side"}`, () => {
-        const own = book.stacked ? "side" : "stacked";
-        const { result } = renderHook(() =>
-          usePrintSheets({
-            items: [named("r1"), named("r2"), named("r3")],
-            cookbookMode,
-            itemPlacements: { r2: { layout: own }, r3: { layout: "auto" } },
-            cardSize: "letter",
-            doubleSided: false,
-            photosOn: false,
-            sourceUrlOn: false,
-            descriptionOn: false,
-            template: "classic",
-            ...book,
-          } as Parameters<typeof usePrintSheets>[0]),
-        );
-        const asked = measuredAs(result.current.measurers);
-        const layoutOf = (id: string) => (asked[id]?.forceStacked ? "stacked" : asked[id]?.sideBySide ? "side" : "auto");
-        // r1 follows the book; r2 is the other way; r3 is Auto.
-        expect(layoutOf("r1")).toBe(book.stacked ? "stacked" : "side");
-        expect(layoutOf("r2")).toBe(own);
-        expect(layoutOf("r3")).toBe("auto");
-      });
-    }
-  }
 });

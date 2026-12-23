@@ -1,5 +1,6 @@
 import type { ImportMethod } from "@/types/recipe";
 import { track } from "@/lib/analytics";
+import { noteGoogleFailure } from "@/lib/googleReachability";
 import { anonymousOwnerId } from "@/lib/anonymousOwner";
 import { readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
 import { appEnvironment, isProductionRuntime } from "@/lib/appEnvironment";
@@ -634,6 +635,7 @@ function reportUnavailable(
       ? (err as { code: string }).code.slice(0, 60)
       : undefined;
   track("import_meter_unavailable", { op, reason, stage, ...(code ? { code } : {}) });
+  if (reason === "error") noteGoogleFailure(err);
   if (reason === "timeout") {
     const late = (ok: boolean) =>
       track("import_meter_late", { op, stage, ok, ms: Date.now() - startedAt });

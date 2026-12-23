@@ -67,10 +67,9 @@ export type ComparisonValue = boolean | string;
 export type SeoLandingPage = {
   slug: string;
   /**
-   * The date this page's content was last read end to end and signed off
-   * (YYYY-MM-DD). Not rendered — it marks which pages have had a real pass and
-   * feeds the sitemap's <lastmod>, so "we reviewed this" and "we told Google it
-   * changed" can never drift apart. Leave unset until a page is actually done.
+   * The date a person last read this page end to end and signed it off
+   * (YYYY-MM-DD). Not rendered, and not what the sitemap says: the day the page
+   * last changed is in lib/pageDates.json. Leave unset until a page is done.
    */
   copyReviewed?: string;
   /**
@@ -79,18 +78,6 @@ export type SeoLandingPage = {
    * deliberate relevance, crop, and alt-text review.
    */
   imagesReviewed?: string;
-  /**
-   * The day this page's rendered content last changed (YYYY-MM-DD), and what
-   * <lastmod> is built from.
-   *
-   * Separate from `copyReviewed` because the two are different facts and were
-   * drifting apart the moment anything was edited: `copyReviewed` means a human
-   * read the page end to end and signed it off, so bumping it to refresh a
-   * sitemap date would claim a sign-off that never happened, and leaving it
-   * alone told Google a page rewritten today was last touched in July. Edit
-   * copy, set this. Read the page through and approve it, set the other.
-   */
-  contentUpdated?: string;
   primaryKeyword: string;
   secondaryKeywords: string[];
   intent: "Utility SEO" | "Organization SEO" | "Preservation and Gift SEO";
@@ -404,6 +391,9 @@ export type SeoLandingPage = {
     /** Under the table, before the sources, in its own box: our price as a
         heading, what it covers, and a smaller line under it. */
     priceNote?: { title: string; body: string; note?: string };
+    /** Under the table, before the sources: our price as one quiet line of
+        text, for a page where the box above would shout it. */
+    priceLine?: string;
     /** When the competitor's site and pricing were last read. Rendered under
         the table beside `sources`. It records who the claims were checked
         against and when, the same way `copyReviewed` records a content pass,
@@ -499,7 +489,6 @@ function cookbookLinks(...slugs: CookbookSlug[]): { href: string; label: string 
 export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   {
     slug: "print-recipe-from-website",
-    contentUpdated: "2026-10-06",
     copyReviewed: "2026-09-02",
     primaryKeyword: "print recipe from website",
     secondaryKeywords: [
@@ -623,7 +612,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-recipe-without-ads",
-    contentUpdated: "2026-10-05",
     imagesReviewed: "2026-10-05",
     copyReviewed: "2026-09-02",
     primaryKeyword: "print recipe without ads",
@@ -724,7 +712,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "convert-recipe-to-pdf",
-    contentUpdated: "2026-10-10",
     imagesReviewed: "2026-10-05",
     copyReviewed: "2026-09-02",
     primaryKeyword: "convert recipe to PDF",
@@ -821,7 +808,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   {
     slug: "recipe-card-printer",
     captureReassurance: "4×6 cards come with Pro. Full pages print free.",
-    contentUpdated: "2026-10-05",
     copyReviewed: "2026-09-09",
     primaryKeyword: "printable recipe card generator",
     secondaryKeywords: [
@@ -926,7 +912,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   {
     slug: "print-multiple-recipes",
     captureReassurance: "Printing several recipes at once comes with Pro. Printing one at a time is free.",
-    contentUpdated: "2026-10-10",
     copyReviewed: "2026-10-05",
     primaryKeyword: "print multiple recipes",
     secondaryKeywords: [
@@ -1020,7 +1005,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-recipe-from-photo",
-    contentUpdated: "2026-10-10",
     copyReviewed: "2026-10-02",
     primaryKeyword: "print a recipe from a photo",
     secondaryKeywords: [
@@ -1128,7 +1112,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-recipe-from-screenshot",
-    contentUpdated: "2026-10-06",
     copyReviewed: "2026-10-02",
     primaryKeyword: "print recipe from screenshot",
     secondaryKeywords: [
@@ -1228,7 +1211,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     slug: "print-pinterest-recipes",
     importFieldLabel: "Pinterest link",
     importPlaceholder: "Paste Pinterest link",
-    contentUpdated: "2026-10-06",
     copyReviewed: "2026-09-07",
     primaryKeyword: "print Pinterest recipes",
     secondaryKeywords: [
@@ -1333,7 +1315,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     slug: "print-instagram-recipes",
     importFieldLabel: "Instagram link",
     importPlaceholder: "Paste Instagram link",
-    contentUpdated: "2026-10-06",
     copyReviewed: "2026-09-09",
     primaryKeyword: "print Instagram recipes",
     secondaryKeywords: [
@@ -1432,7 +1413,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     importFieldLabel: "Facebook link",
     importPlaceholder: "Paste Facebook link",
     heroImage: "buffalo-chicken",
-    contentUpdated: "2026-11-30",
     copyReviewed: "2026-09-16",
     primaryKeyword: "print recipe from Facebook",
     secondaryKeywords: [
@@ -1545,7 +1525,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     heroImage: "crunchwrap",
     heroImageAlt:
       "A printed Crunchwrap Supreme recipe card beside the finished crunchwrap.",
-    contentUpdated: "2026-10-05",
     copyReviewed: "2026-10-02",
     primaryKeyword: "print TikTok recipes",
     secondaryKeywords: [
@@ -1670,7 +1649,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-paprika-recipes",
-    contentUpdated: "2026-11-30",
     copyReviewed: "2026-10-02",
 
     primaryKeyword: "print Paprika recipes",
@@ -1784,7 +1762,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     importFieldLabel: "YouTube link",
     importPlaceholder: "Paste YouTube link",
     heroImage: "souvlaki",
-    contentUpdated: "2026-10-05",
     copyReviewed: "2026-10-02",
     primaryKeyword: "print recipe from YouTube",
     secondaryKeywords: [
@@ -1903,7 +1880,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-social-media-recipes",
-    contentUpdated: "2026-11-30",
     primaryKeyword: "print recipes from social media",
     // Not the per-app phrases ("print TikTok recipes" and so on): each is
     // another page's primary, and this page links to all five instead.
@@ -2046,7 +2022,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "screen-free-cooking",
-    contentUpdated: "2026-10-10",
     primaryKeyword: "screen-free cooking",
     secondaryKeywords: [
       "cook without your phone",
@@ -2168,7 +2143,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-meal-plan-recipes",
-    contentUpdated: "2026-10-05",
     primaryKeyword: "print meal plan recipes",
     // The step AFTER planning: RecipePrinter is not a meal planner or grocery
     // app (lib/seo.ts FAQ, llms.txt), so no "meal planner" terms here. And not
@@ -2284,7 +2258,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "organize-recipes",
-    contentUpdated: "2026-10-06",
     copyReviewed: "2026-10-02",
     captureHeading: "Start with one recipe",
     importSubmitLabel: "Make it printable",
@@ -2411,7 +2384,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "recipe-binder",
-    contentUpdated: "2026-11-11",
     copyReviewed: "2026-11-11",
     importSubmitLabel: "Start a recipe binder",
     startsCookbook: true,
@@ -2572,7 +2544,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "digitize-recipe-cards",
-    contentUpdated: "2026-10-10",
     copyReviewed: "2026-10-02",
     primaryKeyword: "digitize recipe cards",
     secondaryKeywords: [
@@ -2695,7 +2666,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   {
     slug: "preserve-family-recipes",
     importPlaceholder: "Photograph a handwritten card, or drop a scan",
-    contentUpdated: "2026-10-10",
     // Signed off on the writing. One image is still owed: "Keep the original,
     // cook from the copy" wants a photograph of the printed copy lying beside
     // the handwritten card it came from, which is the whole claim in one frame
@@ -2789,7 +2759,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "family-recipe-book",
-    contentUpdated: "2026-12-19",
     copyReviewed: "2026-10-07",
     imagesReviewed: "2026-10-07",
     // Guide intent, but the input belongs at the top like everywhere else: a
@@ -2892,7 +2861,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "make-your-own-cookbook",
-    contentUpdated: "2026-12-19",
     copyReviewed: "2026-10-06",
     imagesReviewed: "2026-10-06",
     primaryKeyword: "make your own cookbook",
@@ -3018,7 +2986,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "cookbook-maker",
-    contentUpdated: "2026-12-14",
     copyReviewed: "2026-10-06",
     imagesReviewed: "2026-10-06",
     primaryKeyword: "cookbook maker",
@@ -3199,7 +3166,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "how-to-print-a-cookbook",
-    contentUpdated: "2026-12-16",
     copyReviewed: "2026-12-16",
     primaryKeyword: "how to print a cookbook",
     // Facts about each destination come from lib/printDestinations.ts and
@@ -3366,7 +3332,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "printable-cookbook-pdf",
-    contentUpdated: "2026-12-21",
     copyReviewed: "2026-12-21",
     // Export facts come from lib/cookbookPresets.ts (what the download dialog
     // builds), the same source /how-to-print-a-cookbook is written from. No
@@ -3474,7 +3439,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "handwritten-recipes-to-cookbook",
-    contentUpdated: "2026-12-21",
     copyReviewed: "2026-12-21",
     primaryKeyword: "turn handwritten recipes into a cookbook",
     secondaryKeywords: [
@@ -3598,7 +3562,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     // Photos: a Paprika photo is the cook's own, so a book shows it without
     // `websitePhotos` (lib/bookPhotos.ts).
     slug: "paprika-to-cookbook",
-    contentUpdated: "2026-12-15",
     primaryKeyword: "make a cookbook from Paprika recipes",
     secondaryKeywords: [
       "Paprika cookbook",
@@ -3729,7 +3692,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "recipe-book-gift",
-    contentUpdated: "2026-12-15",
     copyReviewed: "2026-10-02",
     primaryKeyword: "recipe book gift",
     secondaryKeywords: [
@@ -3872,7 +3834,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "christmas-recipe-book",
-    contentUpdated: "2026-12-15",
     copyReviewed: "2026-10-02",
     primaryKeyword: "Christmas recipe book",
     secondaryKeywords: [
@@ -3977,7 +3938,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "bridal-shower-recipe-book",
-    contentUpdated: "2026-12-01",
     primaryKeyword: "bridal shower recipe book",
     // Not "turn handwritten recipes into a cookbook": that is
     // /handwritten-recipes-to-cookbook's primary, linked from here instead.
@@ -4117,7 +4077,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     // has, the cook's own recipes, and on "cookbook gift card", which almost
     // nobody sells (Amelia, 2026-12-02).
     slug: "gift-for-someone-who-loves-to-cook",
-    contentUpdated: "2026-12-03",
     primaryKeyword: "gift for someone who loves to cook",
     secondaryKeywords: [
       "gift for mom who loves to cook",
@@ -4243,7 +4202,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "just-the-recipe-alternative",
-    contentUpdated: "2026-10-10",
     copyReviewed: "2026-09-02",
     primaryKeyword: "Just the Recipe alternative",
     // Deliberately narrow. This page used to also claim "print recipe without
@@ -4368,7 +4326,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "reciscan-alternative",
-    contentUpdated: "2026-10-10",
     copyReviewed: "2026-09-02",
     primaryKeyword: "ReciScan alternative",
     secondaryKeywords: [
@@ -4482,7 +4439,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "canva-recipe-card-alternative",
-    contentUpdated: "2026-10-10",
     primaryKeyword: "Canva recipe card alternative",
     // Not "recipe card maker" / "printable recipe card generator" or
     // "cookbook maker": those are /recipe-card-printer's and /cookbook-maker's,
@@ -4606,7 +4562,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "canva-cookbook-alternative",
-    contentUpdated: "2026-11-18",
     primaryKeyword: "Canva cookbook alternative",
     // Its own page, not a tab on /canva-recipe-card-alternative: a cookbook
     // visitor wants "Start a cookbook" and the per-book price, a card visitor
@@ -4622,114 +4577,111 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     pickerGroup: "comparison",
     intent: "Preservation and Gift SEO",
     startsCookbook: true,
+    // Lacey's quote alone, straight after the table: she made her cookbook
+    // in Canva first, so it answers this page's question better than any
+    // reason list (Amelia, 2026-12-22). Not repeated anywhere else here.
+    proofQuoteOnly: true,
     layout: "capture-first",
     heroImage: "cookbook-cover-wide",
     importSubmitLabel: "Start a cookbook",
+    importHint: "Preview your cookbook for free.",
     title: "Canva Cookbook Alternative | Make a Recipe Book Faster | RecipePrinter",
     description:
-      "In Canva, every cookbook page is filled in by hand. RecipePrinter turns recipe links, screenshots, and handwritten cards into a finished, print-ready cookbook.",
+      "Looking for an alternative to Canva cookbook templates? RecipePrinter automatically imports your recipes, lays out your cookbook and creates a printable PDF.",
     h1: "A Canva alternative for making a cookbook",
     anchor: "Canva cookbook alternative",
     lede:
-      "In Canva, a cookbook is a template you fill in page by page. RecipePrinter starts with your recipes: add links, screenshots, or handwritten cards, and each one becomes a finished page in a book with chapters, a cover, and a table of contents.",
+      "Instead of copying ingredients and instructions into a Canva template and adjusting each page, add your recipe links, photos or screenshots to RecipePrinter. We'll automatically import your recipes and lay out your cookbook so you can focus on personalizing it.",
     featureSections: [
       {
-        heading: "Automatically turn recipes into cookbook pages",
+        // Checked 2026-12-22 in CookPilot: a shared Canva design's view link
+        // is read page by page, every typed recipe card coming in as its own
+        // recipe (CP-PARSER-096; release 4C live 2026-12-15, 49 of 49 and
+        // 50 of 50 cards on staging; CP-PARSER-131 live 2026-12-21 for
+        // Canva's newer page shape; checked again on staging 2026-12-22, 50 of
+        // 50 recipes found). Text in a picture isn't read, and a
+        // downloaded PDF reads only its first 12 pages (lib/pdfImport), so
+        // the link is what this sells; the FAQ gives the next move for both.
+        heading: "Already started your cookbook in Canva?",
+        image: "canva-import",
+        body:
+          "Bring your recipes with you. Share your Canva cookbook with a view link and paste it into RecipePrinter. Every recipe you typed comes in as an editable recipe on its own cookbook page, so you don't have to start over.",
+      },
+      {
+        heading: "Spend less time formatting recipes",
         image: "addrecipes-cookbook",
         body:
-          "A Canva cookbook template gives you lovely pages, but every recipe goes in by hand: the title in one box, the ingredients in another, the steps in a third, then again for the next recipe. In RecipePrinter, you add a link, a screenshot, or a photo of the card, and the recipe lands on its own page, laid out to match the rest of the book.",
-        afterBody:
-          "One customer had spent 10 months on a cookbook in Canva and finished it in RecipePrinter in less than a week.",
+          "Add your recipe links, photos and screenshots. RecipePrinter automatically imports your ingredients and instructions and creates consistently formatted cookbook pages.",
       },
       {
-        heading: "Move a recipe and the book keeps up",
+        heading: "Change your book without redoing the design",
         image: "organize-cookbook",
         body:
-          "Move a recipe to another chapter or add a new one, and the page numbers and table of contents update on their own. Every page shares one theme, so recipes from a dozen different places still look like one book.",
+          "Add new recipes, move them between chapters or choose a different theme. Your cookbook's layouts, table of contents and page numbers update automatically.",
       },
       {
-        heading: `Make the files once, then print as many copies as you like`,
-        image: "print-cookbook",
-        body: `Canva's printed photo books are priced per copy and hold 20 to 98 inside pages. With RecipePrinter Studio you download print-ready files and reuse that PDF for as many copies as you like. You pay the printer for each copy.`,
-        afterBody:
-          "Print at home, at a copy shop, or with Lulu or Blurb, which bind the book and ship it to you.",
-        links: [{ phrase: "Lulu or Blurb", href: "/how-to-print-a-cookbook" }],
-      },
-      {
-        heading: "Where Canva is the better choice",
-        image: "spiral-and-binder",
+        heading: "Your recipes, your cookbook",
+        exampleCookbook: true,
         body:
-          "If you want to design every page from scratch, with your own layouts, illustrations, and stickers, Canva gives you far more freedom. It can also print and ship a photo book for you, so there's no separate printer to choose.",
-        afterBody:
-          "RecipePrinter is built only for recipes. You give up some design freedom for a book that takes far less time to put together.",
+          "Personalize your cover, colors, fonts and chapter pages, then download your finished cookbook to print wherever you like.",
       },
     ],
+    // The typical cookbook-making experience in each, in plain words a reader
+    // needs no Canva knowledge for, without implying Canva has no automation:
+    // its Grab Text and Bulk Create stay in the sources (Amelia, 2026-12-22).
+    // No checkmarks and no photo book page limits.
     comparison: {
       competitor: "Canva",
-      checked: "November 2026",
+      heading: "RecipePrinter vs. Canva",
+      checked: "December 2026",
       sources: [
         { href: "https://www.canva.com/templates/?query=cookbook", label: "its cookbook templates" },
-        { href: "https://www.canva.com/photo-books/", label: "its photo books page" },
-        { href: "https://www.canva.com/pricing/", label: "its pricing page" },
+        { href: "https://www.canva.com/help/using-grab-text/", label: "its Grab Text help" },
+        { href: "https://www.canva.com/help/bulk-create/", label: "its Bulk Create help" },
+        { href: "https://www.canva.com/help/download-file-types/", label: "its download help" },
       ],
       groups: [
         {
-          title: "Getting recipes in",
+          title: "",
           rows: [
-            { feature: "From a recipe link", us: "Reads the recipe for you", them: "You add the recipe yourself" },
-            { feature: "From a photo of a handwritten card", us: "Reads it into editable text", them: "Place the photo, or type the recipe out" },
-            { feature: "Laying out each recipe page", us: "Done for you, in your theme", them: "Fill in a template page by page" },
-          ],
-        },
-        {
-          title: "The book",
-          rows: [
-            { feature: "Ready-made cookbook designs", us: "Recipe themes, including seasonal ones", them: "Free cookbook templates" },
-            { feature: "Free-form design with your own elements", us: false, them: "Full layout and design control" },
-            { feature: "Table of contents and page numbers", us: "Update as recipes move", them: "Arranged in your design" },
-          ],
-        },
-        {
-          title: "Printing and price",
-          rows: [
-            { feature: "Printed and shipped to you", us: false, them: "Photo books, 20 to 98 inside pages" },
-            { feature: "Recipes per book", us: "As many as you like, same Studio price", them: "As many as fit in 20 to 98 inside pages" },
-            { feature: "Print-ready PDF", us: "Included with the cookbook", them: true },
-            { feature: "What you pay", us: `Studio, ${STUDIO_MONTHLY_PRICE} a month, plus your printer`, them: "Free or Pro (US$144 a year); photo books from US$19.50 a copy" },
+            { feature: "Website and social media recipes", us: "Import directly from links", them: "Copy recipes into your design", plain: true },
+            { feature: "Handwritten recipe cards", us: "Import recipes from photos", them: "Convert or type text and format it", plain: true },
+            { feature: "Cookbook page layouts", us: "Automatically formatted", them: "Fill in cookbook templates", plain: true },
+            { feature: "Table of contents", us: "Updates automatically", them: "Create your own", plain: true },
+            { feature: "Cookbook design", us: "Customizable cookbook themes", them: "Free-form design editor", plain: true },
+            { feature: "Printable PDF", us: "Included with Studio", them: "Available", plain: true },
           ],
         },
       ],
+      // A quiet line, not the price box: smaller and subtler (Amelia, 2026-12-22).
+      priceLine: `You can start your cookbook and preview it for free. RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE}/month and includes unlimited recipe imports, cookbook customization and PDF downloads.`,
     },
     faqHeading: "Questions about RecipePrinter and Canva cookbooks",
     faqs: [
       {
         question: "Can I make a cookbook in Canva?",
         answer:
-          "Yes. Canva has free cookbook templates, and you fill in each recipe page yourself. RecipePrinter is the faster choice when you already have the recipes as links, screenshots, or handwritten cards.",
+          "Yes. Canva offers customizable cookbook templates. RecipePrinter takes a different approach by automatically importing your recipes and formatting the cookbook pages for you.",
       },
       {
-        question: "How do I choose between them?",
+        question: "Which is better for making a cookbook, Canva or RecipePrinter?",
         answer:
-          "Choose Canva if you want to design every page yourself, or want the printed book ordered from the same place. Choose RecipePrinter if you have a pile of recipes to get into a book and don't want to lay each one out by hand.",
+          "Canva is a good option if you enjoy designing each page yourself. With RecipePrinter, you can import recipes directly from websites, social media, photos and screenshots without retyping them. Your cookbook comes together automatically, complete with chapters, page numbers and a table of contents, so you can spend your time personalizing it.",
       },
       {
-        question: "What does each one cost?",
-        answer: `RecipePrinter Studio (${STUDIO_MONTHLY_PRICE} a month) is the full cookbook designer, and you can preview your own pages before you subscribe. ${STUDIO_MONTHLY_PROMISE} Canva has a free plan and Canva Pro at US$144 a year, and its printed photo books start at US$19.50 a copy. Check Canva's site for current prices.`,
-      },
-      {
-        question: "Does RecipePrinter print and ship the book?",
+        question: "Can I import a cookbook I've already started in Canva?",
         answer:
-          "RecipePrinter doesn't print or ship books. It makes the print-ready files, and you choose who prints them: at home, at a copy shop, or with Lulu or Blurb, which print, bind and ship the book to you.",
+          "Yes. In Canva, choose Share, let anyone with the link view your design, then copy the link and paste it into RecipePrinter. Every recipe you typed into the design comes in as an editable recipe. Use the link rather than a downloaded PDF, which only brings in its first 12 pages. If a recipe in your design is a photo, like a scanned card, add that photo to RecipePrinter on its own and it's read the same way.",
+      },
+      {
+        question: "How much does RecipePrinter cost compared to Canva?",
+        answer: `Canva offers free templates and paid design features. You can preview your cookbook in RecipePrinter for free. Studio costs ${STUDIO_MONTHLY_PRICE}/month and includes unlimited recipe imports, cookbook customization and PDF downloads.`,
+      },
+      {
+        question: "Can I print my RecipePrinter cookbook anywhere?",
+        answer:
+          "Yes. Download your finished cookbook as a PDF and print it at home or through your preferred printing service. Printing costs are paid directly to that service.",
         links: [{ href: "/how-to-print-a-cookbook", label: "How to print a cookbook" }],
-      },
-      {
-        question: "Do I need RecipePrinter Pro?",
-        answer: `Not for a cookbook: cookbooks are RecipePrinter Studio, which includes everything in Pro. Pro is for printing recipes: ${PRO_SHORT_PHRASE}.`,
-      },
-      {
-        question: "Can I use a cover or chapter pages I made in Canva?",
-        answer:
-          "Yes. Download each design as an image, upload it as that page's photo in RecipePrinter, and delete the words on the page. Your design fills the whole page, with nothing printed over it, and RecipePrinter still builds the recipe pages, contents and page numbers around it.",
       },
     ],
     links: [
@@ -4739,7 +4691,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "createmycookbook-alternative",
-    contentUpdated: "2026-11-24",
     primaryKeyword: "CreateMyCookbook alternative",
     // Not "cookbook maker" or "family recipe book": those are other pages'
     // primaries, linked from here instead.

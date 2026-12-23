@@ -18,14 +18,13 @@ import type {
 import { uid } from "@/lib/ids";
 import { placementWithPhotoMode, sectionWithSlotPhoto } from "@/lib/photoChoices";
 import { normalizePageLooks, withElementStyle, type ElementStyle, type PageLooks } from "@/lib/pageLooks";
-import { withoutElementSizes } from "@/lib/pageLookRules";
 import {
   normalizeFieldSwitches,
   withFieldShown,
   type FieldSwitchId,
   type FieldSwitches,
 } from "@/lib/recipeFields";
-import { normalizeBookHeadings, normalizeBookWords, withBookHeading, withBookHeadingShown, withBookWord, withBookWordShown, type BookHeadings, type BookWords, type PrintedWordKind, type RecipeHeadingKind } from "@/lib/recipeHeadings";
+import { normalizeBookHeadings, normalizeBookWords, withBookHeading, withBookHeadingShown, withBookWord, withBookWordShown, type BookHeadings, type BookWords, type PrintedWordKind, type RecipeHeadingKind } from "@/lib/bookWords";
 import { sessionStore } from "@/lib/storage";
 import { DEFAULT_CARD_SIZE, withoutBookLayout } from "@/lib/book/layoutReset";
 import { META_SESSION_KEY, recoverWorkingDraft, saveWorkingDraft } from "@/lib/workingDraft";
@@ -145,7 +144,6 @@ export function recipePagePlacementHasValues(placement: RecipePagePlacement): bo
     placement.showPhoto !== undefined ||
     placement.photoAbove !== undefined ||
     placement.showSourceUrl !== undefined ||
-    placement.layout !== undefined ||
     placement.photoUrl !== undefined ||
     (placement.photoHistory?.length ?? 0) > 0
   );
@@ -556,7 +554,20 @@ function flushMetaWrites() {
   saveWorkingDraft();
 }
 
+/** The project id the working copy was last given, by any page in this tab. */
+let workingProjectIdInMemory: { id: ProjectMeta["projectId"] } | null = null;
+
+/**
+ * Which project the working copy holds now, whichever page last changed it.
+ * In memory first, so a storage write that failed (private mode, quota) can't
+ * make it stale; from storage when nothing in this tab has written it yet.
+ */
+export function workingProjectId(): ProjectMeta["projectId"] {
+  return workingProjectIdInMemory ? workingProjectIdInMemory.id : readMeta().projectId;
+}
+
 function writeMeta(meta: ProjectMeta) {
+  workingProjectIdInMemory = { id: meta.projectId };
   let serialized: string;
   try {
     serialized = JSON.stringify(meta);
@@ -1120,18 +1131,6 @@ export function useProjectMetaState() {
     [update],
   );
 
-  /** One page's own text sizes off, so it follows the book's again; a
-      photo's crop on it stays (Recipe design's "Reset this recipe"). */
-  const clearPageSizes = useCallback(
-    (page: string) => {
-      update((current) => {
-        const pageLooks = withoutElementSizes(current.pageLooks, page);
-        return pageLooks === current.pageLooks ? current : { ...current, pageLooks };
-      });
-    },
-    [update],
-  );
-
   /** The book's own word for one heading on every recipe (Recipe design's
       Layout); the default or nothing goes back to each recipe's language. */
   const setBookHeading = useCallback(
@@ -1480,11 +1479,15 @@ export function useProjectMetaState() {
   );
 
   /** Consumes the "make this a cookbook" choice carried from the library, so it
-      fires exactly once and a later visit doesn't re-scaffold. */
-  const clearCookbookIntent = useCallback(() => {
-    update((current) =>
-      current.cookbookIntent ? { ...current, cookbookIntent: undefined } : current,
-    );
+      fires exactly once and a later visit doesn't re-scaffold. True only for
+      the caller that took it, read from the current value rather than a
+      render's: opening the project and the print page's effect both ask, and
+      when both did before a re-render the book was built twice and its
+      welcome opened again after the cook closed it (2026-12-22). */
+  const clearCookbookIntent = useCallback((): boolean => {
+    if (!metaRef.current.cookbookIntent) return false;
+    update((current) => ({ ...current, cookbookIntent: undefined }));
+    return true;
   }, [update]);
 
   /** Replaces session metadata after a saved account project is verified. */
@@ -1563,7 +1566,6 @@ export function useProjectMetaState() {
     setElementStyle,
     setFieldShown,
     clearPageLook,
-    clearPageSizes,
     setBookHeading,
     setBookWord,
     setBookWordShown,

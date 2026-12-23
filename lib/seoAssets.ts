@@ -15,6 +15,8 @@
 
 export type ProofImage = {
   src: string;
+  /** Sets the encoding quality: see `landingImageQuality`. */
+  kind: "photo" | "screenshot";
   width: number;
   height: number;
   alt: string;
@@ -44,15 +46,20 @@ export type FeatureCard = {
 };
 
 /**
- * Encoding quality for the landing pages' images. Next's default (75) is fine
- * for food photos but smears the small text and thin lines in the product
- * screenshots, which is most of what these pages show. 90 costs a few KB each.
+ * Encoding quality for a landing page image. Next's default (75) is fine for
+ * photographs but smears the small text and thin lines in product screenshots,
+ * so those are encoded at 90. Everything used to be, which made the photos
+ * about twice the size, and Vercel meters image reads by size (2026-12-23).
+ * A printed card is always a photograph.
  */
-export const LANDING_IMAGE_QUALITY = 90;
+export function landingImageQuality(image: ProofImage | PrintedCard): number {
+  return "kind" in image && image.kind === "screenshot" ? 90 : 75;
+}
 
 export const FEATURE_IMAGES: Record<string, ProofImage> = {
   "buffalo-chicken": {
     src: "/images/printed-cards/buffalo-chicken.jpeg",
+    kind: "photo",
     width: 1333,
     height: 2000,
     alt: "A printed Buffalo Chicken Bake card with a blue checkered edge on a yellow surface.",
@@ -60,12 +67,14 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   },
   souvlaki: {
     src: "/images/printed-cards/souvlaki.jpeg",
+    kind: "photo",
     width: 2000,
     height: 1500,
     alt: "A printed Chicken Tzatziki Bowls recipe on a garden table beside the finished bowl.",
   },
   crunchwrap: {
     src: "/images/printed-cards/crunchwrap.jpeg",
+    kind: "photo",
     width: 1800,
     height: 2400,
     alt: "A printed Crunchwrap Supreme recipe card beside the finished crunchwrap.",
@@ -73,6 +82,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   },
   "multi-themes": {
     src: "/images/themes-grid-flat.jpg",
+    kind: "screenshot",
     width: 2400,
     height: 1520,
     // Authored wider than the 3:2 slot, so about 5% comes off each side. The
@@ -83,6 +93,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   },
   "counter-card": {
     src: "/images/crowded-counter.jpeg",
+    kind: "photo",
     width: 1800,
     height: 1245,
     alt:
@@ -90,6 +101,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   },
   "photo-recipe-card": {
     src: "/images/peanut-butter-blossoms-card.jpeg",
+    kind: "photo",
     width: 1800,
     height: 2400,
     alt:
@@ -98,6 +110,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   },
   "pdf-search": {
     src: "/images/pdf-search.png",
+    kind: "screenshot",
     width: 2400,
     height: 1436,
     // Wider than the 3:2 slot, so about 5% comes off each side. The window's
@@ -107,6 +120,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   },
   "convert-to-pdf": {
     src: "/images/pdf.png",
+    kind: "screenshot",
     width: 1108,
     height: 1384,
     // A transparent file object, placed loose in the converter's opener rather
@@ -116,6 +130,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   },
   "paprika-import": {
     src: "/images/paprika-import-flat.jpg",
+    kind: "screenshot",
     width: 2400,
     height: 1436,
     alt:
@@ -123,6 +138,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   },
   "multi-recipes": {
     src: "/images/multi-recipes.png",
+    kind: "screenshot",
     width: 2400,
     height: 1641,
     alt:
@@ -132,13 +148,30 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   // from the app: link, app, photo and text imports beside the book.
   "cookbook-imports": {
     src: "/images/cookbook-imports-dialog.jpg",
+    kind: "screenshot",
     width: 1725,
     height: 1150,
     alt:
       "The Add recipes dialog open over a cookbook, offering a recipe link, apps, a photo or text, and working with Instagram, TikTok, Pinterest, Facebook, YouTube and any recipe site.",
   },
+  // A Canva cookbook's view link in the real Add recipes dialog, the brand
+  // arrow, and the real contents spread it made: 48 recipes, numbered. Captured from the app
+  // with our own demo recipes (a local stand-in answered the parse), not a
+  // customer's design; the flow itself was checked on staging 2026-12-22 (a
+  // 50-page Canva cookbook: 50 recipes found, ingredients and steps intact).
+  "canva-import": {
+    src: "/images/canva-import-link.jpg",
+    kind: "screenshot",
+    width: 2400,
+    height: 1436,
+    alt:
+      "A Canva cookbook link pasted into RecipePrinter's Add recipes box, in front of the contents pages it made, listing 48 recipes with their page numbers.",
+  },
+  // Nothing tilted (Amelia, 2026-12-22): the newest recipe is marked by its
+  // outline alone. Its card was rotated level from the earlier tilted file.
   "addrecipes-cookbook": {
-    src: "/images/cookbook-add-flat.jpg",
+    src: "/images/cookbook-add-even.jpg",
+    kind: "screenshot",
     width: 2400,
     height: 1436,
     alt:
@@ -146,6 +179,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   },
   "print-cookbook": {
     src: "/images/cookbook-print-flat.jpg",
+    kind: "screenshot",
     width: 2400,
     height: 1436,
     alt:
@@ -156,12 +190,14 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   // numbers RecipePrinter makes.
   "cookbook-contents": {
     src: "/images/cookbook-contents-flat.jpg",
+    kind: "screenshot",
     width: 2400,
     height: 1436,
     alt: "A cookbook's contents page listing Breads, Mains and Desserts with their page numbers, beside the chapter list being reordered.",
   },
   "organize-cookbook": {
     src: "/images/cookbook-organize-flat.jpg",
+    kind: "screenshot",
     width: 2400,
     height: 1436,
     alt:
@@ -169,12 +205,14 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   },
   "dedication-page": {
     src: "/images/dedication.jpeg",
+    kind: "photo",
     width: 2400,
     height: 1600,
     alt: "A printed, spiral-bound cookbook open to its dedication page: \"For the ones who taught us to cook, and who made every table feel like home.\"",
   },
   sources: {
     src: "/images/sources-flat.jpg",
+    kind: "screenshot",
     width: 2400,
     height: 1436,
     alt:
@@ -182,18 +220,21 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   },
   "tiktok-import": {
     src: "/images/tiktok-import-flat.jpg",
+    kind: "screenshot",
     width: 2400,
     height: 1436,
     alt: "A TikTok video with the recipe written out in its caption, beside the Creamy Cajun Chicken Pasta recipe RecipePrinter made from it.",
   },
   "youtube-import": {
     src: "/images/youtube-import-flat.jpg",
+    kind: "screenshot",
     width: 2400,
     height: 1436,
     alt: "A YouTube video description with the recipe in it, beside the Lemon Pepper Chicken recipe RecipePrinter made from it.",
   },
   "handwritten-card": {
     src: "/images/jackie-card.jpeg",
+    kind: "photo",
     width: 1800,
     height: 1350,
     alt:
@@ -201,6 +242,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   },
   "mobile-vs-desktop": {
     src: "/images/mobile-vs-desktop.png",
+    kind: "screenshot",
     width: 2400,
     height: 1436,
     // Wider than the 3:2 slot, so about 5% comes off each side. Both address
@@ -211,6 +253,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   },
   "bound-cookbook": {
     src: "/images/cookbook-onboarding-hero.jpg",
+    kind: "photo",
     width: 1536,
     height: 1024,
     alt:
@@ -218,6 +261,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   },
   "printed-cookbook": {
     src: "/images/printed-cards/cookbook-open-on-table-close.jpg",
+    kind: "photo",
     width: 1344,
     height: 896,
     alt:
@@ -229,6 +273,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   // Replaced the same cover on a made-up paper backdrop.
   "cookbook-cover-wide": {
     src: "/images/cookbook-on-table-centered.jpg",
+    kind: "photo",
     width: 1235,
     height: 926,
     alt: "A printed spiral-bound cookbook titled Our Family Cookbook, its cover a grid of home-cooked dishes, lying on a wood and marble table.",
@@ -237,12 +282,14 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   // photo, 2026-12-14).
   "gift-card-on-tree": {
     src: "/images/gift-card-on-tree.jpg",
+    kind: "photo",
     width: 2000,
     height: 1333,
     alt: "A printed RecipePrinter cookbook gift card for Grandma Rose from the Delgado family, hanging on a lit Christmas tree.",
   },
   "cookbook-cover": {
     src: "/images/cookbook-printed-cover.jpg",
+    kind: "photo",
     width: 900,
     height: 1161,
     // Portrait in a 3:2 slot: the centre band keeps the title plate, which is
@@ -253,6 +300,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   },
   "cookpilot-export": {
     src: "/images/cookpilot-export-flat.jpg",
+    kind: "screenshot",
     width: 2400,
     height: 1436,
     alt:
@@ -260,6 +308,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   },
   "inline-editing": {
     src: "/images/inline-editing-flat.jpg",
+    kind: "screenshot",
     width: 2400,
     height: 1436,
     alt:
@@ -267,6 +316,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   },
   "show-photo": {
     src: "/images/show-photo.png",
+    kind: "screenshot",
     width: 2400,
     height: 1436,
     alt:
@@ -274,6 +324,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   },
   "card-in-box": {
     src: "/images/recipe-card-in-box.jpg",
+    kind: "photo",
     width: 1235,
     height: 926,
     // Authored 4:3, so the 3:2 slot trims about 5% off the top and bottom and a
@@ -285,6 +336,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   },
   card: {
     src: "/images/cards-on-counter.jpeg",
+    kind: "photo",
     width: 1600,
     height: 1200,
     alt:
@@ -292,6 +344,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   },
   steps: {
     src: "/images/pasted-text-flat.jpg",
+    kind: "screenshot",
     width: 2400,
     height: 1436,
     alt:
@@ -299,6 +352,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   },
   "paste-in-app": {
     src: "/images/paste-in-app-flat.jpg",
+    kind: "screenshot",
     width: 2400,
     height: 1436,
     alt:
@@ -306,6 +360,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   },
   "screenshot-to-card": {
     src: "/images/screenshot-to-card-flat.jpg",
+    kind: "screenshot",
     width: 2400,
     height: 1436,
     alt:
@@ -313,6 +368,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   },
   instagram: {
     src: "/images/instagram-import-flat.jpg",
+    kind: "screenshot",
     width: 2400,
     height: 1436,
     alt:
@@ -320,6 +376,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   },
   "before-after": {
     src: "/images/recipe-cut-out.jpg",
+    kind: "screenshot",
     width: 2400,
     height: 1520,
     alt:
@@ -334,6 +391,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   // `cookbook-cover-wide` uses.
   "binder-cover": {
     src: "/images/binder/binder-cover-wide.jpg",
+    kind: "photo",
     width: 2400,
     height: 1600,
     alt: "A white 3-ring binder with a printed Our Family Cookbook cover, a collage of home-cooked dishes, slipped into its front sleeve.",
@@ -342,12 +400,14 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   },
   "binder-section-page": {
     src: "/images/binder/binder-section-page-wide.jpg",
+    kind: "photo",
     width: 2400,
     height: 1600,
     alt: "An open recipe binder at its Appetizers section page, listing Best Ever Guacamole, Italian Bruschetta, and 4 more recipes.",
   },
   "binder-recipe": {
     src: "/images/binder/binder-recipe-wide.jpg",
+    kind: "photo",
     width: 2400,
     height: 1600,
     alt: "An open recipe binder with a full-page bruschetta photo facing the printed Italian Bruschetta recipe, each in a sheet protector.",
@@ -356,6 +416,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   // the same recipe both ways. Whole, on the paper backdrop, at 3:2.
   "handwritten-to-printed": {
     src: "/images/handwritten/oatmeal-card-and-page-wide.jpg",
+    kind: "photo",
     width: 2400,
     height: 1600,
     alt: "Mom's handwritten Matthew's Oatmeal Cookies card lying on the spiral-bound cookbook page RecipePrinter printed from it.",
@@ -365,6 +426,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   // paper backdrop, at 3:2.
   "handwritten-card-in-book": {
     src: "/images/handwritten/chocolate-cake-card-spread-wide.jpg",
+    kind: "photo",
     width: 2400,
     height: 1600,
     alt: "A spiral-bound cookbook open to Mom's McCoy's Chocolate Cake, with a photo of the handwritten card facing the typed recipe and the original card beside the book.",
@@ -373,6 +435,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   // where the 3:2 backdrop version shrinks the card to a thumbnail.
   "handwritten-to-printed-hero": {
     src: "/images/handwritten/oatmeal-card-and-page-hero.jpg",
+    kind: "photo",
     width: 1333,
     height: 1000,
     alt: "Mom's handwritten Matthew's Oatmeal Cookies card lying on the spiral-bound cookbook page RecipePrinter printed from it, with a photo of the card on the facing page.",
@@ -382,6 +445,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   // backdrop, at 3:2.
   "handwritten-card-on-page": {
     src: "/images/handwritten/oatmeal-card-on-page-wide.jpg",
+    kind: "photo",
     width: 2400,
     height: 1600,
     alt: "A spiral-bound cookbook page with the typed recipe for Matthew's Oatmeal Cookies and a photo of Mom's handwritten card printed below it.",
@@ -390,18 +454,21 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   // in a 3-ring binder. Cropped to the binder, whole on the paper backdrop.
   "binder-dedication": {
     src: "/images/binder/binder-dedication-wide.jpg",
+    kind: "photo",
     width: 2400,
     height: 1600,
     alt: "A cookbook printed at home and filed in a 3-ring binder, open to its dedication page: \"For the ones who taught us to cook, and who made every table feel like home.\"",
   },
   "spiral-and-binder": {
     src: "/images/binder/spiral-and-binder.jpg",
+    kind: "photo",
     width: 2000,
     height: 1333,
     alt: "The same family cookbook two ways: spiral-bound from a print shop, and printed at home in a 3-ring binder.",
   },
   "caprese-card-board": {
     src: "/images/printed-cards/caprese-salad.jpeg",
+    kind: "photo",
     width: 2000,
     height: 1500,
     alt: "A printed 4×6 Caprese Pasta Salad recipe card on a wooden board beside two wooden spoons.",
@@ -412,6 +479,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   // so 60% centres it (the 86% the card heroes use cuts off its title).
   "caprese-card": {
     src: "/images/card-caprese-pasta-salad.jpeg",
+    kind: "photo",
     width: 1200,
     height: 1600,
     alt: "The Caprese pasta salad recipe printed with RecipePrinter as a single card, on a wooden board beside basil and cherry tomatoes.",

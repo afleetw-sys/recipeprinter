@@ -6,7 +6,15 @@
  * own product picture (the themes grid). Cropped to fill, so a photo's subject should
  * sit near its middle.
  */
-export type HomeHighlight = { title: string; body: string; src: string; alt: string };
+export type HomeHighlight = {
+  title: string;
+  body: string;
+  /** A phrase in `body` that links to the page about it. Only on the recipe
+      cards tab: the Cookbook tab's one way on is starting a cookbook. */
+  link?: { phrase: string; href: string };
+  src: string;
+  alt: string;
+};
 
 export const HOME_HIGHLIGHTS: Record<"cards" | "cookbook", HomeHighlight[]> = {
   cards: [
@@ -25,6 +33,7 @@ export const HOME_HIGHLIGHTS: Record<"cards" | "cookbook", HomeHighlight[]> = {
     {
       title: "All your favorites in one book",
       body: "Create your own cookbook without having to retype a single recipe.",
+      link: { phrase: "Create your own cookbook", href: "/cookbook-maker" },
       src: "/images/printed-cards/cookbook-hero.jpg",
       alt: "A printed spiral-bound cookbook open to a Greek Chicken Souvlaki recipe, with a photo of the dish on the facing page.",
     },
