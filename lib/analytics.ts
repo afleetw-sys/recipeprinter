@@ -164,7 +164,7 @@ export type { ImportFailureCode } from "@/types/recipe";
  */
 export type ChangeRecipeSource = "toolbar" | "tip" | "after_print_toast" | "add_more_choice";
 
-type EventProps = {
+export type EventProps = {
   // ---- Device actions --------------------------------------------------
   /**
    * Best-effort only: browsers do not expose completed OS screenshots. This

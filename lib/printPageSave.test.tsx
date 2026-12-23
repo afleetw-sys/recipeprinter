@@ -2,6 +2,8 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { createElement, isValidElement, type ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { SALE_CLAIM_PRO_EVENT } from "@/components/SaleBanner";
+import { resetPaywallSeenForTest } from "@/lib/paywallSeen";
 import { markPostPrintDialogShownOnDevice, resetPostPrintDialogForTest } from "@/lib/postPrintDialog";
 
 /* Characterizes the save EFFECTS in app/print/page.tsx by rendering the real page
@@ -891,6 +893,7 @@ describe("Firestore's connection around a print", () => {
   it("the first press asks about more recipes, and Print this recipe prints inside its own click", async () => {
     localStorage.clear();
     resetPostPrintDialogForTest();
+    resetPaywallSeenForTest();
     seedRecipes(1);
     await renderPrintPage();
     await settle(100);
@@ -921,6 +924,27 @@ describe("Firestore's connection around a print", () => {
     });
     expect(printNet.calls.slice(-2)).toEqual(["pause", "print"]);
     expect(surfaces.dialogs.showDonateDialog).toBe(false);
+  });
+
+  // A cook who closed a paywall and pressed Print met one more upsell in front
+  // of the print dialog (Amelia, 2026-12-23).
+  it("after a paywall, the first press prints inside its own click and asks nothing", async () => {
+    localStorage.clear();
+    resetPostPrintDialogForTest();
+    resetPaywallSeenForTest();
+    seedRecipes(1);
+    await renderPrintPage();
+    await settle(100);
+
+    act(() => {
+      window.dispatchEvent(new Event(SALE_CLAIM_PRO_EVENT));
+    });
+    act(() => {
+      fireEvent.click(printButton());
+    });
+    expect(printNet.calls.slice(-2)).toEqual(["pause", "print"]);
+    expect(surfaces.dialogs.showDonateDialog).toBe(false);
+    resetPaywallSeenForTest();
   });
 
   /** The spinner on the Print button, or null once it has stopped. */

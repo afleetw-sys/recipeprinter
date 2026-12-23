@@ -43,6 +43,7 @@ export function offerBeforePrint({
   planKnown,
   hasPro,
   proLocked,
+  paywallSeen,
   account,
 }: {
   cookbookMode: boolean;
@@ -52,9 +53,12 @@ export function offerBeforePrint({
   hasPro: boolean;
   /** Print is about to raise the Pro dialog anyway. */
   proLocked: boolean;
+  /** An upgrade prompt was shown lately (lib/paywallSeen.ts): they've had the
+      offer and are printing free, so the print goes straight through. */
+  paywallSeen: boolean;
   account: AccountPromptSeen;
 }): boolean {
-  if (cookbookMode || !planKnown || hasPro || proLocked) return false;
+  if (cookbookMode || !planKnown || hasPro || proLocked || paywallSeen) return false;
   if (account === "reading" || account === "seen") return false;
   return shouldShowPostPrintDialog();
 }
