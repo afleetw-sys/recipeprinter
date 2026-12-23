@@ -200,11 +200,13 @@ Five partners paid $100 each in a month: about $12.50.
 in the Stripe Dashboard: a few clicks, no forms to collect.
 
 **Check before building:**
-1. That RevenueCat Web Billing charges through *Amelia's own* Stripe account (Dashboard: Connect →
-   get started), and that Connect can be turned on for it.
+1. **Checked 2026-12-23:** RevenueCat Web Billing charges through Amelia's own Stripe account
+   (Good Problem, LLC; Pro, Studio and cookbook sales are all there). Connect isn't turned on: its
+   page offers "Get started", which Amelia does herself.
 2. **Balance.** A transfer needs *available* balance, and Stripe's automatic payouts to Amelia's bank
-   may leave none. Either put Amelia's own payouts on a schedule after the 3rd, or check whether
-   Stripe can keep a minimum balance. Decide before the first run.
+   may leave none. **Checked 2026-12-23:** payouts to her bank run automatically every Friday, and
+   Stripe can keep a minimum balance (on, set to $10). Raise that minimum above what partners are
+   owed before the first run.
 3. Countries: Express can pay partners in most countries Stripe supports (cross-border payouts);
    a partner somewhere it can't stays on the partner page as "not available in your country yet".
 4. 1099 settings in the Dashboard: 1099-NEC, collect tax info at onboarding, e-delivery.
@@ -272,8 +274,8 @@ Each phase ships on its own and is safe to stop after.
    - Done when: a sandbox purchase (with sandbox events allowed) writes one commission, a redelivery
      writes nothing new, an auto-renew cancel voids nothing, and a refund voids it.
 3. **Payouts**
-   - Partner terms and privacy policy line: built 2026-12-06 (RecipePrinter 4c0da6aa, 2f612fe3),
-     not shipped. Payout wording switched to Stripe the same day.
+   - Partner terms and privacy policy line: approved by Amelia 2026-12-23, with Studio
+     added to what earns and import packs named as not earning. Row 23 of the roadmap tracks it.
    - Stripe Connect payouts (section 4): `payoutSetup` / `payoutDashboard` / `me.payout`, the "Get
      paid" section on `/partner`, the monthly payout function, 1099 settings.
    - Done when: a test partner finishes Express onboarding in Stripe test mode, a test commission

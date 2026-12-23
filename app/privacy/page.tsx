@@ -538,8 +538,9 @@ export default function PrivacyPage() {
             <strong>Partner referrals.</strong> If you follow a partner&apos;s
             link, a cookie (<code>rp_affiliate</code>) holds that partner&apos;s
             code for 90 days, so the partner is credited if you sign up in that
-            time. A partner invite link sets <code>rp_partner_invite</code> for
-            30 days, until the invite is claimed.
+            time. A partner or gift invite link sets{" "}
+            <code>rp_partner_invite</code> for 30 days, until the invite is
+            claimed.
           </li>
           <li>
             <strong>Purchases.</strong> If you make a purchase, identifiers for

@@ -103,13 +103,16 @@ export default function PartnerTermsPage() {
           after tax:
         </p>
         <LegalList>
-          <li>its first payment for RecipePrinter Pro;</li>
-          <li>its Pro renewals for 12 months after that first payment;</li>
+          <li>its first payment for a Pro or Studio plan;</li>
+          <li>its plan renewals for 12 months after that first payment;</li>
           <li>every cookbook it buys; and</li>
           <li>every gift it buys.</li>
         </LegalList>
         <p>
-          A free account, or anything given away, earns nothing, because nothing was paid. Your partner page shows how many cooks you&apos;ve sent and what you&apos;ve earned.
+          Other purchases, such as import packs, don&apos;t earn a commission. Neither does a free
+          account or anything given away, because nothing was paid. If someone switches plans and part
+          of a payment is refunded, that part doesn&apos;t earn either. Your partner page shows how many
+          cooks you&apos;ve sent and what you&apos;ve earned.
         </p>
       </LegalSection>
 
@@ -124,8 +127,9 @@ export default function PartnerTermsPage() {
       <LegalSection id="payouts" index={5} title="Payouts">
         <LegalList>
           <li>
-            We pay once a month, to your bank account, through Stripe. You set this up once from your
-            partner page: Stripe asks for your bank details and tax form, and we never see them.
+            We pay once a month, to your bank account, through Stripe. You&apos;ll set this up once,
+            before your first payout: Stripe asks for your bank details and tax form, and we never see
+            your full bank or tax ID numbers.
           </li>
           <li>
             A payout is sent once you have $25 or more ready to pay. Anything less carries over to
