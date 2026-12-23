@@ -77,8 +77,8 @@ for (const [title, event, property] of [
   for (const [value, n, people] of results) console.log(`| ${value} | ${n} | ${people} |`);
 }
 
-// "Newer version found" (app/print/state/saveActions.ts). Combined answers keep
-// both versions; a chosen one throws `discarded` changes away; a conflict with
+// "Newer version found" (app/print/state/saveActions.ts). Combined ones keep
+// both versions, on their own since 2026-12-23; a chosen one throws `discarded` changes away; a conflict with
 // no answer at all leaves that tab's changes only on its device.
 const [[conflictPeople, answeredPeople, discarded]] = await hogql(`
   select
@@ -89,8 +89,8 @@ const [[conflictPeople, answeredPeople, discarded]] = await hogql(`
   where timestamp > now() - interval ${days} day and event in ('project_save_failed', 'project_conflict_resolved')`);
 if (conflictPeople > 0) {
   console.log(
-    `\n"Newer version found": ${conflictPeople} ${conflictPeople === 1 ? "person" : "people"}, ${answeredPeople} answered; ` +
-      `${discarded ?? 0} changes thrown away by a chosen answer. Unanswered conflicts leave work only on that device.`,
+    `\n"Newer version found": ${conflictPeople} ${conflictPeople === 1 ? "person" : "people"}, ${answeredPeople} settled (combined, or answered); ` +
+      `${discarded ?? 0} changes thrown away by a chosen answer. Unsettled conflicts leave work only on that device.`,
   );
 }
 
