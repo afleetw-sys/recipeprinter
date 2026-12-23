@@ -53,6 +53,16 @@ export const GaugeIcon = (p: IconProps) => (
   </Base>
 );
 
+// The homepage's snow button; struck through while the snow is off.
+export const SnowflakeIcon = ({ off = false, ...p }: IconProps & { off?: boolean }) => (
+  <Base strokeWidth="1.25" {...p}>
+    <path d="M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10" />
+    <path d="M9.6 3.3L12.0 5.7L14.4 3.3M18.3 5.6L17.5 8.8L20.7 9.7M20.7 14.3L17.5 15.1L18.3 18.4M14.4 20.7L12.0 18.3L9.6 20.7M5.7 18.4L6.5 15.2L3.3 14.3M3.3 9.7L6.5 8.8L5.7 5.6" />
+    {off && <path d="M3.5 3.5l17 17" stroke="var(--cp-page)" strokeWidth="5" />}
+    {off && <path d="M3.5 3.5l17 17" />}
+  </Base>
+);
+
 // An open eye: "show what's typed" on a password field.
 export const EyeIcon = (p: IconProps) => (
   <Base {...p}>

@@ -370,7 +370,7 @@ export default function RootLayout({
         {saleScript && <script id="rp-sale" dangerouslySetInnerHTML={{ __html: saleScript }} />}
         {/* The gift strip (lib/giftBanner.ts): the same, so it never flashes. */}
         <script id="rp-gift-banner" dangerouslySetInnerHTML={{ __html: giftBannerInlineScript() }} />
-        {/* The homepage cookbook panel's holiday look (lib/holidayGiftPanel.ts), the same way. */}
+        {/* The homepage's Christmas cookbook panel (lib/holidayGiftPanel.ts), the same way. */}
         {holidayGiftScript && <script id="rp-holiday-gift" dangerouslySetInnerHTML={{ __html: holidayGiftScript }} />}
       </head>
       <body>
