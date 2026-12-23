@@ -21,6 +21,7 @@ import { normalizePageLooks, withElementStyle, type ElementStyle, type PageLooks
 import {
   normalizeFieldSwitches,
   withFieldShown,
+  withPageFootShown,
   type FieldSwitchId,
   type FieldSwitches,
 } from "@/lib/recipeFields";
@@ -1117,6 +1118,14 @@ export function useProjectMetaState() {
     [update],
   );
 
+  /** Page numbers and the chapter name beside them, together. */
+  const setPageFootShown = useCallback(
+    (shown: boolean) => {
+      update((current) => ({ ...current, fieldSwitches: withPageFootShown(current.fieldSwitches, shown) }));
+    },
+    [update],
+  );
+
   /** Takes every style off one page at once (Customize theme's Reset clears
       the sizes set for every recipe's parts this way, as one step). */
   const clearPageLook = useCallback(
@@ -1565,6 +1574,7 @@ export function useProjectMetaState() {
     setTocKicker,
     setElementStyle,
     setFieldShown,
+    setPageFootShown,
     clearPageLook,
     setBookHeading,
     setBookWord,

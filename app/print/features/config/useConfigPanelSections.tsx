@@ -6,7 +6,7 @@
  * card print fields (two per sheet, cut lines) and the selected page's own
  * settings (its look, photo, fields and Delete). Moved out of the page unchanged.
  */
-import { PrintedExtrasFields } from "@/app/print/features/config/PrintedExtrasFields";
+import { PageNumbersField } from "@/app/print/features/config/PageNumbersField";
 import { chapterSubtitleField } from "@/app/print/features/config/chapterSubtitleField";
 import { contentsLineText } from "@/lib/book/contentsHeading";
 import type { JSX } from "react";
@@ -572,7 +572,7 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
     const runOnPrinted = extraPrinted(projectMeta.meta.fieldSwitches, "continued");
     return (
       <BookWordFields
-        switches={cookbookMode ? <PrintedExtrasFields cookbook except={["continued"]} /> : undefined}
+        pageNumbers={cookbookMode ? <PageNumbersField /> : undefined}
         headings={RECIPE_HEADING_KINDS.map((kind) => ({
             kind,
             label: DEFAULT_RECIPE_HEADINGS[kind],

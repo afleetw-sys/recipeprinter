@@ -5,7 +5,9 @@ import {
   extraPrinted,
   fieldsKey,
   normalizeFieldSwitches,
+  pageFootShown,
   withFieldShown,
+  withPageFootShown,
 } from "@/lib/recipeFields";
 
 /** The app's own printed words, each switched off for a whole book. */
@@ -28,6 +30,20 @@ describe("printed extras", () => {
     expect(normalizeFieldSwitches({ note: false })).toEqual({ note: false });
     // A change redraws every face (the provider keys on this).
     expect(fieldsKey({ continued: false })).not.toBe(fieldsKey(undefined));
+  });
+
+  test("page numbers and the chapter name are one switch, whatever an earlier book stored", () => {
+    const stored = [undefined, { note: true }, { pageNumbers: false }, { runningHeader: false }, { pageNumbers: false, runningHeader: false }];
+    for (const switches of stored) {
+      const prints = extraPrinted(switches, "pageNumbers") || extraPrinted(switches, "runningHeader");
+      expect(pageFootShown(switches)).toBe(prints);
+      for (const shown of [false, true]) {
+        const next = withPageFootShown(switches, shown);
+        expect(extraPrinted(next, "pageNumbers")).toBe(shown);
+        expect(extraPrinted(next, "runningHeader")).toBe(shown);
+        expect(next.note).toBe(switches?.note);
+      }
+    }
   });
 
   test("cards kept in step with a cookbook take its Continued choice, not its footer's", () => {
