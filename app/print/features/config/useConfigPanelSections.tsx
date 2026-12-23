@@ -34,6 +34,7 @@ import { FieldSwitchId, RECIPE_FIELDS, extraPrinted, fieldShown, fieldValue, use
 import type { CoverConfig, SlotPhotoMode, BookPageContent, Section, QueueItem } from "@/types/recipe";
 import { NavItem } from "@/lib/usePrintSheets";
 import { PhotoCrop } from "@/components/PhotoCropEditor";
+import { useAddChapterPhotoPage } from "@/app/print/state/chapterPhotoPage";
 import { useBookSettingsStore, usePrintJobStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
 import { BookWordFields } from "@/components/print/BookWordFields";
 import { DEFAULT_PRINTED_WORDS, DEFAULT_RECIPE_HEADINGS, PRINTED_WORD_KINDS, RECIPE_HEADING_KINDS, type PrintedWordKind } from "@/lib/recipeHeadings";
@@ -76,6 +77,7 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { twoPerSheet, setTwoPerSheet, setShowCutLines, cardSize, showCutLines, doubleSided, setDoubleSided, showDescription, showSourceUrl, promoCreditOffered, promoCreditSetting, setPromoCreditSetting } = useBookSettingsStore();
   const projectMeta = useProjectMetaStore();
+  const addChapterPhotoPage = useAddChapterPhotoPage();
   const { items } = usePrintJobStore();
   const queue = useQueueStore();
   // Card-format print settings (behind the "Print settings" trigger). Cookbook
@@ -418,9 +420,7 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
               checked: sectionHasArtPage(section, bookSectionImages(section), photoStyle),
               onChange: (on) => {
                 if (on) {
-                  projectMeta.setArtPhoto(section.id, "photo", {
-                    photoUrl: section.artPhotoUrl ?? bookSectionImages(section)[0],
-                  });
+                  addChapterPhotoPage(section, bookSectionImages(section));
                 } else {
                   setArtPhoto(section.id, "none");
                   setArtCaption(section.id, undefined);

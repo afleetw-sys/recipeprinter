@@ -9,6 +9,7 @@ import { SalePrice } from "@/components/SalePrice";
 import { COOKBOOK_HIGHLIGHTS } from "@/components/print/MakeCookbookDialog";
 import { cookbookPriceLabel, isSaleDiscount, type CookbookDiscount } from "@/lib/cookbookProduct";
 import { track } from "@/lib/analytics";
+import { paywallViewed } from "@/lib/paywallSeen";
 import { proCycleToOpenOn } from "@/lib/blackFriday";
 import { DEFAULT_PRO_CYCLE, PRO_MONTHLY_PRICE_FALLBACK, type ProBillingCycle } from "@/lib/proProduct";
 import { PRO_BENEFITS } from "@/lib/planBenefits";
@@ -68,7 +69,7 @@ export function AddMoreChoiceDialog({
     setBusy(false);
     setError(null);
     // This is the paywall now: Get Pro skips the Pro dialog, which counted it.
-    track("paywall_viewed", { trigger: "add_more_recipes", offered: "pro", start: "pro" });
+    paywallViewed({ trigger: "add_more_recipes", offered: "pro", start: "pro" });
   }, [open]);
 
   if (!open) return null;

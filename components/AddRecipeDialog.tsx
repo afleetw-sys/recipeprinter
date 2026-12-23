@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ImportTab } from "@/types/recipe";
-import { IMAGE_SUBMIT_LABEL, ImportPanel, PDF_SUBMIT_LABEL } from "@/components/ImportPanel";
+import { IMAGE_SUBMIT_LABEL, ImportPanel, PDF_SUBMIT_LABEL, type ImportCommitRef } from "@/components/ImportPanel";
 import { ChapterSelect } from "@/components/print/ChapterSelect";
 import { BookRecipePicker, type BookRecipe } from "@/components/BookRecipePicker";
 import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
 import type { PrimaryImportSource } from "@/components/import/RecipeAppsPanel";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Dialog } from "@/components/Dialog";
 import { track } from "@/lib/analytics";
 import type { QueueItem } from "@/types/recipe";
@@ -119,9 +120,14 @@ export function AddRecipeDialog({
     if (!open) setBookSelection(new Set());
     setBookError(null);
     setLibraryError(null);
+    setAskingToAdd(null);
   }, [open]);
   /** Filled in by the import panel; lets Add finish the entry in the form. */
-  const commitImportRef = useRef<(() => boolean | Promise<boolean>) | null>(null);
+  const commitImportRef: ImportCommitRef = useRef(null);
+  /** How many ticked recipes the "Add 3 recipes?" question is about, while it
+      is up. Some cooks take ticking for adding, so closing on recipes ticked
+      and not added asks first (Amelia, 2026-12-23). */
+  const [askingToAdd, setAskingToAdd] = useState<number | null>(null);
   /** Done is adding the recipes ticked in a library, which takes a moment. */
   const [finishing, setFinishing] = useState(false);
   /** A URL field needs one line; a paste box and a dropzone need a dialog. */
@@ -173,10 +179,65 @@ export function AddRecipeDialog({
     onAddText(text);
   }
 
+  function tickedCount(): number {
+    // Already on their way in: Add was pressed.
+    if (finishing) return 0;
+    if (fromBook) return movableRecipes.filter((recipe) => bookSelection.has(recipe.item.id)).length;
+    return commitImportRef.current?.ticked() ?? 0;
+  }
+
+  /** The X, Escape and Back. `false` when it asked instead of closing. */
+  function requestClose(): void | false {
+    const ticked = tickedCount();
+    if (ticked === 0) {
+      onClose();
+      return;
+    }
+    setAskingToAdd(ticked);
+    return false;
+  }
+
+  /** The footer's Add, and the question's: one path, so every limit, paywall
+      and refusal is the same from both. */
+  async function submit() {
+    if (fromBook) {
+      if (bookSelection.size === 0 || !targetSectionId) {
+        setBookError("Tick the recipes you want to add.");
+        return;
+      }
+      // In book order, not the order they were ticked in.
+      const ids = movableRecipes
+        .map((recipe) => recipe.item.id)
+        .filter((id) => bookSelection.has(id));
+      bookRecipes?.onMove(ids, targetSectionId);
+      onClose(true);
+      return;
+    }
+    const result = commitImportRef.current?.commit();
+    if (result instanceof Promise) {
+      setFinishing(true);
+      let ok = false;
+      try {
+        ok = await result;
+      } finally {
+        setFinishing(false);
+      }
+      if (!ok) return;
+    } else if (result === false) {
+      return;
+    }
+    onClose(true);
+  }
+
   return (
     <Dialog
       open={open}
-      onClose={() => onClose()}
+      onClose={requestClose}
+      // A press outside never closes this dialog (it would lose a pasted
+      // recipe), but with recipes ticked it is someone who thinks they're done.
+      onBackdropPress={() => {
+        if (tickedCount() > 0) requestClose();
+      }}
       labelledBy="recipe-add-dialog-title"
       className="recipe-add-dialog no-print"
       backdropClassName="recipe-add-dialog__backdrop"
@@ -216,7 +277,7 @@ export function AddRecipeDialog({
           type="button"
           className="recipe-add-dialog__close icon-close-btn"
           aria-label="Close"
-          onClick={() => onClose()}
+          onClick={() => void requestClose()}
         >
           <XIcon size={ICON_SIZE.md} />
         </button>
@@ -295,35 +356,7 @@ export function AddRecipeDialog({
           type="button"
           className="btn btn-primary w-full"
           disabled={finishing}
-          onClick={async () => {
-            if (fromBook) {
-              if (bookSelection.size === 0 || !targetSectionId) {
-                setBookError("Tick the recipes you want to add.");
-                return;
-              }
-              // In book order, not the order they were ticked in.
-              const ids = movableRecipes
-                .map((recipe) => recipe.item.id)
-                .filter((id) => bookSelection.has(id));
-              bookRecipes?.onMove(ids, targetSectionId);
-              onClose(true);
-              return;
-            }
-            const result = commitImportRef.current?.();
-            if (result instanceof Promise) {
-              setFinishing(true);
-              let ok = false;
-              try {
-                ok = await result;
-              } finally {
-                setFinishing(false);
-              }
-              if (!ok) return;
-            } else if (result === false) {
-              return;
-            }
-            onClose(true);
-          }}
+          onClick={() => void submit()}
         >
           {finishing && <SpinnerIcon size={ICON_SIZE.md} />}
           {fromBook
@@ -337,6 +370,34 @@ export function AddRecipeDialog({
                 : "Add"}
         </button>
       </div>
+      {/* Inside the dialog, so closing both at once closes this one first
+          (lib/useBackDismiss). Its X and Escape go back to the ticks. */}
+      <ConfirmDialog
+        open={askingToAdd !== null}
+        title={
+          replacing
+            ? "Print this recipe instead?"
+            : `Add ${askingToAdd} ${askingToAdd === 1 ? "recipe" : "recipes"}?`
+        }
+        description={
+          askingToAdd === 1
+            ? "You picked a recipe but haven't added it yet."
+            : "You picked these recipes but haven't added them yet."
+        }
+        tone="primary"
+        autoFocusConfirm
+        cancelLabel={replacing ? "Don't replace" : "Don't add"}
+        confirmLabel={replacing ? "Replace" : "Add"}
+        onClose={() => setAskingToAdd(null)}
+        onCancel={() => {
+          setAskingToAdd(null);
+          onClose();
+        }}
+        onConfirm={() => {
+          setAskingToAdd(null);
+          void submit();
+        }}
+      />
     </Dialog>
   );
 }

@@ -49,7 +49,7 @@ describe("post-print dialog", () => {
 });
 
 describe("offering it before a print", () => {
-  const free = { cookbookMode: false, planKnown: true, hasPro: false, proLocked: false, account: "unseen" } as const;
+  const free = { cookbookMode: false, planKnown: true, hasPro: false, proLocked: false, paywallSeen: false, account: "unseen" } as const;
 
   it("asks a free cook printing cards, signed in or out", () => {
     expect(offerBeforePrint(free)).toBe(true);
@@ -60,6 +60,24 @@ describe("offering it before a print", () => {
     expect(offerBeforePrint({ ...free, hasPro: true })).toBe(false);
     expect(offerBeforePrint({ ...free, cookbookMode: true })).toBe(false);
     expect(offerBeforePrint({ ...free, proLocked: true })).toBe(false);
+  });
+
+  // Several recipes on a free plan is a Pro lock, so Print opens the Pro dialog.
+  it.each(
+    (["free", "pro", "studio"] as const).flatMap((plan) =>
+      [false, true].flatMap((paywallSeen) => [1, 3].map((recipes) => ({ plan, paywallSeen, recipes }))),
+    ),
+  )("$plan, paywall seen: $paywallSeen, $recipes recipe(s)", ({ plan, paywallSeen, recipes }) => {
+    const hasPro = plan !== "free";
+    const press = { ...free, hasPro, paywallSeen, proLocked: !hasPro && recipes > 1 };
+    const asks = plan === "free" && !paywallSeen && recipes === 1;
+    expect(offerBeforePrint(press)).toBe(asks);
+    expect(offerBeforePrint({ ...press, account: "signed_out" })).toBe(asks);
+  });
+
+  it("a print let through for a paywall leaves the one showing unspent", () => {
+    expect(offerBeforePrint({ ...free, paywallSeen: true })).toBe(false);
+    expect(offerBeforePrint(free)).toBe(true);
   });
 
   it("lets the print through while the plan loads: a member not known yet reads as free", () => {

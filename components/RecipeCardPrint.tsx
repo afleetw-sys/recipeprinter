@@ -78,6 +78,7 @@ import {
   fieldValue,
   notePieces,
   OPEN_NOTE_KEY,
+  openNoteLineKey,
   tailFields,
   headerParts,
   type HeaderPart,
@@ -1359,16 +1360,8 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     const editing =
       canEdit && inlineEdit && target && (target.kind === "noteLine" || target.kind === "noteSection") ? target : null;
     const opening = allPieces.length === 0 && tailFields(recipe, fieldSwitches, cookbookMode)[0] === OPEN_NOTE_KEY;
-    const hostsLine = (line: number): boolean => {
-      if (opening) return here.has(OPEN_NOTE_KEY);
-      const own = allPieces.filter((piece) => piece.paragraph === line);
-      if (own.length > 0) return here.has(own[0].key);
-      const before = allPieces.filter((piece) => piece.paragraph < line).pop();
-      if (before) return here.has(before.key);
-      const after = allPieces.find((piece) => piece.paragraph > line);
-      if (after) return here.has(after.key);
-      return showHeader;
-    };
+    const hostsLine = (line: number): boolean =>
+      opening || allPieces.length > 0 ? here.has(openNoteLineKey(recipe.note, line)) : showHeader;
     const editHere = editing ? hostsLine(editing.index) : false;
     const first = allPieces[0];
     const startsHere =

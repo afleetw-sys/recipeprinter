@@ -439,6 +439,27 @@ describe("splitIntoColumns with sections", () => {
     }
   });
 
+  it("always uses the second column when there are two or more lines, however short the section", () => {
+    // The reported page: a granola recipe's steps 6 to 8 (three lines, two
+    // lines, one) continued onto a page of their own and stacked down the left
+    // half with the right half empty. No break leaves two of three steps on
+    // each side, and "don't break at all" was winning by default.
+    expect(splitIntoColumns([110, 73, 37], [0, 0, 0])).toBe(1);
+    const tall = [1, 2, 3];
+    for (const sizes of [[2], [3], [4], [5], [1, 1], [1, 2], [2, 1], [1, 3], [3, 1], [1, 1, 1]]) {
+      const { groups } = shape(sizes);
+      for (const a of tall)
+        for (const b of tall)
+          for (const c of tall) {
+            const heights = groups.map((_, i) => [a, b, c][i % 3] * LINE);
+            const k = splitIntoColumns(heights, groups);
+            const label = `${heights.join(",")} | ${groups.join(",")} -> ${k}`;
+            expect(k, label).toBeGreaterThanOrEqual(1);
+            expect(k, label).toBeLessThan(heights.length);
+          }
+    }
+  });
+
   it("splits a list with no sections exactly as before", () => {
     const heights = [12, 24, 12, 12, 36, 12, 12, 12, 24];
     expect(splitIntoColumns(heights, heights.map(() => 0))).toBe(splitIntoColumns(heights));

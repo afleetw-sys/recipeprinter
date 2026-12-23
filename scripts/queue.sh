@@ -10,6 +10,10 @@
 # together are built together, so there's no batch branch to make by hand,
 # and no branch ever needs updating to catch up.
 #
+# The browser tests run here for the first time (the PR's own e2e checks are
+# stand-ins, .github/workflows/ci.yml), so watch until it merges: a PR that
+# fails leaves the queue, unmerged. `gh run list --event merge_group` has the run.
+#
 # Why not `gh pr merge`: on this repo it asks for auto-merge, which is off,
 # and fails with "Auto merge is not allowed". This uses the queue's own API.
 set -euo pipefail

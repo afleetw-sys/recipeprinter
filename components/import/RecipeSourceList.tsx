@@ -43,11 +43,16 @@ import {
  * one step dressed as two.
  *
  * Resolves `true` when every ticked recipe came over, so the dialog may close.
- * `false` when some did not, because the message saying so is in the list and
- * closing would take it away. `"nothing"` when nothing was ticked: the surface
+ * `false` when some did not, because they are still ticked, and closing would
+ * take them (and the message in the list) away. `"nothing"` when nothing was ticked: the surface
  * says so rather than closing as if something had been added (2026-11-29).
  */
-export type LibraryCommitRef = MutableRefObject<(() => Promise<LibraryCommitResult>) | null>;
+export type LibraryCommitRef = MutableRefObject<{
+  commit: () => Promise<LibraryCommitResult>;
+  /** How many recipes are ticked and not added yet, so the surface can ask
+      before closing on them. */
+  ticked: number;
+} | null>;
 export type LibraryCommitResult = boolean | "nothing";
 
 function RecipeRow({

@@ -19,6 +19,7 @@ import { AccountAvailableGifts } from "@/components/AccountAvailableGifts";
 import { AccountSavedExtraImports } from "@/components/AccountExtraImports";
 import { useImportPackPurchase } from "@/lib/useImportPackPurchase";
 import { track } from "@/lib/analytics";
+import { paywallViewed } from "@/lib/paywallSeen";
 import {
   hasProEntitlement,
   loadRecipePrinterCustomerInfo,
@@ -304,7 +305,7 @@ export function AccountProStatus({ user }: { user: User }) {
                       className="btn btn-primary btn-compact"
                       disabled={openingPortal || proBusy}
                       onClick={() => {
-                        track("paywall_viewed", accountPaywall);
+                        paywallViewed(accountPaywall);
                         setDialog("upgrade");
                       }}
                     >
@@ -356,7 +357,7 @@ export function AccountProStatus({ user }: { user: User }) {
                       className={`btn btn-compact ${proEndsFarOff ? "btn-primary" : "btn-secondary"}`}
                       disabled={proBusy}
                       onClick={() => {
-                        track("paywall_viewed", accountPaywall);
+                        paywallViewed(accountPaywall);
                         setDialog("upgrade");
                       }}
                     >
@@ -432,7 +433,7 @@ export function AccountProStatus({ user }: { user: User }) {
             busy={proBusy}
             importPack={importPack}
             onUpgrade={() => {
-              track("paywall_viewed", accountPaywall);
+              paywallViewed(accountPaywall);
               setDialog("upgrade");
             }}
           />
