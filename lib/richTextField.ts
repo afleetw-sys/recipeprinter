@@ -1,5 +1,6 @@
 "use client";
 
+import { NOTE_SOFT_BREAK } from "@/lib/noteLines";
 import { nodesToRichText } from "@/lib/richText";
 
 /**
@@ -30,4 +31,13 @@ export function readFocusedRichField(): string | null {
   const active = document.activeElement;
   if (!(active instanceof HTMLElement) || !active.isContentEditable) return null;
   return nodesToRichText(active);
+}
+
+/**
+ * The text in a rich field that has been typed in, focused or not: a field the
+ * deck has just taken off the page still holds its words. A note line keeps
+ * its own line breaks (`NOTE_SOFT_BREAK`), as its field does when it is left.
+ */
+export function readRichField(field: HTMLElement, noteLine: boolean): string {
+  return nodesToRichText(field, noteLine ? { lineBreak: NOTE_SOFT_BREAK } : undefined);
 }

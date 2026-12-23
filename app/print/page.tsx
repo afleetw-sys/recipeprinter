@@ -1340,7 +1340,7 @@ function PrintPage() {
     updateRecipe: updateRecipeAndRevealPhoto,
     activeRecipeId,
     activeRecipeItem,
-    resetKey: String(activeNavIndex),
+    resetKey: String(activeNavIndex), sheetKey: focusedSheet,
     keepEditingRef,
     includeDescription: showDescription, bookHeadings: projectMeta.meta.recipeHeadings, bookWords: projectMeta.meta.printedWords,
     onLinesDeleted: reportLinesDeleted,
