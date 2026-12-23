@@ -129,6 +129,81 @@ describe("phone Pages panel and Escape", () => {
   });
 });
 
+describe("dragging a recipe in Pages", () => {
+  // On an iPad, a recipe dropped in the empty space after a chapter's last one
+  // snapped back, twice in a row (2026-12-22 recording): only a drop on top
+  // of another recipe counted. Space past the last recipe is the end of the
+  // chapter, and a gap between two recipes is the spot between them.
+  it("lands a drop in empty space where the space is", () => {
+    // Five recipes, three to a row, 100x100 with 20 between: two end the
+    // second row, and the third spot of that row is empty.
+    const ids = ["r1", "r2", "r3", "r4", "r5"];
+    const boxOf = (id: string) => {
+      const at = ids.indexOf(id);
+      return new DOMRect((at % 3) * 120, Math.floor(at / 3) * 120, 100, 100);
+    };
+    const rects = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      const id = (this as HTMLElement).dataset?.dropRecipe;
+      if (id) return boxOf(id);
+      if (this.matches(".recipe-pages-view__group")) return new DOMRect(0, 0, 340, 250);
+      return new DOMRect(0, 0, 340, 600);
+    });
+    const onReorderRecipe = vi.fn();
+    const { container } = render(
+      <MobilePagesPanel
+        {...panelProps({
+          cookbookMode: true,
+          sections: [{ id: "all", title: "" }],
+          sectionOfNav: () => "all",
+          itemIdsForSection: () => ids,
+          sheets: ids.map((id) => ({ id, slots: [{ kind: "recipe" }], backGroupNeeded: false })),
+          navItems: ids.map((id, at) => ({ kind: "recipe", recipeId: id, sheetIndex: at, slotIndex: 0, label: id })),
+          onReorderRecipe,
+        })}
+      />,
+    );
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    const tile = (id: string) => container.querySelector<HTMLElement>(`[data-drop-recipe="${id}"]`)!;
+    const group = tile("r1").closest(".recipe-pages-view__group")!;
+    const grid = tile("r1").closest("ol")!;
+    const scroller = container.querySelector(".recipe-pages-view__scroll")!;
+    const header = container.querySelector(".recipe-pages-view__head")!;
+    const drag = (id: string, over: Element, x: number, y: number) => {
+      onReorderRecipe.mockClear();
+      document.elementFromPoint = () => over;
+      const touch = (type: string, clientX: number, clientY: number) => {
+        const event = new Event(type, { bubbles: true, cancelable: true });
+        Object.assign(event, { touches: type === "touchend" ? [] : [{ clientX, clientY }] });
+        act(() => {
+          tile(id).dispatchEvent(event);
+        });
+      };
+      const from = boxOf(id);
+      touch("touchstart", from.x + 50, from.y + 50);
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      touch("touchmove", x, y);
+      touch("touchend", x, y);
+      return onReorderRecipe.mock.calls;
+    };
+
+    // Past the last recipe: beside it, below its row, below the whole list.
+    expect(drag("r1", grid, 290, 170), "beside the last").toEqual([["r1", "all", 4]]);
+    expect(drag("r1", group, 30, 235), "below the last row").toEqual([["r1", "all", 4]]);
+    expect(drag("r1", scroller, 30, 500), "below the list").toEqual([["r1", "all", 4]]);
+    // Between r2 and r3: there, not at the end.
+    expect(drag("r1", grid, 229, 50), "a gap between two").toEqual([["r1", "all", 1]]);
+    // Already last, back on its own spot, or off the list: nothing moves.
+    expect(drag("r5", grid, 290, 170), "the last one itself").toEqual([]);
+    expect(drag("r4", tile("r4").closest("li")!, 50, 125), "its own spot").toEqual([]);
+    expect(drag("r1", header, 30, 10), "off the list").toEqual([]);
+    rects.mockRestore();
+  });
+});
+
 function panelProps(extra: Record<string, unknown>) {
   const sheet = {
     id: "s1",
