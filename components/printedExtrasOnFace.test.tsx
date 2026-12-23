@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { RecipeCardFace } from "@/components/RecipeCardPrint";
 import { RecipeFieldsProvider } from "@/lib/recipeFieldsContext";
 import { applyRecipeTargetEdit } from "@/lib/useRecipeInlineEditor";
-import { printableRecipe } from "@/lib/queue";
+import { printableRecipe } from "@/lib/printableRecipe";
 import { removedHeadingsName } from "@/lib/recipeHeadings";
 import type { FieldSwitches } from "@/lib/recipeFields";
 import type { RecipeCardInlineEdit } from "@/lib/recipeCardLayout";

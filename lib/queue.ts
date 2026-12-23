@@ -17,6 +17,7 @@ import { hostnameOf as rawHostnameOf } from "@/lib/url";
 import { uid } from "@/lib/ids";
 import { deleteLocalPhoto, isBlobUrl, localPhotoUrls, reviveLocalPhotoUrls } from "@/lib/localPhotos";
 import { localProjectPhotoIds } from "@/lib/localProjects";
+import { printableQueueItem, printableRecipe } from "@/lib/printableRecipe";
 import { sessionStore } from "@/lib/storage";
 import { QUEUE_SESSION_KEY, recoverWorkingDraft, saveWorkingDraft } from "@/lib/workingDraft";
 import { noteWorkingCopyStored } from "@/lib/workingBase";
@@ -71,55 +72,9 @@ interface PrintJob {
   ids: string[];
 }
 
-export function printableRecipe(recipe: Recipe): Recipe {
-  return {
-    title: recipe.title || "Untitled recipe",
-    // Only while set: an emptied title stays deleted through every later edit.
-    ...(recipe.titleRemoved ? { titleRemoved: true } : {}),
-    description: recipe.description,
-    note: recipe.note,
-    image: recipe.image,
-    // The cook's own photo choice (see `Recipe.imageChosen`): dropping it here
-    // made a photo picked in a book of the cook's own photos read as a
-    // website's, and vanish from the page.
-    imageChosen: recipe.imageChosen,
-    sourceUrl: recipe.sourceUrl,
-    sourceName: recipe.sourceName,
-    language: recipe.language,
-    prepTime: recipe.prepTime,
-    cookTime: recipe.cookTime,
-    totalTime: recipe.totalTime,
-    servings: recipe.servings,
-    yield: recipe.yield,
-    ovenTemp: recipe.ovenTemp,
-    ingredients: recipe.ingredients,
-    instructions: recipe.instructions,
-    ingredientsHeading: recipe.ingredientsHeading,
-    stepsHeading: recipe.stepsHeading,
-    notesHeading: recipe.notesHeading,
-    ingredientList: recipe.ingredientList,
-    stepList: recipe.stepList,
-    noteList: recipe.noteList,
-    labels: recipe.labels,
-    contributor: recipe.contributor,
-    contributedBy: recipe.contributedBy,
-    category: recipe.category,
-  };
-}
-
 /** `recipe_imported`'s `language`, when the parser knew it. */
 function languageOf(recipe: Recipe | undefined): { language?: string } {
   return recipe?.language ? { language: recipe.language } : {};
-}
-
-function printableQueueItem(item: QueueItem): QueueItem {
-  if (!item.recipe) return item;
-  const recipe = printableRecipe(item.recipe);
-  return {
-    ...item,
-    title: recipe.title || "Untitled recipe",
-    recipe,
-  };
 }
 
 function printableQueue(items: QueueItem[]): QueueItem[] {

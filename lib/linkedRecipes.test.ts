@@ -145,7 +145,7 @@ describe("recipeToShare", () => {
 
 describe("the queue keeps a photo choice", () => {
   it("printableRecipe carries imageChosen, so a picked photo survives an edit and a reload", async () => {
-    const { printableRecipe } = await import("@/lib/queue");
+    const { printableRecipe } = await import("@/lib/printableRecipe");
     expect(printableRecipe({ ...base, image: "mine.jpg", imageChosen: true })).toMatchObject({
       image: "mine.jpg",
       imageChosen: true,
