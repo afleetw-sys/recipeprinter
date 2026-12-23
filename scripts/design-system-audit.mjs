@@ -100,7 +100,7 @@ const cssTargets = [
   { file: "app/globals.css", ranges: [[1, Infinity]] },
   {
     file: "app/print/print.css",
-    ranges: [[1, 2750]],
+    ranges: [[1, 2737]],
     // Selectors rather than line numbers: printable artwork legitimately uses
     // physical-unit typography and its own colours, and it grows as themes
     // evolve, so any line number written here goes stale. Each pair is a run of

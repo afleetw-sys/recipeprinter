@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { BookIcon, CloudCheckIcon, CloudUploadIcon, ICON_SIZE, MoreHorizontalIcon, PrintIcon, RedoIcon, SpinnerIcon, UndoIcon } from "@/components/icons";
 import { ProjectTitle } from "@/components/print/ProjectTitle";
+import { type MadeFrom, MadeFromLine } from "@/components/print/MadeFromLine";
 import { savedAgo } from "@/lib/savedAgo";
 
 /** Undo and redo, when the bar has folded them in here (`useHistoryFold`). */
@@ -29,6 +30,9 @@ export interface FoldedSave {
   /** What the project is called in Projects. */
   name: string;
   onRename: (name: string) => void;
+  /** The project this one was made from, and how to open it. */
+  madeFrom?: MadeFrom | null;
+  onOpenProject?: (id: string) => void;
 }
 
 /**
@@ -116,6 +120,9 @@ export function PrintMoreMenu({
                   makes it a field (the phone's way to rename, as the desktop
                   bar's name is). */}
               <ProjectTitle name={save.name} onRename={save.onRename} menuItem />
+              {save.madeFrom && save.onOpenProject && (
+                <MadeFromLine madeFrom={save.madeFrom} onOpen={save.onOpenProject} menuItem />
+              )}
               <div
                 role="menuitem"
                 aria-disabled="true"

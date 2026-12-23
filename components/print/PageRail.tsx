@@ -268,9 +268,6 @@ interface PageRailProps {
       "Add …" item in the Add button's menu. Cookbook view only. */
   missingBookPages: readonly BookPageSlot[];
   onAddBookPage: (page: BookPageSlot) => void;
-  /** "Also in Family Cookbook" under a recipe linked into other projects, or
-      null. See lib/linkedRecipes. */
-  linkedNote?: (recipeId: string) => string | null;
   /** A cookbook's "Print as recipe cards", from a tile's right-click menu. */
   printAsCards?: (recipeIds: string[]) => void;
   /** The organizer's Replace: writes every changed recipe as one edit (one
@@ -327,7 +324,6 @@ export function PageRail(props: PageRailProps) {
     goToSlide,
     missingBookPages,
     onAddBookPage,
-    linkedNote,
     printAsCards,
     replaceInRecipes,
     railShake,
@@ -1990,7 +1986,6 @@ export function PageRail(props: PageRailProps) {
                                 <ReplacePreview
                                   plan={plan}
                                   replacing={replacing}
-                                  linked={linkedNote?.(recipeNav.recipeId) ?? null}
                                 />
                               );
                             const before = replacedPageCounts.get(recipeNav.recipeId);
@@ -2134,9 +2129,6 @@ export function PageRail(props: PageRailProps) {
                     <span className="recipe-page-rail__label">
                       <span className="recipe-page-rail__title">{navItem.label}</span>
                       <span className="recipe-page-rail__meta">{navItem.pageLabel}</span>
-                      {navItem.kind === "recipe" && linkedNote?.(navItem.recipeId) && (
-                        <span className="recipe-page-rail__linked">{linkedNote(navItem.recipeId)}</span>
-                      )}
                     </span>
                   </button>
                 </div>
@@ -2190,12 +2182,10 @@ export function PageRail(props: PageRailProps) {
 function ReplacePreview({
   plan,
   replacing,
-  linked,
 }: {
   plan: RecipeReplacePlan;
   /** Finding only: the match is highlighted, with nothing struck or added. */
   replacing: boolean;
-  linked: string | null;
 }) {
   const first = plan.changes[0];
   if (!first) return null;
@@ -2222,11 +2212,7 @@ function ReplacePreview({
       {plan.wouldEmpty ? (
         <span className="recipe-page-rail__replace-warn">Skipped: it would leave the recipe empty</span>
       ) : (
-        (plan.count > 1 || linked) && (
-          <span className="recipe-page-rail__replace-more">
-            {[plan.count > 1 ? `${plan.count - 1} more` : null, linked].filter(Boolean).join(" · ")}
-          </span>
-        )
+        plan.count > 1 && <span className="recipe-page-rail__replace-more">{plan.count - 1} more</span>
       )}
     </>
   );

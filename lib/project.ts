@@ -233,6 +233,8 @@ export interface ProjectMeta {
       to Projects from the start, even with one recipe (see `keepsItself`):
       the cook made it on purpose, from a book they keep, so it is kept too. */
   cardsFromCookbook?: boolean;
+  /** See `PrintProjectSettings.madeFromProjectId`. */
+  madeFromProjectId?: string;
   /** Made from recipe cards ("Make a cookbook"). Its own dialog explained the
       cookbook before it was made, so the book opens without the welcome. */
   bookFromCards?: boolean;
@@ -241,8 +243,8 @@ export interface ProjectMeta {
       and the rest are added from it once this book is bought. Cleared once
       they are. */
   fillFromProjectId?: string;
-  /** Whether those waiting recipes come in kept the same as the cards (the
-      dialog's checkbox), or as separate copies. */
+  /** Whether those waiting recipes come in linked to the cards. False only
+      for a book made while that was a checkbox, and unticked. */
   fillFromLinked?: boolean;
   /** Which of that project's items are waiting, so exactly those come in,
       however the book was made (linked or not) and whatever it holds by then. */
@@ -803,6 +805,21 @@ export function projectDisplayTitle(
   const recipe = firstRecipeTitle?.trim();
   if (recipe) return extraCount > 0 ? `${recipe} + ${extraCount} more` : recipe;
   return meta.cookbookMode ? "Untitled cookbook" : "Recipe cards";
+}
+
+/**
+ * What a project made from another one starts out called (Amelia, 2026-12-23):
+ * "Recipe cards from Family Cookbook", or "Cookbook from Holiday Baking". It
+ * is an ordinary name from then on, renamed like any other. Undefined when the
+ * source has no name of its own: cards nobody named go by their first recipe,
+ * and a cookbook isn't "from" one recipe.
+ */
+export function madeFromTitle(
+  source: Pick<ProjectMeta, "projectTitle" | "cover" | "stashedCookbook" | "cookbookMode">,
+): string | undefined {
+  const name = source.cookbookMode ? source.projectTitle?.trim() || source.cover?.title?.trim() : source.projectTitle?.trim();
+  if (!name) return undefined;
+  return `${source.cookbookMode ? "Recipe cards" : "Cookbook"} from ${name}`.slice(0, 120).trim();
 }
 
 /**
@@ -1440,6 +1457,9 @@ export function useProjectMetaState() {
     (options: {
       cookbook?: boolean;
       cardsFromCookbook?: boolean;
+      madeFrom?: string;
+      /** What it starts out called (`madeFromTitle`). */
+      title?: string;
       fieldSwitches?: FieldSwitches;
       fillFrom?: { projectId: string | null; waitingIds: string[]; linked: boolean };
     } = {}) => {
@@ -1448,6 +1468,8 @@ export function useProjectMetaState() {
         ...EMPTY_META,
         projectId: uid(),
         cardsFromCookbook: options.cardsFromCookbook || undefined,
+        projectTitle: options.title,
+        madeFromProjectId: options.madeFrom ?? options.fillFrom?.projectId ?? undefined,
         fieldSwitches: options.fieldSwitches,
         bookFromCards: options.fillFrom ? true : undefined,
         ...(options.fillFrom?.projectId && options.fillFrom.waitingIds.length > 0
