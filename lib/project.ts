@@ -808,6 +808,21 @@ export function projectDisplayTitle(
 }
 
 /**
+ * What a project made from another one starts out called (Amelia, 2026-12-23):
+ * "Recipe cards from Family Cookbook", or "Cookbook from Holiday Baking". It
+ * is an ordinary name from then on, renamed like any other. Undefined when the
+ * source has no name of its own: cards nobody named go by their first recipe,
+ * and a cookbook isn't "from" one recipe.
+ */
+export function madeFromTitle(
+  source: Pick<ProjectMeta, "projectTitle" | "cover" | "stashedCookbook" | "cookbookMode">,
+): string | undefined {
+  const name = source.cookbookMode ? source.projectTitle?.trim() || source.cover?.title?.trim() : source.projectTitle?.trim();
+  if (!name) return undefined;
+  return `${source.cookbookMode ? "Recipe cards" : "Cookbook"} from ${name}`.slice(0, 120).trim();
+}
+
+/**
  * What /print calls a project while nobody is signed in (Amelia, 2026-12-21):
  * a name they gave it, or a cookbook's cover title, else "Untitled". Never the
  * first recipe's title: there is no project in Projects yet to be named after
@@ -1443,6 +1458,8 @@ export function useProjectMetaState() {
       cookbook?: boolean;
       cardsFromCookbook?: boolean;
       madeFrom?: string;
+      /** What it starts out called (`madeFromTitle`). */
+      title?: string;
       fieldSwitches?: FieldSwitches;
       fillFrom?: { projectId: string | null; waitingIds: string[]; linked: boolean };
     } = {}) => {
@@ -1451,6 +1468,7 @@ export function useProjectMetaState() {
         ...EMPTY_META,
         projectId: uid(),
         cardsFromCookbook: options.cardsFromCookbook || undefined,
+        projectTitle: options.title,
         madeFromProjectId: options.madeFrom ?? options.fillFrom?.projectId ?? undefined,
         fieldSwitches: options.fieldSwitches,
         bookFromCards: options.fillFrom ? true : undefined,

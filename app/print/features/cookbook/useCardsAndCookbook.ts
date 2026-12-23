@@ -17,6 +17,7 @@ import { cardSwitchesFromCookbook, FieldSwitchId } from "@/lib/recipeFields";
 import { sessionStore } from "@/lib/storage";
 import type { QueueItem, Recipe } from "@/types/recipe";
 import { stashPendingImport } from "@/lib/pendingImport";
+import { madeFromTitle } from "@/lib/project";
 import { savedProjectHref } from "@/lib/projectLibrary";
 import { uid as newItemId } from "@/lib/ids";
 import { BOOK_FROM_CARDS_KEY, CARDS_FROM_COOKBOOK_KEY, CARDS_SOURCE_KEY, recipeToShare, SOLO_CARDS_KEY } from "@/lib/linkedRecipes";
@@ -80,7 +81,7 @@ export function useCardsAndCookbook({ cookPilotUser, cookbookMode, recipeCount, 
     // `cardSwitchesFromCookbook`); separate copies start as any new cards do.
     if (copies.some((copy) => copy.link)) sessionStore.setJson(CARDS_FROM_COOKBOOK_KEY, cardSwitchesFromCookbook(fieldSwitches));
     else sessionStore.remove(CARDS_FROM_COOKBOOK_KEY);
-    if (linked) sessionStore.setJson(CARDS_SOURCE_KEY, { projectId: cookbookProjectId });
+    if (linked) sessionStore.setJson(CARDS_SOURCE_KEY, { projectId: cookbookProjectId, title: madeFromTitle(projectMeta.meta) });
     else sessionStore.remove(CARDS_SOURCE_KEY);
     sessionStore.remove(BOOK_FROM_CARDS_KEY);
     track("print_as_cards", { recipeCount: copies.length, linked: copies.some((copy) => copy.link) });
@@ -145,6 +146,7 @@ export function useCardsAndCookbook({ cookPilotUser, cookbookMode, recipeCount, 
       projectId: savedToProfile && cookPilotUser ? cookbookProjectId : null,
       waitingIds,
       linked: true,
+      title: madeFromTitle(projectMeta.meta),
     });
     track("make_cookbook_from_cards", { recipeCount: recipes.length, waiting, linked: copies.some((copy) => copy.link) });
     await leaveForNewJob(copies);

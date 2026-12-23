@@ -75,10 +75,12 @@ test("cards printed from a book say so, and an edit on one is offered to the boo
   // The cards are saved as their own project, beside the book, with one recipe.
   await expect.poll(async () => (await savedProjectIds(request, uid)).length).toBe(2);
 
-  // Under the cards' name: the book they came from, which one press opens.
+  // Named after the book (its cover's title), and under the name: the book they came from, which one press opens.
   await saved(page);
   const from = page.getByRole("banner").locator(".rp-made-from a");
   await expect(from).toHaveAttribute("href", `/print?project=${projectId}`);
+  const bookName = (await from.innerText()).trim();
+  await expect(page.getByRole("button", { name: `Recipe cards from ${bookName}, rename` })).toBeVisible();
   await from.click();
   await expect(page).toHaveURL(new RegExp(`/print\\?project=${projectId}`));
   await deckSettled(page);
