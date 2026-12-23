@@ -8709,6 +8709,38 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-body);
 }
+.image-picker__placement-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--cp-space-3);
+}
+.image-picker__size-link {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cp-accent);
+  font-size: var(--cp-fs-small);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.image-picker__size-link:hover {
+  color: var(--cp-ink);
+}
+.image-picker__size-link:focus-visible {
+  outline: var(--cp-focus-ring);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+/* A finger's worth of tap area, stopping short of the layouts under it. */
+.image-picker__size-link::after {
+  content: "";
+  position: absolute;
+  inset: -16px -10px -9px;
+}
 .image-picker__grid-icon {
   display: grid;
   grid-template-columns: repeat(2, 7px);
