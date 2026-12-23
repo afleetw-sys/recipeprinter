@@ -81,7 +81,7 @@ interface PrintConfigPanelProps {
   /** Set when the cook has been choosing the same photo layout recipe by
       recipe; see components/print/PhotoStyleTip.tsx. */
   photoStyleTip?: { state: PhotoStyleTipState; dismiss: () => void } | null;
-  /** Goes up each time a Photo dialog's "Customize image size" is pressed:
+  /** Goes up each time a Photo dialog's "Change image size" is pressed:
       Layout comes forward, scrolled to its Photos. */
   photoSizeRequest?: number;
   showPhoto: boolean;

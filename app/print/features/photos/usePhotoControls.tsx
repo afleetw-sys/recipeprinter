@@ -460,7 +460,7 @@ export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, ph
     // Everything else here is a stable setter, or declared further down.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingPhotoStyleTip, openPhotoPickers]);
-  // "Customize image size" in a recipe's Photo dialog: opens Recipe design's
+  // "Change image size" in a recipe's Photo dialog: opens Recipe design's
   // Layout at its Photo size. A count, so asking again opens it again.
   const [photoSizeRequest, setPhotoSizeRequest] = useState(0);
   function openPhotoSize() {
@@ -595,11 +595,7 @@ export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, ph
         images={recipePhotoChoices({ shown, offered })}
         crop={recipePhotoCrop(recipeId, shown)}
         // A full-page photo fills its page, so it has no size to pick.
-        photoSize={
-          cookbookMode && photoChoiceFor(recipeId) === "full"
-            ? undefined
-            : { note: recipeCount > 1 ? "Photos are the same size on every recipe." : undefined, onCustomize: openPhotoSize }
-        }
+        onChangeSize={cookbookMode && photoChoiceFor(recipeId) === "full" ? undefined : openPhotoSize}
         onSelect={(url) =>
           ownPhotosOnly
             ? chooseBookPhoto(recipeId, url)

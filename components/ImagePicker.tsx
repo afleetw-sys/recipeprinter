@@ -64,7 +64,7 @@ export function ImagePicker({
   hideTrigger = false,
   crop,
   gridCrop,
-  photoSize,
+  onChangeSize,
 }: {
   current?: string;
   images: string[];
@@ -144,8 +144,8 @@ export function ImagePicker({
   gridCrop?: (url: string, index: number) => PhotoCropTarget | undefined;
   /** Recipe-photo mode, for a photo whose size can change: a way from here to
       the setting. One size for every recipe, so it isn't set in this dialog
-      (Amelia, 2026-12-23). `note` says so when there are other recipes. */
-  photoSize?: { note?: string; onCustomize: () => void };
+      (Amelia, 2026-12-23). */
+  onChangeSize?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   // The photo the crop editor is open on, or null for the picker itself.
@@ -520,7 +520,14 @@ export function ImagePicker({
         className={`image-picker__placement ${placementBelow ? "image-picker__placement--below" : ""}`}
         aria-label="Where the photo goes"
       >
-        <h3>{placementBelow ? "On this card" : "Photo layout"}</h3>
+        <div className="image-picker__placement-head">
+          <h3>{placementBelow ? "On this card" : "Photo layout"}</h3>
+          {onChangeSize && current && !placementNone && (
+            <button type="button" className="image-picker__size-link" onClick={() => choose(onChangeSize)}>
+              Change image size
+            </button>
+          )}
+        </div>
         <div className="image-picker__placement-row" role="group">
           {placementOptions.map((option) => (
             <button
@@ -536,14 +543,6 @@ export function ImagePicker({
             </button>
           ))}
         </div>
-        {photoSize && current && !placementNone && (
-          <div className="image-picker__size">
-            {photoSize.note && <span>{photoSize.note}</span>}
-            <button type="button" className="btn btn-secondary btn-compact" onClick={() => choose(photoSize.onCustomize)}>
-              Customize image size
-            </button>
-          </div>
-        )}
       </section>
     ) : null;
 
