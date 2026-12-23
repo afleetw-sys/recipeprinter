@@ -460,6 +460,18 @@ export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, ph
     // Everything else here is a stable setter, or declared further down.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingPhotoStyleTip, openPhotoPickers]);
+  // "Customize image size" in a recipe's Photo dialog: opens Recipe design's
+  // Layout at its Photo size. A count, so asking again opens it again.
+  const [photoSizeRequest, setPhotoSizeRequest] = useState(0);
+  function openPhotoSize() {
+    setPhotoSizeRequest((count) => count + 1);
+    if (isDeckMobile()) {
+      setBookSheet(null);
+      setMobileDrawer("customize");
+    } else {
+      setSidePanelsHidden(false);
+    }
+  }
   function dismissPhotoStyleTip() {
     if (photoStyleTip) track("photo_style_tip_answered", { mode: photoStyleTip.mode, accepted: false });
     setPhotoStyleTip(null);
@@ -582,6 +594,12 @@ export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, ph
         // Only the photo on the page: Change changes it (recipePhotoChoices).
         images={recipePhotoChoices({ shown, offered })}
         crop={recipePhotoCrop(recipeId, shown)}
+        // A full-page photo fills its page, so it has no size to pick.
+        photoSize={
+          cookbookMode && photoChoiceFor(recipeId) === "full"
+            ? undefined
+            : { note: recipeCount > 1 ? "Photos are the same size on every recipe." : undefined, onCustomize: openPhotoSize }
+        }
         onSelect={(url) =>
           ownPhotosOnly
             ? chooseBookPhoto(recipeId, url)
@@ -787,5 +805,5 @@ export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, ph
       }}
     />
   );
-  return { websitePhotosAsk, shownChoiceFor, recipePhotoShown, setRecipePhotoMode, showNewPhoto, renderPageImagePicker, elementPhotoCrop, setRecipePhotoChoice, photoStyleTip, dismissPhotoStyleTip, setBookShowSourceUrl, renderPagePhotoControl, renderCardPhotoControl, renderArtPhotoControl, renderCoverPhotoControl, renderImagePagePhotoControl, bookPhotoStyle, applyBookPhotoStyle, setAllShowPhoto };
+  return { websitePhotosAsk, shownChoiceFor, recipePhotoShown, setRecipePhotoMode, showNewPhoto, renderPageImagePicker, elementPhotoCrop, setRecipePhotoChoice, photoStyleTip, dismissPhotoStyleTip, photoSizeRequest, setBookShowSourceUrl, renderPagePhotoControl, renderCardPhotoControl, renderArtPhotoControl, renderCoverPhotoControl, renderImagePagePhotoControl, bookPhotoStyle, applyBookPhotoStyle, setAllShowPhoto };
 }

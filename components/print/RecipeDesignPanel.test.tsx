@@ -80,6 +80,19 @@ describe("Recipe design panel", () => {
   const themes = () => document.querySelectorAll(".recipe-template-option").length;
   const group = (name: string) => screen.queryByRole("region", { name });
 
+  it("opens Layout at Photo size each time a Photo dialog asks for it", () => {
+    const props = renderPanel();
+    cleanup();
+    const { rerender } = render(<PrintConfigPanel {...props} photoSizeRequest={0} />);
+    expect(tab("Basics").getAttribute("aria-pressed")).toBe("true");
+    for (const photoSizeRequest of [1, 2]) {
+      rerender(<PrintConfigPanel {...props} photoSizeRequest={photoSizeRequest} />);
+      expect(tab("Layout").getAttribute("aria-pressed")).toBe("true");
+      expect(within(group("Photos")!).getByRole("button", { name: /photo size/i })).toBeTruthy();
+      fireEvent.click(tab("Basics"));
+    }
+  });
+
   it("opens on Basics: a card's size and every theme, with no Change button first", () => {
     for (const cookbookMode of [false, true]) {
       renderPanel({ cookbookMode });

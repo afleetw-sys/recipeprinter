@@ -64,6 +64,7 @@ export function ImagePicker({
   hideTrigger = false,
   crop,
   gridCrop,
+  photoSize,
 }: {
   current?: string;
   images: string[];
@@ -141,6 +142,10 @@ export function ImagePicker({
       place in the collage. Given, every photo on the page has a pencil that
       opens the crop editor for it. */
   gridCrop?: (url: string, index: number) => PhotoCropTarget | undefined;
+  /** Recipe-photo mode, for a photo whose size can change: a way from here to
+      the setting. One size for every recipe, so it isn't set in this dialog
+      (Amelia, 2026-12-23). `note` says so when there are other recipes. */
+  photoSize?: { note?: string; onCustomize: () => void };
 }) {
   const [open, setOpen] = useState(false);
   // The photo the crop editor is open on, or null for the picker itself.
@@ -531,6 +536,14 @@ export function ImagePicker({
             </button>
           ))}
         </div>
+        {photoSize && current && !placementNone && (
+          <div className="image-picker__size">
+            {photoSize.note && <span>{photoSize.note}</span>}
+            <button type="button" className="btn btn-secondary btn-compact" onClick={() => choose(photoSize.onCustomize)}>
+              Customize image size
+            </button>
+          </div>
+        )}
       </section>
     ) : null;
 

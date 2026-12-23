@@ -46,6 +46,8 @@ export interface ConfigPaneProps {
   applyBookPhotoStyle: (choice: PhotoChoice) => void;
   photoStyleTip: PhotoStyleTipState | null;
   dismissPhotoStyleTip: () => void;
+  /** See `PrintConfigPanel.photoSizeRequest`. */
+  photoSizeRequest: number;
   setAllShowPhoto: (next: SetStateAction<boolean>) => void;
   setBookShowSourceUrl: (next: SetStateAction<boolean>) => void;
   pickTemplate: Dispatch<SetStateAction<RecipePrintTemplate>>;
@@ -56,7 +58,7 @@ export interface ConfigPaneProps {
   renderBookHeadings: () => JSX.Element;
 }
 
-export function ConfigPane({ mobileDrawer, setMobileDrawer, configPanelRef, cookbookMode, fontScale, photoScale, accent, posterColor, utensil, sheets, background, titleFont, textFont, previewFont, access, coverPhotoCandidates, anyRecipeHasImage, anyRecipeHasSourceUrl, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, setAllShowPhoto, setBookShowSourceUrl, pickTemplate, hasPrintSettingsFields, renderPrintSettingsFields, websitePhotosField, renderBookHeadings }: ConfigPaneProps) {
+export function ConfigPane({ mobileDrawer, setMobileDrawer, configPanelRef, cookbookMode, fontScale, photoScale, accent, posterColor, utensil, sheets, background, titleFont, textFont, previewFont, access, coverPhotoCandidates, anyRecipeHasImage, anyRecipeHasSourceUrl, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, photoSizeRequest, setAllShowPhoto, setBookShowSourceUrl, pickTemplate, hasPrintSettingsFields, renderPrintSettingsFields, websitePhotosField, renderBookHeadings }: ConfigPaneProps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cardSize, setCardSize, setFontScale, setPhotoScale, setArtScale, setAccent, setPosterColor, setUtensil, setRecipeLayout, themeLooks, setBackground, setTitleFont, setTextFont, themeLook, resetLayout, resetAppearance, showPhoto, showSourceUrl, template } = useBookSettingsStore();
   const projectMeta = useProjectMetaStore();
@@ -138,6 +140,7 @@ export function ConfigPane({ mobileDrawer, setMobileDrawer, configPanelRef, cook
         bookPhotoStyle={bookPhotoStyle}
         applyBookPhotoStyle={applyBookPhotoStyle}
         photoStyleTip={photoStyleTip?.surface === "panel" ? { state: photoStyleTip, dismiss: dismissPhotoStyleTip } : null}
+        photoSizeRequest={photoSizeRequest}
         showPhoto={showPhoto}
         setShowPhoto={setAllShowPhoto}
         showSourceUrl={showSourceUrl}

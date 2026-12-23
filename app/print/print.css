@@ -8709,6 +8709,16 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-body);
 }
+.image-picker__size {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cp-space-2) var(--cp-space-3);
+  margin-top: var(--cp-space-3);
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-body);
+}
 .image-picker__grid-icon {
   display: grid;
   grid-template-columns: repeat(2, 7px);
