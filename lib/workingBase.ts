@@ -47,6 +47,10 @@ interface WorkingBase {
   /** Its save was refused because the account had moved on ("Newer version
       found"), and the cook hasn't answered yet. */
   refused?: boolean;
+  /** Names the kept copy of the book as it was at `revision`
+      (lib/agreedVersion), while there are unsaved edits to compare with it. A
+      release from before it existed ignores it, and drops it on its next save. */
+  agreed?: string;
 }
 
 function isWorkingBase(value: unknown): value is WorkingBase {
@@ -102,7 +106,34 @@ export function rememberWorkingBase(projectId: string, revision: number): void {
   // The account has the page's book, but the tab's stored copy doesn't: leave
   // the base where the stored copy is (see above).
   if (!workingCopyStored()) return;
-  writeWorkingBase({ projectId, revision });
+  // Reopening unsaved edits records the same version again: what it was
+  // hasn't changed, so its kept copy still belongs to it.
+  const before = sessionStore.getJson<WorkingBase>(WORKING_BASE_KEY);
+  const agreed = isWorkingBase(before) && before.projectId === projectId && before.revision === revision ? before.agreed : undefined;
+  writeWorkingBase({ projectId, revision, ...(agreed ? { agreed } : {}) });
+}
+
+/**
+ * Whether the tab's stored copy is `revision` of `projectId` plus unsaved
+ * edits. Not while part of it isn't stored: the stored copy is then older than
+ * the page, and what the page last agreed on isn't what it was edited from.
+ */
+export function baseHoldsUnsavedEdits(projectId: string, revision: number): boolean {
+  if (!workingCopyStored()) return false;
+  const base = sessionStore.getJson<WorkingBase>(WORKING_BASE_KEY);
+  return isWorkingBase(base) && base.projectId === projectId && base.revision === revision && Boolean(base.unsaved);
+}
+
+/** The version the unsaved edits were made from is kept under `key`. */
+export function noteAgreedVersion(projectId: string, revision: number, key: string): void {
+  if (!baseHoldsUnsavedEdits(projectId, revision)) return;
+  writeWorkingBase({ ...sessionStore.getJson<WorkingBase>(WORKING_BASE_KEY)!, agreed: key });
+}
+
+/** Where the version this tab's edits to `projectId` were made from is kept. */
+export function agreedVersionKey(projectId: string): string | null {
+  const base = sessionStore.getJson<WorkingBase>(WORKING_BASE_KEY);
+  return isWorkingBase(base) && base.projectId === projectId && typeof base.agreed === "string" ? base.agreed : null;
 }
 
 /**

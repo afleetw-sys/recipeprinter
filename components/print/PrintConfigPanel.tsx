@@ -3,7 +3,7 @@
 import { DESIGN_SHEET_TITLES, type DesignSheet } from "@/components/print/designSheet";
 import type { AutoLayoutOutcome, RecipeLayoutChoice } from "@/lib/recipeLayoutChoice";
 import type { Access } from "@/lib/access/plans";
-import { useEffect, useId, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
+import { useEffect, useId, useRef, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
 import { ChevronLeftIcon, ChevronRightIcon, ICON_SIZE, XIcon } from "@/components/icons";
 import { SegmentedControl } from "@/components/Controls";
 import { PrintSetupControls } from "@/components/print/PrintSetupControls";
@@ -81,6 +81,9 @@ interface PrintConfigPanelProps {
   /** Set when the cook has been choosing the same photo layout recipe by
       recipe; see components/print/PhotoStyleTip.tsx. */
   photoStyleTip?: { state: PhotoStyleTipState; dismiss: () => void } | null;
+  /** Goes up each time a Photo dialog's "Change image size" is pressed:
+      Layout comes forward, scrolled to its Photos. */
+  photoSizeRequest?: number;
   showPhoto: boolean;
   setShowPhoto: Dispatch<SetStateAction<boolean>>;
   showSourceUrl: boolean;
@@ -161,6 +164,7 @@ export function PrintConfigPanel({
   bookPhotoStyle,
   applyBookPhotoStyle,
   photoStyleTip: photoStyleTipShown,
+  photoSizeRequest = 0,
   showPhoto,
   setShowPhoto,
   showSourceUrl,
@@ -197,6 +201,22 @@ export function PrintConfigPanel({
   useEffect(() => {
     if (mobileDrawer) setTab(mobileDrawer === "customize" ? "customize" : "basics");
   }, [mobileDrawer]);
+  // After the sheet's own effect above, so a phone's lands on Photos too.
+  const photosRef = useRef<HTMLDivElement>(null);
+  const [scrollToPhotos, setScrollToPhotos] = useState(0);
+  useEffect(() => {
+    if (!photoSizeRequest) return;
+    setTab("customize");
+    setFieldsOpen(false);
+    setScrollToPhotos(photoSizeRequest);
+  }, [photoSizeRequest]);
+  useEffect(() => {
+    const photos = photosRef.current;
+    const scroller = photos?.parentElement;
+    if (!scrollToPhotos || !photos || !scroller) return;
+    // The panel's own scroll only: scrollIntoView could move the page too.
+    scroller.scrollTop += photos.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+  }, [scrollToPhotos]);
   // A card's phone has Size and Theme sheets apart: each shows only its half
   // of Basics.
   const sizeShown = mobileDrawer !== "theme";
@@ -422,7 +442,7 @@ export function PrintConfigPanel({
                 <section className="recipe-design-section recipe-design-section--lead is-open" aria-label="Recipe layout">
                   <div className="recipe-design-section__body">{customize("layout")}</div>
                 </section>
-                {section("Photos", customize("photos"))}
+                <div ref={photosRef}>{section("Photos", customize("photos"))}</div>
                 {layoutExtras && (
                   <button
                     type="button"

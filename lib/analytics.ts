@@ -885,12 +885,13 @@ export type EventProps = {
   };
   /** How a "Newer version found" ended (app/print/state/saveActions.ts). `combined`:
       both versions' changes kept (lib/book/conflictMerge), `fromHere`/`fromThere`
-      changes from each; `auto` when it ran on its own, not from a press. `load_newer` or `overwrite`: the cook chose, after a real
+      changes from each; `auto` when it ran on its own, not from a press,
+      `afterReload` when the page had reloaded since the edits (lib/agreedVersion). `load_newer` or `overwrite`: the cook chose, after a real
       clash, and `discarded` changes went with that answer (null: the versions
       couldn't be compared). A conflict with no answer is a `project_save_failed`
       `conflict` with none of these. */
   project_conflict_resolved:
-    | { answer: "combined"; auto: boolean; fromHere: number; fromThere: number; recipeCount: number }
+    | { answer: "combined"; auto: boolean; afterReload: boolean; fromHere: number; fromThere: number; recipeCount: number }
     | { answer: "load_newer" | "overwrite"; discarded: number | null; clashes: number | null; recipeCount: number };
   /** Once per page load, the first time a book's recipes document passes 60%
       of Firestore's limit: the trigger to split books across documents
