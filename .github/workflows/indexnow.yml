@@ -17,7 +17,9 @@ jobs:
         env:
           SECRET: ${{ secrets.INDEXNOW_SUBMIT_SECRET }}
         run: |
-          curl --fail-with-body -sS -X POST https://www.recipeprinter.com/api/indexnow \
+          # Retried: the next deploy compares against this one, so a page missed
+          # here is never submitted later.
+          curl --fail-with-body -sS --retry 3 --retry-delay 10 --retry-all-errors -X POST https://www.recipeprinter.com/api/indexnow \
             -H "Authorization: Bearer $SECRET" \
             -H "Content-Type: application/json" \
             -d '{}'

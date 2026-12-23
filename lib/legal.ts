@@ -8,7 +8,8 @@
 //
 // The one thing that MUST stay honest is `LAST_UPDATED`. A policy claiming a
 // date it wasn't reviewed on is worse than no date: it is the field a regulator
-// or a subject-access request reads first. Bump it only when the text changes.
+// or a subject-access request reads first. Bump it only when the text changes;
+// lib/pageDates.test.tsx fails if it falls behind.
 // ─────────────────────────────────────────────────────────────────────────
 
 /**
@@ -66,8 +67,8 @@ export const PRIVACY_LAST_UPDATED = {
 } as const;
 
 export const TERMS_LAST_UPDATED = {
-  iso: "2026-12-01",
-  display: "December 1, 2026",
+  iso: "2026-12-19",
+  display: "December 19, 2026",
 } as const;
 
 /**

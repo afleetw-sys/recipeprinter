@@ -13,8 +13,8 @@ export const dynamic = "force-dynamic";
  * Called once per production deploy by .github/workflows/indexnow.yml, after
  * Vercel reports the deploy live. "Changed" means new to the sitemap, or a
  * moved <lastmod>, against the sitemap that was live when this deploy was
- * built (lib/indexNowBaseline.generated.ts). Bumping a landing page's
- * `contentUpdated` is therefore what publishes it here too.
+ * built (lib/indexNowBaseline.generated.ts), plus any page that left it. The
+ * dates come from lib/pageDates.json, written by `npm run seo:dates`.
  *
  * `{"all": true}` submits every sitemap URL, for a first run or a manual nudge.
  */

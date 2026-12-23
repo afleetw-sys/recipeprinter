@@ -2,29 +2,16 @@ import type { MetadataRoute } from "next";
 import { absoluteUrl, LEGAL_LINKS, NAV_LINKS } from "@/lib/seo";
 import { SEO_LANDING_PAGES } from "@/lib/seoLandingPages";
 import { SIMPLER_PLANS_PATH } from "@/lib/marketingFacts";
+import pageDates from "@/lib/pageDates.json";
 
-// Honest per-page last-modified dates (YYYY-MM-DD). Search engines treat
-// <lastmod> as a recrawl hint, so it has to be truthful: bump a page's date
-// only when its content meaningfully changes. (Regenerating `new Date()` on
-// every request made every page look freshly edited at all times, which Google
-// learns to discount.) New routes default to the most recent site-wide update.
-//
-// Static routes only. An SEO landing page carries its own date on its entry
-// in SEO_LANDING_PAGES and overrides this map, so a slug listed here would be
-// read by nobody and drift quietly out of date.
-const LAST_MODIFIED: Record<string, string> = {
-  "/": "2026-10-10",
-  "/how-it-works": "2026-09-09",
-  "/features": "2026-10-05",
-  "/faq": "2026-10-10",
-  "/about": "2026-09-09",
-  "/pricing": "2026-10-10",
-  "/privacy": "2026-12-01",
-  "/terms": "2026-12-01",
-  "/gift": "2026-12-02",
-};
-
-const DEFAULT_LAST_MODIFIED = "2026-07-08";
+// When each page's content last meaningfully changed. Google uses <lastmod> only
+// while it proves accurate, and IndexNow (app/api/indexnow) submits a page when
+// it moves, so a stale date hides an update from both. These used to be typed by
+// hand and 31 of 36 landing pages had drifted by December 2026. Now
+// lib/pageDates.test.tsx fails when a page's content changes and its entry
+// doesn't; `npm run seo:dates` writes it. A page with no entry gets no
+// <lastmod>, never a guessed one.
+const PAGE_DATES: Record<string, { modified: string }> = pageDates;
 
 // Static, indexable routes. The supporting pages come straight from NAV_LINKS so
 // the sitemap and the site navigation can never drift apart. When public recipe
@@ -34,8 +21,6 @@ const staticRoutes: {
   path: string;
   priority: number;
   changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"];
-  /** Overrides LAST_MODIFIED. Landing pages carry their own review date. */
-  lastModified?: string;
 }[] = [
   { path: "/", priority: 1, changeFrequency: "weekly" },
   ...NAV_LINKS.map((link) => ({
@@ -59,16 +44,13 @@ const staticRoutes: {
     path: `/${page.slug}`,
     priority: page.intent === "Utility SEO" ? 0.85 : 0.75,
     changeFrequency: "monthly" as const,
-    // A reviewed page's <lastmod> is the date we actually signed it off; the
-    // rest keep the site-wide default rather than claiming a fresh edit.
-    lastModified: page.contentUpdated ?? page.copyReviewed,
   })),
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return staticRoutes.map(({ path, priority, changeFrequency, lastModified }) => ({
+  return staticRoutes.map(({ path, priority, changeFrequency }) => ({
     url: absoluteUrl(path),
-    lastModified: lastModified ?? LAST_MODIFIED[path] ?? DEFAULT_LAST_MODIFIED,
+    lastModified: PAGE_DATES[path]?.modified,
     changeFrequency,
     priority,
   }));
