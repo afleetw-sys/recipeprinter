@@ -499,7 +499,35 @@ export function MobilePagesPanel({
       }
       const head = hit?.closest<HTMLElement>("[data-drop-section]");
       if (head) return { sectionId: head.dataset.dropSection! };
-      return null;
+      return hit ? besideTile(hit, x, y) : null;
+    };
+    // Empty space around the recipes, as the desktop organizer takes it: past
+    // the last one is the end, a gap between two is the nearer one's side.
+    // Before this a drop there snapped back (2026-12-22 recording).
+    const besideTile = (hit: Element, x: number, y: number) => {
+      const held = dragState.current;
+      const tiles = Array.from(scroller.querySelectorAll<HTMLElement>("[data-drop-recipe]"));
+      const end = tiles[tiles.length - 1];
+      const group = end?.closest(".recipe-pages-view__group");
+      if (!held || !end || !group) return null;
+      // Below the recipes counts only when nothing else is listed there.
+      const below =
+        !group.nextElementSibling && scroller.contains(hit) && y > group.getBoundingClientRect().bottom;
+      if (!group.contains(hit) && !below) return null;
+      // Over the spot it was lifted from: it stays.
+      if (hit.closest("li")?.contains(held.tile)) return null;
+      const others = tiles
+        .filter((tile) => tile.dataset.dropRecipe !== held.id)
+        .map((tile) => ({ id: tile.dataset.dropRecipe!, box: tile.getBoundingClientRect() }));
+      const last = others[others.length - 1];
+      if (!last) return null;
+      if (y > last.box.bottom || (y >= last.box.top && x > last.box.right)) {
+        return end.dataset.dropRecipe === held.id ? null : { recipeId: last.id, after: true };
+      }
+      const distance = ({ box }: (typeof others)[number]) =>
+        Math.hypot(Math.max(box.left - x, 0, x - box.right), Math.max(box.top - y, 0, y - box.bottom));
+      const near = others.reduce((best, tile) => (distance(tile) < distance(best) ? tile : best));
+      return { recipeId: near.id, after: x > near.box.left + near.box.width / 2 };
     };
     const autoScroll = () => {
       const state = dragState.current;
