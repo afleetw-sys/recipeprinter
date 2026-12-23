@@ -148,6 +148,68 @@ describe("combineConflictingBooks", () => {
     expect(outcome.kind).toBe("clash");
   });
 
+  /**
+   * Order and place are changes too. The combine runs without asking
+   * (app/print/state/autoCombine.ts), so an order it can't keep has to be a
+   * clash, never one side's quietly dropped.
+   */
+  describe("order and chapters", () => {
+    const d = recipe("d");
+    const all = [a, b, c, d];
+    const inOrder = (order: string) => [...order].map((id) => all.find((item) => item.id === id)!);
+    const cards = (order: string) => book(inOrder(order), []);
+    const chapters = (layout: Record<string, string>) =>
+      book(inOrder(Object.values(layout).join("")), Object.entries(layout).map(([id, held]) => ({ id, title: id, itemIds: [...held] })));
+    const shape = (state: BookState) => Object.fromEntries(state.meta.sections.map((section) => [section.id, section.itemIds.join("")]));
+
+    it("keeps an order changed on one side only, whichever side", () => {
+      for (const [start, moved] of [
+        [cards("abc"), cards("cab")],
+        [chapters({ s1: "abc" }), chapters({ s1: "cab" })],
+      ] as const) {
+        expect(ids(combined({ base: start, here: moved, there: start })).join("")).toBe("cab");
+        expect(ids(combined({ base: start, here: start, there: moved })).join("")).toBe("cab");
+      }
+      const start = chapters({ s1: "ab", s2: "c" });
+      const swapped = chapters({ s2: "c", s1: "ab" });
+      expect(Object.keys(shape(combined({ base: start, here: swapped, there: start })))).toEqual(["s2", "s1"]);
+      expect(Object.keys(shape(combined({ base: start, here: start, there: swapped })))).toEqual(["s2", "s1"]);
+    });
+
+    it("keeps cards reordered here when only the saved copy has them in a chapter", () => {
+      // The page builds a card job's one untitled chapter; a save writes it out.
+      const there = chapters({ s1: "abc" });
+      expect(ids(combined({ base: cards("abc"), here: cards("cab"), there })).join("")).toBe("cab");
+      expect(ids(combined({ base: cards("abc"), here: cards("abc"), there: chapters({ s1: "cab" }) })).join("")).toBe("cab");
+      expect(combineConflictingBooks({ base: cards("abc"), here: cards("cab"), there: chapters({ s1: "bac" }) }).kind).toBe("clash");
+    });
+
+    it("keeps an order changed here with a recipe added there", () => {
+      const t1 = recipe("t1");
+      const there = book([a, b, c, t1], [{ id: "s1", title: "s1", itemIds: ["a", "b", "c", "t1"] }]);
+      const result = combined({ base: chapters({ s1: "abc" }), here: chapters({ s1: "cab" }), there });
+      expect(result.meta.sections[0]!.itemIds.filter((id) => id !== "t1")).toEqual(["c", "a", "b"]);
+      expect(ids(result)).toContain("t1");
+    });
+
+    it("keeps a recipe moved here out of a chapter the other side also changed", () => {
+      const start = chapters({ s1: "abc", s2: "d" });
+      const here = chapters({ s1: "ac", s2: "db" });
+      const there = chapters({ s1: "cab", s2: "d" });
+      expect(shape(combined({ base: start, here, there }))).toEqual({ s1: "ca", s2: "db" });
+      expect(shape(combined({ base: start, here: there, there: here }))).toEqual({ s1: "ca", s2: "db" });
+    });
+
+    it.each([
+      ["the same cards reordered both ways", cards("abc"), cards("cab"), cards("bac")],
+      ["the same chapter reordered both ways", chapters({ s1: "abc" }), chapters({ s1: "cab" }), chapters({ s1: "bac" })],
+      ["a recipe moved to different chapters", chapters({ s1: "ab", s2: "c", s3: "d" }), chapters({ s1: "a", s2: "cb", s3: "d" }), chapters({ s1: "a", s2: "c", s3: "db" })],
+      ["the chapters reordered both ways", chapters({ s1: "a", s2: "b", s3: "c" }), chapters({ s3: "c", s1: "a", s2: "b" }), chapters({ s2: "b", s1: "a", s3: "c" })],
+    ])("asks when there is a real clash: %s", (_label, start, here, there) => {
+      expect(combineConflictingBooks({ base: start, here, there }).kind).toBe("clash");
+    });
+  });
+
   it("counts what each answer to the prompt would throw away", () => {
     const outcome = combineConflictingBooks({
       base,

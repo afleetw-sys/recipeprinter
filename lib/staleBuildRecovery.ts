@@ -1,27 +1,10 @@
 import { claimChunkErrorReload, isChunkLoadError } from "@/lib/printErrorRecovery";
-import { onWorkSettled, workInProgress } from "@/lib/workInProgress";
+import { nothingInHand, onSettling } from "@/lib/quietMoment";
 import { workingCopyStored } from "@/lib/workingCopyStored";
-
-/** How long after the last thing in hand settles before reloading: a field's
-    edit commits on blur, and the tab writes its copy (sessionStorage) on the
-    next render or the copy's short throttle. */
-const AFTER_EDIT_MS = 500;
-
-function editing(): boolean {
-  const active = document.activeElement as HTMLElement | null;
-  if (!active || active === document.body) return false;
-  return active.isContentEditable || active.matches("input, textarea, select");
-}
-
-/** A dialog or sheet holds its draft (a cover being written, a theme being
-    tried) in its own state until it is applied. */
-function dialogOpen(): boolean {
-  return Boolean(document.querySelector('[aria-modal="true"], dialog[open]'));
-}
 
 /** Whether reloading now would lose nothing the cook has in hand. */
 function safeToReload(): boolean {
-  return !editing() && !dialogOpen() && workInProgress().length === 0 && workingCopyStored();
+  return nothingInHand() && workingCopyStored();
 }
 
 /**
@@ -51,17 +34,11 @@ function safeToReload(): boolean {
  */
 export function installStaleBuildRecovery(): () => void {
   let pending = false;
-  let timer: number | undefined;
 
   const tryReload = () => {
     if (!pending || !safeToReload()) return;
     pending = false;
     if (claimChunkErrorReload()) window.location.reload();
-  };
-  const tryAfterSettling = () => {
-    if (!pending) return;
-    window.clearTimeout(timer);
-    timer = window.setTimeout(tryReload, AFTER_EDIT_MS);
   };
   const onFailure = (failure: unknown) => {
     if (!(failure instanceof Error) || !isChunkLoadError(failure)) return;
@@ -75,15 +52,12 @@ export function installStaleBuildRecovery(): () => void {
   window.addEventListener("unhandledrejection", onRejection);
   // Leaving a field or closing a dialog (focus leaves it), or the tab's copy
   // storing again on a later edit.
-  document.addEventListener("focusout", tryAfterSettling);
   document.addEventListener("visibilitychange", tryReload);
-  const stopWatchingWork = onWorkSettled(tryAfterSettling);
+  const stopSettling = onSettling(tryReload);
   return () => {
-    window.clearTimeout(timer);
-    stopWatchingWork();
+    stopSettling();
     window.removeEventListener("error", onError);
     window.removeEventListener("unhandledrejection", onRejection);
-    document.removeEventListener("focusout", tryAfterSettling);
     document.removeEventListener("visibilitychange", tryReload);
   };
 }
