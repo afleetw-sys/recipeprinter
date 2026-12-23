@@ -149,19 +149,19 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
    */
   function renderProjectCenter() {
     return (
-      <div className="rp-project-middle">
       <div className="rp-project-center">
-        {(savedToProfile || !cookPilotUser) && <ProjectTitle name={projectName()} onRename={renameProject} />}
+        {/* The name, and small and light under it alone, where these recipes
+            came from (Amelia, 2026-12-23). */}
+        <div className="rp-project-names">
+          {(savedToProfile || !cookPilotUser) && <ProjectTitle name={projectName()} onRename={renameProject} />}
+          {madeFrom && <MadeFromLine madeFrom={madeFrom} onOpen={openSavedProject} />}
+        </div>
         {/* How many recipes, beside the name, cards and cookbooks alike
             (Amelia, 2026-12-22): a quiet badge, not a heading. */}
         {recipeCount > 0 && (
           <span className="rp-project-count">{recipeCount === 1 ? "1 recipe" : `${recipeCount} recipes`}</span>
         )}
         {renderSaveControl("header")}
-      </div>
-      {/* Where these recipes came from, small and light under the name
-          (Amelia, 2026-12-23). */}
-      {madeFrom && <MadeFromLine madeFrom={madeFrom} onOpen={openSavedProject} />}
       </div>
     );
   }

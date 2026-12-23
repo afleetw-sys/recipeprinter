@@ -15243,15 +15243,21 @@ button.rp-project-title:hover {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* The name's row, and under it which project it was made from. */
-.rp-project-middle {
+/* The name, and under it which project it was made from: a column of their
+   own, so the count and the save cloud stay beside both. */
+.rp-project-names {
   display: flex;
   flex-direction: column;
   align-items: center;
   min-width: 0;
 }
-.rp-made-from {
+/* Shortens with an ellipsis, never running over the count beside it. */
+.rp-project-names > .rp-project-title {
   max-width: 100%;
+}
+.rp-made-from {
+  /* A long name ends in an ellipsis here, never widening the bar. */
+  max-width: min(16rem, 100%);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -15276,6 +15282,7 @@ a.rp-made-from__name:focus-visible {
   border-radius: 2px;
 }
 .rp-made-from--menu {
+  max-width: 100%;
   font-size: var(--cp-fs-small);
 }
 .rp-made-from--menu .rp-made-from__text {
@@ -15327,7 +15334,8 @@ a.rp-made-from__name:focus-visible {
   outline-offset: 1px;
 }
 .rp-project-title__field {
-  width: min(22rem, 100%);
+  width: 22rem;
+  max-width: 100%;
   border: 1px solid var(--cp-line-strong);
   background: var(--cp-card);
   cursor: text;

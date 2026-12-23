@@ -26,6 +26,8 @@ export function MadeFromLine({
 }) {
   const link = {
     href: savedProjectHref(madeFrom.id),
+    // The whole name, when the line cuts it short.
+    title: madeFrom.name,
     onClick: (event: MouseEvent) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
