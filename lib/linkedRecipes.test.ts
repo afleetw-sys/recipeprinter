@@ -4,7 +4,6 @@ import {
   applyRemoteFields,
   changedFields,
   fieldPrints,
-  madeFromLinks,
   mergeLinked,
   recipeToShare,
 } from "@/lib/linkedRecipes";
@@ -154,20 +153,5 @@ describe("a copy read back from the account", () => {
     const slimmed = { ...full, ingredients: [{ raw: "2 cups flour" } as Recipe["ingredients"][number]] };
     expect(changedFields(slimmed, fieldPrints(full))).toEqual([]);
     expect(mergeLinked(slimmed, fieldPrints(full), full).pushes).toBe(false);
-  });
-});
-
-describe("madeFromLinks: which project recipes made before 2026-12-23 came from", () => {
-  const linked = (id: string) => ({ recipe: base, link: { id, rev: 1, base: {} } });
-  const plain = { recipe: base };
-  it.each([
-    ["cards printed from a book", [linked("book_a"), linked("book_b")], "cards", "book"],
-    ["with one of the cook's own added", [linked("book_a"), linked("book_b"), plain], "cards", "book"],
-    ["one borrowed recipe doesn't claim a book", [linked("book_a"), plain, plain], "cards", null],
-    ["the book itself came from nowhere", [linked("book_a"), linked("book_b")], "book", null],
-    ["a project that no longer exists", [linked("gone_a")], "cards", null],
-    ["nothing linked", [plain], "cards", null],
-  ] as const)("%s", (_name, items, self, expected) => {
-    expect(madeFromLinks(items, ["book", "cards"], self)).toBe(expected);
   });
 });

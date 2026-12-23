@@ -15243,66 +15243,6 @@ button.rp-project-title:hover {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* The name, and under it which project it was made from: a column of their
-   own, on one left edge (Amelia, 2026-12-23), so the count and the save cloud
-   stay beside both. */
-.rp-project-names {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-width: 0;
-}
-/* Shortens with an ellipsis, never running over the count beside it. */
-.rp-project-names > .rp-project-title {
-  max-width: 100%;
-}
-/* In by the name's own border and padding, so their words line up, and up
-   over the padding below it, so the two read as one (Amelia, 2026-12-23). */
-.rp-project-names > .rp-project-title + .rp-made-from {
-  margin-top: -6px;
-}
-.rp-project-names > .rp-made-from {
-  padding-left: calc(var(--cp-space-2) + 1px);
-}
-.rp-made-from {
-  /* A long name ends in an ellipsis here, never widening the bar. */
-  max-width: min(16rem, 100%);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-label);
-  font-weight: 400;
-  line-height: 1.3;
-}
-a.rp-made-from__name {
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-color: var(--cp-line-strong);
-  text-underline-offset: 2px;
-}
-a.rp-made-from__name:hover {
-  color: var(--cp-ink);
-  text-decoration-color: currentColor;
-}
-a.rp-made-from__name:focus-visible {
-  outline: var(--cp-focus-ring);
-  outline-offset: 1px;
-  border-radius: 2px;
-}
-.rp-made-from--menu {
-  max-width: 100%;
-  font-size: var(--cp-fs-small);
-}
-.rp-made-from--menu .rp-made-from__text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.rp-made-from--menu .rp-made-from__name {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
 /* The recipe count beside the name: a quiet chip, flat, with the controls'
    corner, in the panel's caption size (Amelia, 2026-12-22). */
 .rp-project-count {
@@ -15343,8 +15283,7 @@ a.rp-made-from__name:focus-visible {
   outline-offset: 1px;
 }
 .rp-project-title__field {
-  width: 22rem;
-  max-width: 100%;
+  width: min(22rem, 100%);
   border: 1px solid var(--cp-line-strong);
   background: var(--cp-card);
   cursor: text;

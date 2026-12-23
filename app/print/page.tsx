@@ -1011,7 +1011,7 @@ function PrintPage() {
   /* ── Linked recipes ──────────────────────────────────────────────────────
      An edit in a cookbook is offered to the cards made from it, and the other
      way round (app/print/state/linkedRecipes.ts). */
-  const { linkedUpdates, madeFrom } = usePrintLinkedRecipes({
+  const { linkedUpdates } = usePrintLinkedRecipes({
     uid: cookPilotUser?.uid ?? null,
     savedProjectId: savedToProfile ? savedProjectId : null,
     ready: queue.hydrated && !projectLoading && projectAttachChecked && items !== null,
@@ -1021,7 +1021,7 @@ function PrintPage() {
 
   const { savedRecipesSource } = useSavedRecipesSource({ cookPilotUser, cookbookProjectId });
 
-  const { setPrintCardsInitialIds, setPrintCardsOpen, makeCookbookFromCards, printCardsOpen, printCardsInitialIds, printRecipesAsCards, printOneOnItsOwn, openSavedProject } = useCardsAndCookbook({ cookPilotUser, cookbookMode, recipeCount, fieldSwitches, proBookMember, savedToProfile, cookbookProjectId, ownPhotosOnly, autosaveEnabledForCurrentMode, currentLayoutSettings, handleSaveProject, leavingHomeRef, router, openBookBought });
+  const { setPrintCardsInitialIds, setPrintCardsOpen, makeCookbookFromCards, printCardsOpen, printCardsInitialIds, printRecipesAsCards, printOneOnItsOwn } = useCardsAndCookbook({ cookPilotUser, cookbookMode, recipeCount, fieldSwitches, proBookMember, savedToProfile, cookbookProjectId, ownPhotosOnly, autosaveEnabledForCurrentMode, currentLayoutSettings, handleSaveProject, leavingHomeRef, router, openBookBought });
   const cookbookInstead = useCookbookInstead({ cookbookMode, recipeCount, signedIn: Boolean(cookPilotUser), makeCookbook: makeCookbookFromCards, proBusy, setProUpgradeTrigger, continueProCheckout, setShowProUpgradeDialog, price: cookbookPrice, fullPrice: cookbookFullPrice, discount: cookbookOffer.discount, partner: isPartner });
 
   /** Opens "Print as recipe cards" with every recipe ticked, or just these
@@ -1125,7 +1125,7 @@ function PrintPage() {
   // in a cookbook there's nothing behind this trigger and it stays hidden.
   const hasPrintSettingsFields =
     !projectMeta.meta.cookbookMode && (hasRecipeBackSide || cardSize === "card-6x4");
-  const { signInIntro, renderProUpgradeButton, renderProjectCenter, renderMoreMenu, renderPhoneSaveControl } = useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, onNothingToSave: () => openAddRecipeBelow(), recipeCount, makeCookbookOffered: cookbookInstead.makeOffered, openPrintAsCards, openMakeCookbook: cookbookInstead.openMake, editHistory, currentPlan: planOf(owned), place, saleLive, openProUpgradeDialog, madeFrom, openSavedProject });
+  const { signInIntro, renderProUpgradeButton, renderProjectCenter, renderMoreMenu, renderPhoneSaveControl } = useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, onNothingToSave: () => openAddRecipeBelow(), recipeCount, makeCookbookOffered: cookbookInstead.makeOffered, openPrintAsCards, openMakeCookbook: cookbookInstead.openMake, editHistory, currentPlan: planOf(owned), place, saleLive, openProUpgradeDialog });
 
 
   // "New cookbook" was chosen back in the library. Honour it here, on arrival —

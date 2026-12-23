@@ -86,7 +86,6 @@ const UNTRACKED_META_KEYS = new Set([
   "cookbookIntent",
   "cookbookBornFresh",
   "cardsFromCookbook",
-  "madeFromProjectId",
   "bookFromCards",
   "fillFromProjectId",
   "fillFromLinked",

@@ -30,7 +30,7 @@ async function linkedRecordsText(request: APIRequestContext, uid: string): Promi
 
 const servings = (page: Page) => selectedPage(page).getByRole("textbox", { name: "Servings", exact: true });
 
-test("cards printed from a book say so, and an edit on one is offered to the book, never made there", async ({
+test("cards printed from a book are named after it, and an edit on one is offered to the book, never made there", async ({
   page,
   request,
 }) => {
@@ -75,14 +75,10 @@ test("cards printed from a book say so, and an edit on one is offered to the boo
   // The cards are saved as their own project, beside the book, with one recipe.
   await expect.poll(async () => (await savedProjectIds(request, uid)).length).toBe(2);
 
-  // Named after the book (its cover's title), and under the name: the book they came from, which one press opens.
+  // Named after the book (its cover's title).
   await saved(page);
-  const from = page.getByRole("banner").locator(".rp-made-from a");
-  await expect(from).toHaveAttribute("href", `/print?project=${projectId}`);
-  const bookName = (await from.innerText()).trim();
-  await expect(page.getByRole("button", { name: `Recipe cards from ${bookName}, rename` })).toBeVisible();
-  await from.click();
-  await expect(page).toHaveURL(new RegExp(`/print\\?project=${projectId}`));
+  await expect(page.getByRole("button", { name: /^Recipe cards from .+, rename$/ })).toBeVisible();
+  await page.goto(`/print?project=${projectId}`);
   await deckSettled(page);
 
   // The book asks first. Its recipe is untouched until the cook says yes.
@@ -93,8 +89,6 @@ test("cards printed from a book say so, and an edit on one is offered to the boo
   await offer.getByRole("button", { name: "Apply changes" }).click();
   await expect(servings(page)).toHaveValue("7");
   await expect(offer).toHaveCount(0);
-  // The book came from nowhere, so it says nothing under its name.
-  await expect(page.locator(".rp-made-from")).toHaveCount(0);
   await saved(page);
   expect(await savedProjectIds(request, uid)).toHaveLength(2);
 });

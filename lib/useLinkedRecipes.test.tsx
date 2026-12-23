@@ -27,7 +27,6 @@ function open() {
     const linked = useLinkedRecipes({
       uid: "cook",
       savedProjectId: "cards",
-      madeFromProjectId: "book",
       ready: true,
       items,
       getQueue: () => items,
@@ -47,7 +46,7 @@ describe("useLinkedRecipes", () => {
   ] as const)("offers the change, and %s leaves servings at %i", async (answer, servings) => {
     const { result } = open();
     await waitFor(() => expect(result.current.offers).toHaveLength(1));
-    await waitFor(() => expect(result.current.madeFrom).toEqual({ id: "book", name: "Family Cookbook" }));
+    await waitFor(() => expect(result.current.projectNames).toEqual({ book: "Family Cookbook" }));
     expect(result.current.items).toBe(start);
 
     // A check is out, holding the question, when the cook answers it.

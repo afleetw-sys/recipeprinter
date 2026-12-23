@@ -180,7 +180,6 @@ describe("a saved book reopens with every part it was saved with", () => {
   const book: Required<Omit<ProjectMeta, Transient>> = {
     projectId: "proj-1",
     sourceProjectId: "older-1",
-    madeFromProjectId: "cards-1",
     projectTitle: "Ruth's book",
     cover: { title: "Our Favorite Recipes", subtitle: "Again", author: "The Wingers", edition: "2026", template: "bistro" },
     backCover: { title: "", blurb: "Thanks for cooking", author: "From us", template: "bistro" },

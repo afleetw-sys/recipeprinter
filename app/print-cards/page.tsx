@@ -38,7 +38,7 @@ export default function PrintCardsPage() {
   useEffect(() => {
     if (done.current || !hydrated || !metaHydrated) return;
     done.current = true;
-    const cardsSource = sessionStore.getJson<{ projectId: string; title?: string }>(CARDS_SOURCE_KEY);
+    const cardsSource = sessionStore.getJson<{ title?: string }>(CARDS_SOURCE_KEY);
     sessionStore.remove(CARDS_SOURCE_KEY);
     // Reached without the recipes (a reload of this address, Back): there is
     // nothing to print, so the book is left exactly as it was.
@@ -96,7 +96,7 @@ export default function PrintCardsPage() {
     }
     const fieldSwitches = sessionStore.getJson<FieldSwitches>(CARDS_FROM_COOKBOOK_KEY) ?? undefined;
     sessionStore.remove(CARDS_FROM_COOKBOOK_KEY);
-    startNewProject({ cardsFromCookbook: true, madeFrom: cardsSource?.projectId, title: cardsSource?.title, fieldSwitches });
+    startNewProject({ cardsFromCookbook: true, title: cardsSource?.title, fieldSwitches });
     router.replace("/print");
   }, [hydrated, metaHydrated, items, meta, clear, startNewProject, router]);
 

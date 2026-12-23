@@ -7,7 +7,6 @@ import {
   applyRemoteFields,
   declineOffer,
   hasLocalChanges,
-  madeFromLinks,
   undoneOffer,
   type AcceptedOffer,
 } from "@/lib/linkedRecipes";
@@ -42,7 +41,6 @@ const NAME_TRIES = 3;
 export function useLinkedRecipes({
   uid,
   savedProjectId,
-  madeFromProjectId,
   ready,
   items,
   getQueue,
@@ -51,8 +49,6 @@ export function useLinkedRecipes({
   uid: string | null;
   /** The project's id once it is saved to the account, else null. */
   savedProjectId: string | null;
-  /** The project this one was made from, when it remembers. */
-  madeFromProjectId: string | null;
   /** The project has loaded: its items are the ones to check. */
   ready: boolean;
   /** The project's recipes. */
@@ -62,8 +58,8 @@ export function useLinkedRecipes({
 }) {
   const [offers, setOffers] = useState<LinkedOffer[]>([]);
   const [projectNames, setProjectNames] = useState<Record<string, string>>({});
-  const latest = useRef({ uid, savedProjectId, madeFromProjectId, ready, items, getQueue, commitQueue });
-  latest.current = { uid, savedProjectId, madeFromProjectId, ready, items, getQueue, commitQueue };
+  const latest = useRef({ uid, savedProjectId, ready, items, getQueue, commitQueue });
+  latest.current = { uid, savedProjectId, ready, items, getQueue, commitQueue };
   const running = useRef(false);
   const again = useRef(false);
   /** Moves on when the cook answers, so a check already under way can't bring
@@ -142,13 +138,6 @@ export function useLinkedRecipes({
       }
       setOffers(result.offers);
       const ids = result.offers.flatMap((offer) => (offer.from ? [offer.from] : []));
-      if (current.madeFromProjectId) ids.push(current.madeFromProjectId);
-      // Made before that was remembered: the names say which project a link's
-      // record is named after (`madeFromLinks`).
-      else if (linkedHere && names.current.uid !== current.uid) {
-        const link = current.items.find((item) => item.link)!.link!;
-        if (!current.savedProjectId || !link.id.startsWith(`${current.savedProjectId}_`)) ids.push(link.id);
-      }
       await loadNames(current.uid, Array.from(new Set(ids)));
     } catch (error) {
       // Best effort, like autosave's flush: the copy keeps the edit, and its
@@ -217,15 +206,11 @@ export function useLinkedRecipes({
 
   // A recipe deleted since has nothing left to update.
   const live = offers.filter((offer) => items?.some((item) => item.id === offer.itemId));
-  const madeFromId = madeFromProjectId ?? madeFromLinks(items ?? [], Object.keys(projectNames), savedProjectId);
-  const madeFromName = madeFromId ? projectNames[madeFromId] : undefined;
 
   return {
     offers: live,
     projectNames,
     apply: useCallback(() => answer(true), [answer]),
     decline: useCallback(() => answer(false), [answer]),
-    /** The saved project these recipes came from, while it still exists. */
-    madeFrom: madeFromId && madeFromName ? { id: madeFromId, name: madeFromName } : null,
   };
 }

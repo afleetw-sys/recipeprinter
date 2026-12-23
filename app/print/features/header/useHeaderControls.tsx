@@ -15,7 +15,6 @@ import { track } from "@/lib/analytics";
 import { CrownIcon, ICON_SIZE } from "@/components/icons";
 import { type FoldedSave, PrintMoreMenu } from "@/components/print/PrintMoreMenu";
 import { ProjectTitle } from "@/components/print/ProjectTitle";
-import { type MadeFrom, MadeFromLine } from "@/components/print/MadeFromLine";
 import { SaveCloudButton } from "@/components/print/SaveCloudButton";
 import { User } from "firebase/auth";
 import { useBookIdentityStore, usePageDialogsStore, usePrintJobStore, useProjectMetaStore, useSaveStateStore } from "@/app/print/state/stores";
@@ -39,12 +38,9 @@ export interface HeaderControlsDeps {
   place: Place;
   saleLive: boolean;
   openProUpgradeDialog: (trigger: string) => void;
-  /** The project this one was made from, while it's still in Projects. */
-  madeFrom?: MadeFrom | null;
-  openSavedProject?: (id: string) => void;
 }
 
-export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, onNothingToSave, recipeCount, makeCookbookOffered, openPrintAsCards, openMakeCookbook, editHistory, currentPlan, place, saleLive, openProUpgradeDialog, madeFrom = null, openSavedProject = () => {} }: HeaderControlsDeps) {
+export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, onNothingToSave, recipeCount, makeCookbookOffered, openPrintAsCards, openMakeCookbook, editHistory, currentPlan, place, saleLive, openProUpgradeDialog }: HeaderControlsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cookPilotLoginReason } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -150,12 +146,7 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
   function renderProjectCenter() {
     return (
       <div className="rp-project-center">
-        {/* The name, and small and light under it alone, where these recipes
-            came from (Amelia, 2026-12-23). */}
-        <div className="rp-project-names">
-          {(savedToProfile || !cookPilotUser) && <ProjectTitle name={projectName()} onRename={renameProject} />}
-          {madeFrom && <MadeFromLine madeFrom={madeFrom} onOpen={openSavedProject} />}
-        </div>
+        {(savedToProfile || !cookPilotUser) && <ProjectTitle name={projectName()} onRename={renameProject} />}
         {/* How many recipes, beside the name, cards and cookbooks alike
             (Amelia, 2026-12-22): a quiet badge, not a heading. */}
         {recipeCount > 0 && (
@@ -228,8 +219,6 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
           savedAt: lastSavedAt,
           name: projectName(),
           onRename: renameProject,
-          madeFrom,
-          onOpenProject: openSavedProject,
         })}
       </>
     );

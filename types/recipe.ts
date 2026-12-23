@@ -718,11 +718,6 @@ export interface CookbookFrontMatter {
 }
 
 export interface PrintProjectSettings {
-  /** The project this one was made from: the cookbook these cards were printed
-      from, or the cards this cookbook was made from. For the "From …" line
-      under its name. Absent on projects made before 2026-12-23, which work it
-      out from their recipes (`madeFromLinks`). */
-  madeFromProjectId?: string;
   cardSize: PrintCardSize;
   template: RecipePrintTemplate;
   doubleSided: boolean;
