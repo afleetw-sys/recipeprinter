@@ -162,7 +162,7 @@ export function SiteHeader({
           more than the logo needs. Top to the hairline's line, as /print's
           bar centres its buttons (6px above, 7 below). */}
       {phoneCenter && (
-        <div className="pointer-events-none absolute inset-x-0 top-0 bottom-px hidden px-[58px] max-[820px]:flex justify-center">
+        <div className="rp-phone-center pointer-events-none absolute inset-x-0 top-0 bottom-px hidden px-[58px] max-[820px]:flex justify-center">
           <div className="pointer-events-auto flex h-full w-full min-w-0 justify-center">{phoneCenter}</div>
         </div>
       )}

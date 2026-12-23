@@ -2,6 +2,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PrinterWorkspace } from "@/components/PrinterWorkspace";
 import { HomeHeadline, HomeHighlights, HomeKindHeaderTabs, HomeKindPhoneTabs, HomeKindProvider, HomeKindTabs, HomeSubhead } from "@/components/HomeKind";
+import { HomeSnow, HomeSnowToggle } from "@/components/HomeSnow";
 import { homeJsonLd } from "@/lib/seo";
 
 // The homepage is a focused utility: understand what RecipePrinter does and
@@ -17,6 +18,9 @@ export default function Home() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(homeJsonLd()) }}
       />
 
+      {/* Seasonal, this page only; stops by itself (lib/homeSnow.ts). */}
+      <HomeSnow />
+
       <a
         href="#rp-main"
         className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:top-3 focus:left-3 focus:rounded-lg focus:border focus:border-line-strong focus:bg-card focus:px-cp-4 focus:py-cp-2"
@@ -31,7 +35,7 @@ export default function Home() {
           under it: the subhead and the photo strip follow it too, and the
           header carries a small copy of the tabs once they scroll away. */}
       <HomeKindProvider>
-      <SiteHeader sticky chrome="page" center={<HomeKindHeaderTabs />} phoneCenter={<HomeKindPhoneTabs />} />
+      <SiteHeader sticky chrome="page" actions={<HomeSnowToggle />} center={<HomeKindHeaderTabs />} phoneCenter={<HomeKindPhoneTabs />} />
 
       <main id="rp-main" className="flex-1 px-cp-6">
         {/* One measure for every section (Amelia, 2026-12-14): the front door,

@@ -5574,3 +5574,87 @@ html[data-gift-banner-scrolled] .rp-gift-banner__edge {
   }
 }
 
+
+/* The homepage's snow (components/HomeSnow.tsx). Behind everything on the page,
+   so it shows only in the empty space around the content, from the very top of
+   the screen: the header is clear until content scrolls under it. */
+html[data-snow-clear-header] .rp-site-header {
+  background-color: transparent;
+}
+.rp-home-snow {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  animation: rp-snow-in 2.5s ease-out both;
+}
+.rp-home-snow > span {
+  position: absolute;
+  top: -20px;
+  width: var(--size);
+  height: var(--size);
+}
+/* The span is moved by the mouse's wind, this by the falling and swaying. */
+.rp-home-snow i {
+  display: block;
+  /* Pale blue, since white alone disappears on the page. */
+  color: color-mix(in srgb, var(--cp-accent) 60%, var(--cp-card));
+  opacity: var(--fade);
+  animation:
+    rp-snow-fall var(--fall) linear var(--delay) infinite,
+    rp-snow-sway var(--sway-time) ease-in-out var(--delay) infinite alternate;
+}
+.rp-home-snow svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  /* The same thin line on every flake, whatever its size. */
+  stroke-width: 0.8px;
+}
+.rp-home-snow path {
+  vector-effect: non-scaling-stroke;
+}
+@keyframes rp-snow-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rp-snow-fall {
+  to {
+    translate: 0 calc(100vh + 20px);
+  }
+}
+@keyframes rp-snow-sway {
+  from {
+    transform: translateX(calc(var(--sway) * -1)) rotate(var(--tilt));
+  }
+  to {
+    transform: translateX(var(--sway)) rotate(calc(var(--tilt) + 40deg));
+  }
+}
+/* A phone has less empty space, so fewer flakes. */
+@media (max-width: 639.98px) {
+  .rp-home-snow > span:nth-child(2n) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-home-snow {
+    display: none;
+  }
+}
+/* The snow button on a phone: tight against the account, as the bar's middle
+   is the homepage's tabs. On the narrowest phones the tabs move over for it. */
+@media (max-width: 820px) {
+  .rp-snow-toggle {
+    margin-right: calc(var(--cp-space-2) * -1);
+  }
+}
+@media (max-width: 374.98px) {
+  .rp-site-header:has(.rp-snow-toggle) .rp-phone-center {
+    left: -12px;
+    right: 38px;
+  }
+}
