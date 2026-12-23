@@ -428,6 +428,12 @@ type EventProps = {
     meterMs?: number;
   } & ImportTimingProps;
   /**
+   * This browser reaches our site but not Google, so sign-in, imports and
+   * saving can't work on its connection (a VPN, firewall or network filter).
+   * Once per page, when the notice appears (lib/googleReachability).
+   */
+  connection_blocks_google: Record<string, never>;
+  /**
    * The import meter didn't answer in time or answered with an error, so the
    * import went ahead without it (it always fails open).
    */

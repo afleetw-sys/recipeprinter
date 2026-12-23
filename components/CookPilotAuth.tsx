@@ -18,6 +18,7 @@ import {
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import { ensureRecipePrinterAccount } from "@/lib/firebase/recipePrinterAccount";
 import { authFailureCode, friendlyAuthError } from "@/lib/friendlyErrors";
+import { noteGoogleFailure } from "@/lib/googleReachability";
 import { CODE_LIFETIME_MS } from "@/lib/emailCodePending";
 import {
   forgetPendingCode,
@@ -127,6 +128,7 @@ export async function signInWithTrackedProvider(
     if (via === "popup") track("auth_succeeded", { method });
   } catch (err) {
     track("auth_failed", { method, code: authFailureCode(err) });
+    noteGoogleFailure(err);
     // Closing the window is a choice, not a failure: the surface is simply back.
     // It arrives after the controls have already been handed back, or, where the
     // browser never reports focus returning, is what hands them back.
@@ -253,6 +255,7 @@ function resolveRedirectOnce(): void {
     })
     .catch((err) => {
       track("auth_redirect_returned", { outcome: "error", code: authFailureCode(err) });
+      noteGoogleFailure(err);
       publishAuthState({
         redirectError: friendlyAuthError(err, "We couldn't finish signing you in. Please try again."),
       });
@@ -502,6 +505,7 @@ function EmailCodeEntry({
       );
     } catch (err) {
       track("auth_failed", { method: "email_code", code: authFailureCode(err) });
+      noteGoogleFailure(err);
       setError(friendlyAuthError(err, "We couldn't sign you in. Please try again."));
     } finally {
       submittingRef.current = false;
@@ -740,6 +744,7 @@ export function CookPilotLoginForm({
       codeSent(normalizedEmail, result.hasPassword);
     } catch (err) {
       track("auth_email_checked", { outcome: "error", errorCode: authFailureCode(err) });
+      noteGoogleFailure(err);
       setError(friendlyAuthError(err, "We couldn't send a code to that email. Please try again."));
     } finally {
       submittingRef.current = false;
@@ -767,6 +772,7 @@ export function CookPilotLoginForm({
       finish();
     } catch (err) {
       track("auth_failed", { method, code: authFailureCode(err) });
+      noteGoogleFailure(err);
       setError(friendlyAuthError(err, "We couldn't sign in. Please try again."));
     } finally {
       submittingRef.current = false;
