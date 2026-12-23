@@ -488,22 +488,37 @@ export function useRecipeInlineEditor({
   const [editingEdit, setEditingEdit] = useState<RecipeEditSelection | null>(null);
   const [editValue, setEditValue] = useState("");
 
-  // The rich field last typed in, or null when a plain one took over. Its
-  // words are only in the field: `editValue` is what it opened with.
-  const richFieldRef = useRef<HTMLElement | null>(null);
+  // The rich field last typed in, and the line it was open for; null when a
+  // plain one took over. Its words are only in the field: `editValue` is what
+  // it opened with. A line that is only just opening has no field yet, and the
+  // last line's words are not its own.
+  const richFieldRef = useRef<{ field: HTMLElement; line: string } | null>(null);
+  const lineKey = editingEdit ? JSON.stringify([editingEdit.recipeId, editingEdit.target]) : null;
+  const lineKeyRef = useRef(lineKey);
+  lineKeyRef.current = lineKey;
   useEffect(() => {
     const onFocusIn = (event: FocusEvent) => {
       const field = event.target;
       if (!(field instanceof HTMLElement) || !field.closest(".recipe-card")) return;
-      if (field.getAttribute("contenteditable") === "true") richFieldRef.current = field;
+      if (field.getAttribute("contenteditable") === "true")
+        richFieldRef.current = lineKeyRef.current ? { field, line: lineKeyRef.current } : null;
       else if (field.matches("input, textarea")) richFieldRef.current = null;
     };
     document.addEventListener("focusin", onFocusIn);
     return () => document.removeEventListener("focusin", onFocusIn);
   }, []);
+  // A line that closes is done with its field: the same line opened again
+  // starts from what is saved.
+  useEffect(() => {
+    if (!lineKey) richFieldRef.current = null;
+  }, [lineKey]);
+  /** The open line's own rich field, once it has one. */
+  const openRichField = () => (richFieldRef.current?.line === lineKey ? richFieldRef.current.field : null);
   /** What the open field says now. */
-  const typedValue = () =>
-    richFieldRef.current ? readRichField(richFieldRef.current, editingEdit?.target.kind === "noteLine") : editValue;
+  const typedValue = () => {
+    const field = openRichField();
+    return field ? readRichField(field, editingEdit?.target.kind === "noteLine") : editValue;
+  };
   // The edit a plain field was typed in under (`editValue` alone can't say).
   const typedInRef = useRef<RecipeEditSelection | null>(null);
   const changeEditValue = useCallback(
@@ -1070,7 +1085,7 @@ export function useRecipeInlineEditor({
       // Only the page of the spread changed. When that is the same recipe's
       // other page, a line just opened may be on its way there, so only one
       // that was typed in, and has gone from the page, is finished.
-      const rich = richFieldRef.current;
+      const rich = openRichField();
       const typed = rich ? !rich.isConnected && typedValue() !== editValue : typedInRef.current === editingEdit;
       if (editingEdit.recipeId === activeRecipeId && !typed) return;
     } else {

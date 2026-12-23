@@ -233,8 +233,6 @@ export interface ProjectMeta {
       to Projects from the start, even with one recipe (see `keepsItself`):
       the cook made it on purpose, from a book they keep, so it is kept too. */
   cardsFromCookbook?: boolean;
-  /** See `PrintProjectSettings.madeFromProjectId`. */
-  madeFromProjectId?: string;
   /** Made from recipe cards ("Make a cookbook"). Its own dialog explained the
       cookbook before it was made, so the book opens without the welcome. */
   bookFromCards?: boolean;
@@ -1457,7 +1455,6 @@ export function useProjectMetaState() {
     (options: {
       cookbook?: boolean;
       cardsFromCookbook?: boolean;
-      madeFrom?: string;
       /** What it starts out called (`madeFromTitle`). */
       title?: string;
       fieldSwitches?: FieldSwitches;
@@ -1469,7 +1466,6 @@ export function useProjectMetaState() {
         projectId: uid(),
         cardsFromCookbook: options.cardsFromCookbook || undefined,
         projectTitle: options.title,
-        madeFromProjectId: options.madeFrom ?? options.fillFrom?.projectId ?? undefined,
         fieldSwitches: options.fieldSwitches,
         bookFromCards: options.fillFrom ? true : undefined,
         ...(options.fillFrom?.projectId && options.fillFrom.waitingIds.length > 0

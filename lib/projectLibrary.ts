@@ -61,11 +61,6 @@ export function projectListTitle(project: Pick<PrintProjectSummary, "title" | "k
   return project.title || (project.kind === "printProject" ? "Untitled recipe cards" : "Untitled cookbook");
 }
 
-/** Where a saved project opens. */
-export function savedProjectHref(id: string): string {
-  return `/print?project=${encodeURIComponent(id)}`;
-}
-
 /**
  * Whether a saved project may be deleted. A cookbook someone paid for may
  * not: the purchase is kept, so its book is too (Amelia, 2026-11-30). Recipe

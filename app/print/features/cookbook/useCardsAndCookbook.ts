@@ -18,7 +18,6 @@ import { sessionStore } from "@/lib/storage";
 import type { QueueItem, Recipe } from "@/types/recipe";
 import { stashPendingImport } from "@/lib/pendingImport";
 import { madeFromTitle } from "@/lib/project";
-import { savedProjectHref } from "@/lib/projectLibrary";
 import { uid as newItemId } from "@/lib/ids";
 import { BOOK_FROM_CARDS_KEY, CARDS_FROM_COOKBOOK_KEY, CARDS_SOURCE_KEY, recipeToShare, SOLO_CARDS_KEY } from "@/lib/linkedRecipes";
 import { printProjectFingerprint } from "@/lib/printSave";
@@ -27,9 +26,6 @@ import { User } from "firebase/auth";
 import { PrintLayoutSettings } from "@/lib/printProjects";
 import { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { usePageDialogsStore, usePrintJobStore, useProjectMetaStore, useQueueStore, useSaveStateStore, useToastStore } from "@/app/print/state/stores";
-
-/** How long opening another project waits for this one's save. */
-const SAVE_BEFORE_OPENING_MS = 8000;
 
 export interface CardsAndCookbookDeps {
   cookPilotUser: User | null;
@@ -63,8 +59,8 @@ export function useCardsAndCookbook({ cookPilotUser, cookbookMode, recipeCount, 
    * Opens the chosen recipes as a new card job, saved to Projects.
    *
    * Signed in, each recipe joins (or starts) its shared record, so an edit on
-   * a card is offered to the book and the other way round, and the cards say
-   * which book they came from. The copies travel to /print through the ordinary
+   * a card is offered to the book and the other way round, and the cards are
+   * named after the book. The copies travel to /print through the ordinary
    * pending-import hand-off, by way of /print-cards, which sets the book aside
    * the way "New recipe cards" does. The book is saved on the way out, like
    * leaving by the logo. Signed out there is no account to share through, so
@@ -81,7 +77,7 @@ export function useCardsAndCookbook({ cookPilotUser, cookbookMode, recipeCount, 
     // `cardSwitchesFromCookbook`); separate copies start as any new cards do.
     if (copies.some((copy) => copy.link)) sessionStore.setJson(CARDS_FROM_COOKBOOK_KEY, cardSwitchesFromCookbook(fieldSwitches));
     else sessionStore.remove(CARDS_FROM_COOKBOOK_KEY);
-    if (linked) sessionStore.setJson(CARDS_SOURCE_KEY, { projectId: cookbookProjectId, title: madeFromTitle(projectMeta.meta) });
+    if (linked) sessionStore.setJson(CARDS_SOURCE_KEY, { title: madeFromTitle(projectMeta.meta) });
     else sessionStore.remove(CARDS_SOURCE_KEY);
     sessionStore.remove(BOOK_FROM_CARDS_KEY);
     track("print_as_cards", { recipeCount: copies.length, linked: copies.some((copy) => copy.link) });
@@ -187,43 +183,22 @@ export function useCardsAndCookbook({ cookPilotUser, cookbookMode, recipeCount, 
       }),
     );
   }
-  /** Whether leaving now would leave edits the account hasn't got. */
-  function unsavedOnLeave(): boolean {
-    if (!autosaveEnabledForCurrentMode || !queue.items.some((item) => item.status === "ready" && item.recipe)) return false;
-    return shouldSaveOnLeave(
-      {
-        saveInFlight: saveInFlightRef.current,
-        saveQueued: queuedSaveRef.current !== null,
-        lastSavedFingerprint: lastSavedFingerprintRef.current,
-      },
-      () => printProjectFingerprint(items, projectMeta.meta, currentLayoutSettings()),
-    );
-  }
-  /**
-   * Opens another saved project from this one (the "From …" line). Opening it
-   * replaces the working copy this page holds, so what isn't saved yet is saved
-   * first, and a save that doesn't land keeps the cook here.
-   */
-  async function openSavedProject(id: string) {
-    if (unsavedOnLeave()) {
-      void handleSaveProject();
-      const giveUpAt = Date.now() + SAVE_BEFORE_OPENING_MS;
-      while (unsavedOnLeave()) {
-        if (Date.now() > giveUpAt) {
-          showErrorToast("We couldn't save your latest changes, so we kept this open. Please try again.");
-          return;
-        }
-        await new Promise((resolve) => window.setTimeout(resolve, 100));
-      }
-    }
-    window.location.assign(savedProjectHref(id));
-  }
   /** Hands the copies to a new job by way of /print-cards, which sets this
       project aside first, and saves this one on the way out, exactly as
       leaving by the logo does. */
   async function leaveForNewJob(copies: QueueItem[]) {
     if (!(await stashPendingImport({ kind: "ready", recipes: copies }))) throw new Error("Hand-off refused");
-    if (unsavedOnLeave()) void handleSaveProject();
+    if (autosaveEnabledForCurrentMode && queue.items.some((item) => item.status === "ready" && item.recipe)) {
+      const worthSaving = shouldSaveOnLeave(
+        {
+          saveInFlight: saveInFlightRef.current,
+          saveQueued: queuedSaveRef.current !== null,
+          lastSavedFingerprint: lastSavedFingerprintRef.current,
+        },
+        () => printProjectFingerprint(items, projectMeta.meta, currentLayoutSettings()),
+      );
+      if (worthSaving) void handleSaveProject();
+    }
     leavingHomeRef.current = true;
     setPrintCardsOpen(false);
     setCookbookInsteadOpen(null);
@@ -315,5 +290,5 @@ export function useCardsAndCookbook({ cookPilotUser, cookbookMode, recipeCount, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectMeta.meta.fillFromProjectId, cookPilotUser, cookbookMode, openBookBought, proBookMember]);
 
-  return { setPrintCardsInitialIds, setPrintCardsOpen, makeCookbookFromCards, printCardsOpen, printCardsInitialIds, printRecipesAsCards, printOneOnItsOwn, openSavedProject };
+  return { setPrintCardsInitialIds, setPrintCardsOpen, makeCookbookFromCards, printCardsOpen, printCardsInitialIds, printRecipesAsCards, printOneOnItsOwn };
 }

@@ -31,8 +31,8 @@ export const CARDS_FROM_COOKBOOK_KEY = "recipeprinter:cards-from-cookbook:v1";
     to be bought (see `ProjectMeta.fillFromProjectId`). */
 export const BOOK_FROM_CARDS_KEY = "recipeprinter:book-from-cards:v1";
 
-/** "Print as recipe cards" leaves the project the cards were made from, for
-    the "From …" line under their name (`ProjectMeta.madeFromProjectId`). */
+/** "Print as recipe cards" leaves what the cards start out called, after the
+    book they came from (`madeFromTitle`). */
 export const CARDS_SOURCE_KEY = "recipeprinter:cards-source:v1";
 
 /** A paywall's "print just this recipe on its own" (`ProFreeWay` "solo")
@@ -291,24 +291,4 @@ export function undoneOffer(recipe: Recipe, link: RecipeLink, { before, after }:
     declined[key] = after[key]!;
   }
   return withDeclined({ ...link, base }, declined);
-}
-
-/**
- * The project these recipes were made from, for one from before that was
- * remembered (`ProjectMeta.madeFromProjectId`): a shared record is named after
- * the project its recipe was first shared out of (`linkedRecipeId`). Only when
- * most of the recipes came from it, so one borrowed recipe doesn't claim a book.
- */
-export function madeFromLinks(
-  items: ReadonlyArray<{ recipe?: Recipe; link?: RecipeLink }>,
-  projectIds: readonly string[],
-  self: string | null,
-): string | null {
-  const recipes = items.filter((item) => item.recipe);
-  if (self && recipes.some((item) => item.link?.id.startsWith(`${self}_`))) return null;
-  return (
-    projectIds.find(
-      (id) => id !== self && recipes.filter((item) => item.link?.id.startsWith(`${id}_`)).length * 2 > recipes.length,
-    ) ?? null
-  );
 }
