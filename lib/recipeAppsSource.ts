@@ -16,8 +16,18 @@ export function rememberRecipeAppsSource(source: RecipeAppsSourceId | null): voi
   next = source;
 }
 
-/** The next Recipe apps panel opens on Your recipes: the way on for a cook
-    out of imports, whose recipes are theirs to add again without one. */
+const savedListeners = new Set<() => void>();
+
+/** Hears `openSavedRecipesNext`, for a panel that is already open. */
+export function onOpenSavedRecipes(listener: () => void): () => void {
+  savedListeners.add(listener);
+  return () => void savedListeners.delete(listener);
+}
+
+/** The next Recipe apps panel, or the one already open, goes to Your recipes:
+    the way on for a cook out of imports, whose recipes are theirs to add
+    again without one. */
 export function openSavedRecipesNext(): void {
   next = "saved";
+  savedListeners.forEach((listener) => listener());
 }

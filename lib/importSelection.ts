@@ -78,6 +78,16 @@ export function allSelectableSelected(
 }
 
 /**
+ * The recipes of a commit that didn't go in, given how many did. A limit
+ * (free imports, a full project) takes them in order and stops, so they are
+ * the ones after the last that landed. They stay ticked: the paywall or toast
+ * says why, and the cook hasn't lost what they picked.
+ */
+export function turnedAway<T>(sent: readonly T[], landed: number): T[] {
+  return sent.slice(Math.max(0, landed));
+}
+
+/**
  * What to say when a commit brought some of the batch over and not the rest.
  *
  * Adding fifty recipes reads fifty documents, and one of those can fail on its
