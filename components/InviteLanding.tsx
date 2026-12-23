@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -305,6 +306,15 @@ export function InviteLanding({ initialKind }: { initialKind: InviteKind }) {
                 Sign in to claim
               </button>
             </div>
+            {kind === "partner" && (
+              <p className="mt-cp-3 text-center text-cp-small text-ink-soft">
+                Claiming means you agree to the{" "}
+                <Link href="/partner-terms" className="font-semibold text-brand-ink hover:underline">
+                  partner terms
+                </Link>
+                .
+              </p>
+            )}
           </div>
         ) : copy ? (
           <div className="flex flex-col items-center rounded-xl border border-line bg-card px-cp-4 py-cp-5 text-center sm:px-cp-6 sm:py-cp-7">
