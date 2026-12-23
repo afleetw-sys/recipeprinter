@@ -5635,16 +5635,17 @@ html[data-snow-clear-header] .rp-site-header {
     display: none;
   }
 }
-/* The snow button on a phone: tight against the account, as the bar's middle
-   is the homepage's tabs. On the narrowest phones the tabs move over for it. */
+/* The snow button on a phone: as near the account as their 44px tap areas
+   allow (both are drawn at 38px), as the bar's middle is the homepage's tabs.
+   On the narrowest phones the tabs move over for it. */
 @media (max-width: 820px) {
   .rp-snow-toggle {
-    margin-right: calc(var(--cp-space-2) * -1);
+    margin-right: calc(var(--cp-hit-min) - 38px - var(--cp-space-2));
   }
 }
 @media (max-width: 374.98px) {
   .rp-site-header:has(.rp-snow-toggle) .rp-phone-center {
     left: -12px;
-    right: 38px;
+    right: 44px;
   }
 }
