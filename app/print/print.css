@@ -10448,15 +10448,13 @@ textarea.recipe-card__toc-title {
 
 /* On a recipe card the × goes by the line's type too (above). */
 .recipe-card .recipe-card__field-prompt .recipe-card__field-remove svg,
-.recipe-card .recipe-card__editable-line > .recipe-card__field-remove svg,
-.recipe-card [data-field-line] > .recipe-card__field-remove svg {
+.recipe-card .recipe-card__editable-line > .recipe-card__field-remove svg {
   flex: none;
   width: 0.9em;
   height: 0.9em;
 }
 .recipe-card .recipe-card__field-prompt .recipe-card__field-remove,
-.recipe-card .recipe-card__editable-line > .recipe-card__field-remove,
-.recipe-card [data-field-line] > .recipe-card__field-remove {
+.recipe-card .recipe-card__editable-line > .recipe-card__field-remove {
   width: 1.4em;
   height: 1.4em;
   margin: -0.2em 0;

@@ -3317,12 +3317,6 @@ export const CoverFace = memo(function CoverFace({
           }
         >
           {withLineBreaks(text)}
-          {/* Rewording a line is Studio's, but taking one off never is
-              (Amelia, 2026-12-21: nothing printed is forced on anyone). A
-              line only reads fine empty when it has no stand-in. */}
-          {canEdit && !coverOpen && !fallback && (
-            <FieldRemoveButton noun={placeholder} onRemove={() => onChange("")} />
-          )}
         </Tag>
       );
     }
