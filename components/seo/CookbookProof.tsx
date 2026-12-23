@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { PriceText } from "@/components/PriceText";
 import { CustomerQuote } from "@/components/seo/CustomerQuote";
-import { FEATURE_IMAGES, LANDING_IMAGE_QUALITY } from "@/lib/seoAssets";
+import { FEATURE_IMAGES, landingImageQuality } from "@/lib/seoAssets";
 
 /**
  * The sell, straight after the hero on every cookbook page: one finished book,
@@ -124,7 +124,7 @@ export function CookbookProof({
               height={image.height}
               alt={image.alt}
               sizes="(max-width: 1023px) 92vw, 520px"
-              quality={LANDING_IMAGE_QUALITY}
+              quality={landingImageQuality(image)}
               className="w-full rounded-xl object-cover"
               style={{ aspectRatio: "3 / 2", objectPosition: image.objectPosition }}
             />

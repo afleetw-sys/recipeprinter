@@ -6,7 +6,7 @@ import { CookbookStartButton } from "@/components/seo/CookbookStartButton";
 import { PriceText } from "@/components/PriceText";
 import { SectionHeading } from "@/components/seo/LandingFrame";
 import { GIFT_COOKBOOK_PRICE, STUDIO_MONTHLY_PRICE } from "@/lib/marketingFacts";
-import { FEATURE_IMAGES, LANDING_IMAGE_QUALITY } from "@/lib/seoAssets";
+import { FEATURE_IMAGES, landingImageQuality } from "@/lib/seoAssets";
 
 /**
  * A gift page's section after its steps: the two ways to give a cookbook, side by side
@@ -36,7 +36,7 @@ export function GiveCookbookWays({ images }: { images?: { make?: string; gift?: 
               height={book.height}
               alt={book.alt}
               sizes="(max-width: 639px) 92vw, 370px"
-              quality={LANDING_IMAGE_QUALITY}
+              quality={landingImageQuality(book)}
               className="h-full w-full object-cover"
             />
           }
@@ -53,7 +53,7 @@ export function GiveCookbookWays({ images }: { images?: { make?: string; gift?: 
               height={GIFT_CARD_PHOTO.height}
               alt={GIFT_CARD_PHOTO.alt}
               sizes="(max-width: 639px) 92vw, 370px"
-              quality={LANDING_IMAGE_QUALITY}
+              quality={landingImageQuality(GIFT_CARD_PHOTO)}
               className="h-full w-full object-cover"
             />
           }

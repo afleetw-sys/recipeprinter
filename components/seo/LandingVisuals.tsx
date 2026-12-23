@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { ExampleCookbook } from "@/components/seo/ExampleCookbook";
-import { LANDING_IMAGE_QUALITY } from "@/lib/seoAssets";
+import { landingImageQuality } from "@/lib/seoAssets";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PriceText } from "@/components/PriceText";
@@ -88,7 +88,7 @@ export function HeroProductPhoto({
       height={card.height}
       alt={imageAlt ?? card.alt}
       sizes="(max-width: 1023px) 90vw, 460px"
-      quality={LANDING_IMAGE_QUALITY}
+      quality={landingImageQuality(card)}
       priority={priority}
       className={
         isDocument
@@ -309,7 +309,7 @@ export function FeatureRows({
                   height={image.height}
                   alt={feature.imageAlt ?? image.alt}
                   sizes="(max-width: 1023px) 92vw, 520px"
-                  quality={LANDING_IMAGE_QUALITY}
+                  quality={landingImageQuality(image)}
                   className="w-full rounded-xl object-cover"
                   style={{ aspectRatio: PROOF_ASPECT, objectPosition: image.objectPosition }}
                 />
@@ -344,7 +344,7 @@ export function PhotoGallery({ cardKeys }: { cardKeys: string[] }) {
                 height={card.height}
                 alt={card.alt}
                 sizes="(max-width: 640px) 90vw, 380px"
-                quality={LANDING_IMAGE_QUALITY}
+                quality={landingImageQuality(card)}
                 className="aspect-square w-full rounded-lg object-cover"
                 style={{ objectPosition: card.objectPosition ?? "50% 88%" }}
               />

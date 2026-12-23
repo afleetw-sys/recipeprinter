@@ -143,8 +143,7 @@ const nextConfig = {
 
   // Resized images are kept for 31 days rather than Next's 60 seconds. At 60s
   // most landing-page visits and crawls missed the cache and paid for a fresh
-  // resize, which is slower to show and billed by Vercel. Files in public/ are
-  // replaced under a new name or not at all, so a long cache can't go stale.
+  // resize, which is slower to show and billed by Vercel.
   images: {
     minimumCacheTTL: 60 * 60 * 24 * 31,
     // Browser tests only (playwright.config.ts sets it): serve the files as
@@ -167,6 +166,14 @@ const nextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         ],
+      },
+      // A browser keeps the logo, theme art and other site images for a day. Files in public/
+      // are otherwise rechecked on every page load, and each recheck is a metered request. Only a
+      // day, because art is sometimes replaced under the same name: rename a file whose old copy
+      // must not be seen again (theme art that moved, say).
+      {
+        source: "/images/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
       },
       // Staging and every preview stay out of search results, whatever robots.txt a crawler saw.
       ...(appEnvironment === "production"
