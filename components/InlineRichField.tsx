@@ -85,7 +85,10 @@ export function InlineRichField({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    el.focus();
+    // While the deck is on its way to this page, focusing must not scroll as
+    // well: Safari jumped there itself and the page came to rest 54px off, its
+    // toolbar under the top bar (2026-12-23).
+    el.focus({ preventScroll: el.closest("[data-deck-moving]") !== null });
     try {
       // `<b>`/`<i>` rather than `<span style>`: the serializer reads tags, and
       // this is the browser-level switch that decides which one you get.

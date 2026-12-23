@@ -66,7 +66,7 @@ import {
   type PhotoStyle,
   type useProjectMeta,
 } from "@/lib/project";
-import { useDeckMobile, useFollowOpenNote, type useDeckScroller } from "@/lib/useDeckScroller";
+import { useDeckMobile, type useDeckScroller } from "@/lib/useDeckScroller";
 import { PHOTO_SURFACES, isPhotoOpenClick, photoDialogKey, type PhotoPress } from "@/lib/photoOpenGesture";
 import { LineSelectionToolbar } from "@/components/print/LineSelectionToolbar";
 import { TextFieldToolbar } from "@/components/print/TextFieldToolbar"; import { PageStudioCrown } from "@/components/print/StudioFieldGate";
@@ -80,6 +80,7 @@ import { BACK_COVER_NAV_ID } from "@/lib/railPending";
 import { coverSideOf } from "@/lib/pageDeletion";
 import { pendingBookPage } from "@/lib/pendingDeckSlot";
 import { keepCaretKeysInField } from "@/lib/caretKeys";
+import { useAddChapterPhotoPage } from "@/app/print/state/chapterPhotoPage";
 import { useChangeRecipeTipFor } from "@/app/print/state/stores";
 import type { CoverConfig, QueueItem, Section } from "@/types/recipe";
 
@@ -544,7 +545,6 @@ export function PrintDeck(props: PrintDeckProps) {
   } = props;
   const changeRecipeTipFor = useChangeRecipeTipFor(); // Change recipe stays out of More while its tip shows
   const sample = useMemo(() => sampleSheets(sheets), [sheets]); // Drawn wherever you are, for Sizes (lib/deckWindow)
-  useFollowOpenNote(props); // "+ Notes" on a full front opens on the back: turn to it
 
   // The deck element itself, for the page counter: the deck can be replaced
   // while the counter stays mounted, so it is handed the live one.
@@ -1353,15 +1353,10 @@ export function PrintDeck(props: PrintDeckProps) {
       surface: target.closest(PHOTO_SURFACES),
     };
   };
-  /** Gives a chapter its facing image page (seeded from the chapter's own
-      photos when it has any), as the opener's old toolbar button did. */
+  const addChapterPhotoPage = useAddChapterPhotoPage();
   const addChapterImagePage = (sectionId: string) => {
     const section = sections.find((candidate) => candidate.id === sectionId);
-    if (!section) return;
-    const seedPhoto = sectionRecipeImages(section)[0];
-    // Back with the photos it had, if it had some: removing the page only hid them.
-    if (section.artGridImages?.length) projectMeta.setArtPhoto(sectionId, "grid");
-    else projectMeta.setArtPhoto(sectionId, "photo", { photoUrl: section.artPhotoUrl ?? seedPhoto });
+    if (section) addChapterPhotoPage(section, sectionRecipeImages(section));
   };
   const openPhotoOnClick = (navItem: NavItem, active: boolean) => (event: ReactMouseEvent) => {
     const press = photoPointerStart.current;

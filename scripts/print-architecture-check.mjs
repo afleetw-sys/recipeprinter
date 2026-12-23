@@ -24,7 +24,7 @@ import { entitlementRuleProblems } from "./entitlementImportRule.mjs";
 
 const BUDGETS = {
   "app/print/page.tsx": { lines: 1538, useState: 6, useEffect: 13, useRef: 6 },
-  "components/print/PrintDeck.tsx": { lines: 2410, props: 95 },
+  "components/print/PrintDeck.tsx": { lines: 2405, props: 95 },
   "components/print/PageRail.tsx": { lines: 2233, props: 64 },
   "components/print/PrintConfigPanel.tsx": { props: 50 },
 };

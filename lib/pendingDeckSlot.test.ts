@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deckIndexForPendingSlot, hostedPendingPage, landingForRecipe } from "@/lib/pendingDeckSlot";
+import { chapterPhotoPageId, deckIndexForPendingSlot, deckPageAt, hostedPendingPage, landingForDeckPage, landingForRecipe } from "@/lib/pendingDeckSlot";
 
 // Cover alone, then (1,2), (3,4), (5,6) — sheet indexes, one nav item per sheet.
 const navItems = Array.from({ length: 7 }, (_, sheetIndex) => ({ sheetIndex }));
@@ -59,6 +59,34 @@ describe("landingForRecipe", () => {
     // recipe, on the right, was not.
     expect(land("beside-opener")).toEqual({ slide: 0, sheet: 1 });
     expect(land("on-left")).toEqual({ slide: 1, sheet: 2 });
+  });
+});
+
+describe("landingForDeckPage", () => {
+  it("finds the page being looked at wherever a change left it, and nothing once it is gone", () => {
+    const nav = (...pages: string[]) =>
+      pages.map((page, sheetIndex) => ({ kind: page.split(":")[0], recipeId: page.split(":")[1], sheetIndex }));
+    // Every page single, so slide and page number agree and the case reads plainly.
+    const from = (before: ReturnType<typeof nav>, index: number, after: ReturnType<typeof nav>) =>
+      landingForDeckPage({ page: deckPageAt(before, index)!, cookbookView: false, navItems: after, spreads: [] })?.slide ?? null;
+    const book = nav("divider:s1", "recipe:a", "recipe:a", "recipe:b");
+    const cases: [string, number | null, number | null][] = [
+      ["a page added ahead", from(book, 3, nav("divider:s1", "section-photo:s1", "recipe:a", "recipe:a", "recipe:b")), 4],
+      ["a recipe's second page", from(book, 2, nav("divider:s1", "section-photo:s1", "recipe:a", "recipe:a", "recipe:b")), 3],
+      ["a recipe that lost that page", from(book, 2, nav("divider:s1", "recipe:a", "recipe:b")), 1],
+      ["the recipe moved", from(book, 3, nav("recipe:b", "divider:s1", "recipe:a", "recipe:a")), 0],
+      ["a photo page removed", from(nav("divider:s1", "section-photo:s1", "recipe:a"), 1, nav("divider:s1", "recipe:a")), 0],
+      ["the recipe deleted", from(book, 3, nav("divider:s1", "recipe:a", "recipe:a")), null],
+    ];
+    expect(cases.filter(([, got, want]) => got !== want)).toEqual([]);
+  });
+
+  it("waits for a chapter's photo page rather than landing on its opener", () => {
+    const land = (navItems: { kind: string; recipeId: string; sheetIndex: number }[]) =>
+      landingForRecipe({ cookbookView: true, recipeId: chapterPhotoPageId("s1"), navItems, spreads: [{ left: 0, right: 1 }] });
+    const opener = { kind: "divider", recipeId: "s1", sheetIndex: 0 };
+    expect(land([opener])).toBeNull();
+    expect(land([opener, { kind: "section-photo", recipeId: "s1", sheetIndex: 1 }])).toEqual({ slide: 0, sheet: 1 });
   });
 });
 
