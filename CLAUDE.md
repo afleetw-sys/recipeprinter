@@ -180,6 +180,12 @@ baseline that later measurements compare against.
   pass. Never `gh pr merge` (it asks for auto-merge, which is off, and fails), never "update branch"
   to catch up, and never build a batch branch: queue several ready PRs at once and the queue builds
   them together, one deploy.
+- **Browser tests run only in the queue** (2026-12-23). A PR's green `e2e (1)` to `e2e (3)` are
+  stand-ins that test nothing; never report them as browser tests passing. Before queueing a change
+  a browser test covers, run those specs locally, or the whole suite on the branch with
+  `gh workflow run ci.yml --ref <branch>`. **After queueing, watch until it merges**: a failure
+  drops the PR out of the queue with nothing shipped, and `gh run list --event merge_group` finds
+  the run.
 - **Develop locally; use staging on purpose.** Iterate with `npm run dev` or `npm run dev:staging`.
   Put a change on staging with `scripts/stage.sh <branch> [<branch>…]`, which makes staging exactly
   production plus those branches in one build; never merge into `staging` by hand. Whether a change
