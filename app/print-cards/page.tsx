@@ -10,7 +10,7 @@ import { releaseWorkingProject } from "@/lib/releaseWorkingProject";
 import { clearPendingImport, hasPendingImport } from "@/lib/pendingImport";
 import { sessionStore } from "@/lib/storage";
 import type { FieldSwitches } from "@/lib/recipeFields";
-import { BOOK_FROM_CARDS_KEY, CARDS_FROM_COOKBOOK_KEY, SOLO_CARDS_KEY } from "@/lib/linkedRecipes";
+import { BOOK_FROM_CARDS_KEY, CARDS_FROM_COOKBOOK_KEY, CARDS_SOURCE_KEY, SOLO_CARDS_KEY } from "@/lib/linkedRecipes";
 
 /**
  * "Print as recipe cards" from a cookbook lands here on its way to /print, and
@@ -38,6 +38,8 @@ export default function PrintCardsPage() {
   useEffect(() => {
     if (done.current || !hydrated || !metaHydrated) return;
     done.current = true;
+    const madeFrom = sessionStore.getJson<{ projectId: string }>(CARDS_SOURCE_KEY)?.projectId;
+    sessionStore.remove(CARDS_SOURCE_KEY);
     // Reached without the recipes (a reload of this address, Back): there is
     // nothing to print, so the book is left exactly as it was.
     if (!hasPendingImport()) {
@@ -94,7 +96,7 @@ export default function PrintCardsPage() {
     }
     const fieldSwitches = sessionStore.getJson<FieldSwitches>(CARDS_FROM_COOKBOOK_KEY) ?? undefined;
     sessionStore.remove(CARDS_FROM_COOKBOOK_KEY);
-    startNewProject({ cardsFromCookbook: true, fieldSwitches });
+    startNewProject({ cardsFromCookbook: true, madeFrom, fieldSwitches });
     router.replace("/print");
   }, [hydrated, metaHydrated, items, meta, clear, startNewProject, router]);
 

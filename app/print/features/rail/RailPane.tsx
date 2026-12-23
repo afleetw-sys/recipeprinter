@@ -72,13 +72,12 @@ export interface RailPaneProps {
   makeSectionFromSelection: (selection?: ReadonlySet<string>, options?: { editOnPage?: boolean; }) => void;
   moveRecipesToSection: (ids: string[], sectionId: string) => void;
   removeRecipesFromChapter: (ids: string[]) => void;
-  linkedNote: (itemId: string) => string | null;
   cookbookMode: boolean;
   openPrintAsCards: (ids?: string[]) => void;
   replaceInRecipes: (changes: Array<{ id: string; recipe: Recipe; }>, count: number) => void;
 }
 
-export function RailPane({ organizeWide, railWidths, commitRailWidth, resetRailWidth, exitOrganizeMode, enterOrganizeMode, sidePanelsHidden, setSidePanelsHidden, settingsOverlay, recipeCount, railBookHeader, bookCapReached, hasGiftCredit, buyBookThenAdd, multiRecipeAddLocked, railScrollRef, railDrag, railSelection, previewCardSize, previewTemplate, previewFontScale, previewPhotoScale, continueOnBack, organizeMode, cookbookView, navItems, navIndexForSheet, railRows, sheets, spreads, sections, sectionForNavItem, sectionAndIndexForItem, sectionTitleForId, itemIdsForSection, renameSectionEverywhere, requestDeleteSection, moveSectionInBook, activeNavIndex, focusedSheet, focusSheetInSpread, selectImport, activeImportId, goToPageSlide, missingBookPages, addBookPage, pendingImportItems, openAddRecipeBelow, addSectionDivider, addBlankPage, makeSectionFromSelection, moveRecipesToSection, removeRecipesFromChapter, linkedNote, cookbookMode, openPrintAsCards, replaceInRecipes }: RailPaneProps) {
+export function RailPane({ organizeWide, railWidths, commitRailWidth, resetRailWidth, exitOrganizeMode, enterOrganizeMode, sidePanelsHidden, setSidePanelsHidden, settingsOverlay, recipeCount, railBookHeader, bookCapReached, hasGiftCredit, buyBookThenAdd, multiRecipeAddLocked, railScrollRef, railDrag, railSelection, previewCardSize, previewTemplate, previewFontScale, previewPhotoScale, continueOnBack, organizeMode, cookbookView, navItems, navIndexForSheet, railRows, sheets, spreads, sections, sectionForNavItem, sectionAndIndexForItem, sectionTitleForId, itemIdsForSection, renameSectionEverywhere, requestDeleteSection, moveSectionInBook, activeNavIndex, focusedSheet, focusSheetInSpread, selectImport, activeImportId, goToPageSlide, missingBookPages, addBookPage, pendingImportItems, openAddRecipeBelow, addSectionDivider, addBlankPage, makeSectionFromSelection, moveRecipesToSection, removeRecipesFromChapter, cookbookMode, openPrintAsCards, replaceInRecipes }: RailPaneProps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { addTarget, aimAdd } = useAddTargetStore();
   const { railSortMode, applyRailSort } = useBookSortStore();
@@ -210,7 +209,6 @@ export function RailPane({ organizeWide, railWidths, commitRailWidth, resetRailW
         addMenuOpen={addMenuOpen}
         setAddMenuOpen={setAddMenuOpen}
         addMenuRef={addMenuRef}
-        linkedNote={linkedNote}
         printAsCards={cookbookMode ? (ids) => openPrintAsCards(ids) : undefined}
         replaceInRecipes={cookbookMode ? replaceInRecipes : undefined}
       />

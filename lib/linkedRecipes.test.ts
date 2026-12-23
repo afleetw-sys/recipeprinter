@@ -4,6 +4,7 @@ import {
   applyRemoteFields,
   changedFields,
   fieldPrints,
+  madeFromLinks,
   mergeLinked,
   recipeToShare,
 } from "@/lib/linkedRecipes";
@@ -35,16 +36,14 @@ describe("mergeLinked", () => {
       expected: edit(base, { title: "Pie" }),
       pushes: true,
       fromRemote: {},
-      conflicts: [],
     },
     {
-      name: "changed only elsewhere: taken in",
+      name: "changed only elsewhere: offered",
       local: base,
       remote: edit(base, { servings: 6 }),
       expected: edit(base, { servings: 6 }),
       pushes: false,
       fromRemote: { servings: 6 },
-      conflicts: [],
     },
     {
       name: "different fields on each side: both kept",
@@ -53,7 +52,6 @@ describe("mergeLinked", () => {
       expected: edit(base, { title: "Pie", servings: 6 }),
       pushes: true,
       fromRemote: { servings: 6 },
-      conflicts: [],
     },
     {
       name: "same field, same change: nothing to do",
@@ -62,25 +60,22 @@ describe("mergeLinked", () => {
       expected: edit(base, { title: "Pie" }),
       pushes: false,
       fromRemote: {},
-      conflicts: [],
     },
     {
-      name: "same field, different changes: the copy on screen wins, the other is returned",
+      name: "same field, different changes: this copy's is written out, and nothing is offered over it",
       local: edit(base, { title: "Mine" }),
       remote: edit(base, { title: "Theirs" }),
       expected: edit(base, { title: "Mine" }),
       pushes: true,
       fromRemote: {},
-      conflicts: [{ field: "title", theirs: "Theirs" }],
     },
     {
-      name: "a field removed elsewhere is removed here",
+      name: "a field removed elsewhere is offered as removed",
       local: base,
       remote: (({ description: _drop, ...rest }) => rest)(base) as Recipe,
       expected: (({ description: _drop, ...rest }) => rest)(base) as Recipe,
       pushes: false,
       fromRemote: { description: undefined },
-      conflicts: [],
     },
     {
       name: "a field added here is written out",
@@ -89,25 +84,22 @@ describe("mergeLinked", () => {
       expected: edit(base, { note: "Use cold butter." }),
       pushes: true,
       fromRemote: {},
-      conflicts: [],
     },
     {
-      name: "a list edited on both sides is one field: a conflict, never a silent loss",
+      name: "a list edited on both sides is one field",
       local: edit(base, { ingredients: [{ name: "rye flour" } as Recipe["ingredients"][number]] }),
       remote: edit(base, { ingredients: [{ name: "spelt flour" } as Recipe["ingredients"][number]] }),
       expected: edit(base, { ingredients: [{ name: "rye flour" } as Recipe["ingredients"][number]] }),
       pushes: true,
       fromRemote: {},
-      conflicts: [{ field: "ingredients", theirs: [{ name: "spelt flour" }] }],
     },
-  ])("$name", ({ local, remote, expected, pushes, fromRemote, conflicts }) => {
+  ])("$name", ({ local, remote, expected, pushes, fromRemote }) => {
     const merge = mergeLinked(local, prints, remote);
     expect(merge.recipe).toEqual(expected);
     expect(merge.pushes).toBe(pushes);
     expect(merge.fromRemote).toEqual(fromRemote);
-    expect(merge.conflicts).toEqual(conflicts);
-    // Applying what came in to the copy gives the merged recipe: a pull can
-    // never leave the copy different from what was agreed.
+    // Taking everything offered gives the merged recipe: accepting can never
+    // leave the copy different from the record.
     expect(applyRemoteFields(local, merge.fromRemote)).toEqual(expected);
   });
 
@@ -162,5 +154,20 @@ describe("a copy read back from the account", () => {
     const slimmed = { ...full, ingredients: [{ raw: "2 cups flour" } as Recipe["ingredients"][number]] };
     expect(changedFields(slimmed, fieldPrints(full))).toEqual([]);
     expect(mergeLinked(slimmed, fieldPrints(full), full).pushes).toBe(false);
+  });
+});
+
+describe("madeFromLinks: which project recipes made before 2026-12-23 came from", () => {
+  const linked = (id: string) => ({ recipe: base, link: { id, rev: 1, base: {} } });
+  const plain = { recipe: base };
+  it.each([
+    ["cards printed from a book", [linked("book_a"), linked("book_b")], "cards", "book"],
+    ["with one of the cook's own added", [linked("book_a"), linked("book_b"), plain], "cards", "book"],
+    ["one borrowed recipe doesn't claim a book", [linked("book_a"), plain, plain], "cards", null],
+    ["the book itself came from nowhere", [linked("book_a"), linked("book_b")], "book", null],
+    ["a project that no longer exists", [linked("gone_a")], "cards", null],
+    ["nothing linked", [plain], "cards", null],
+  ] as const)("%s", (_name, items, self, expected) => {
+    expect(madeFromLinks(items, ["book", "cards"], self)).toBe(expected);
   });
 });

@@ -14,7 +14,7 @@ export interface CardsCookbookDialogsProps {
   setPrintCardsOpen: Dispatch<SetStateAction<boolean>>;
   sections: Section[];
   printCardsInitialIds: string[];
-  printRecipesAsCards: (itemIds: string[], keepInSync: boolean) => Promise<void>;
+  printRecipesAsCards: (itemIds: string[]) => Promise<void>;
 }
 
 export function CardsCookbookDialogs({ cookbookMode, printCardsOpen, setPrintCardsOpen, sections, printCardsInitialIds, printRecipesAsCards }: CardsCookbookDialogsProps) {

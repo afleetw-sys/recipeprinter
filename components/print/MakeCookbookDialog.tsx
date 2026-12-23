@@ -5,7 +5,6 @@ import { Dialog } from "@/components/Dialog";
 import { PartnerCookbookPrice } from "@/components/PartnerCookbookPrice";
 import { ProDialogArt } from "@/components/ProDialogArt";
 import type { ProDialogImage } from "@/lib/proUpgradeCopy";
-import { Checkbox } from "@/components/Controls";
 import { CheckIcon, ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
 import { StudioCookbookPrice } from "@/components/StudioCookbookPrice";
 
@@ -33,9 +32,8 @@ export const COOKBOOK_HIGHLIGHTS = [
  *
  * A cook who gets here is already using RecipePrinter, so instead of the
  * four-step cookbook welcome they get its highlights on one screen, with the
- * price (Studio's), and the same "keep them the same" choice as
- * "Print as recipe cards" (Amelia, 2026-11-22). The book then opens without
- * the welcome.
+ * price (Studio's). Every recipe goes in: there is nothing to pick or tick
+ * (Amelia, 2026-12-23). The book then opens without the welcome.
  */
 export function MakeCookbookDialog({
   open,
@@ -53,14 +51,12 @@ export function MakeCookbookDialog({
   /** A partner's books are free: no price. */
   partner?: boolean;
   /** Rejects if the book could not be made; the dialog stays open then. */
-  onMake: (keepInSync: boolean) => Promise<void>;
+  onMake: () => Promise<void>;
 }) {
-  const [keepInSync, setKeepInSync] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     if (!open) return;
-    setKeepInSync(true);
     setBusy(false);
     setError(null);
   }, [open]);
@@ -76,8 +72,8 @@ export function MakeCookbookDialog({
       // The Pro dialog's shell, so every dialog with a picture is the same
       // shape: the picture on the left on a computer, none on a phone, the
       // words and the one button on the right. At least 356px tall on a
-      // computer, so the picture has room: what it is at the top, the choice
-      // and the button at the bottom, the price centred between.
+      // computer, so the picture has room: what it is at the top, the
+      // button at the bottom, the price centred between.
       className="sheet-scrim"
       panelClassName="sheet sheet--split sheet--lg sm:min-h-[356px]"
       portal
@@ -94,8 +90,8 @@ export function MakeCookbookDialog({
         </button>
 
         {/* Three groups spread through the height (Amelia, 2026-11-22): what
-            it is at the top, the choice and the button at the bottom, and the
-            price centred between them. */}
+            it is at the top, the button at the bottom, and the price
+            centred between them. */}
         <div>
           <h2 id="make-cookbook-title" className="pr-8 text-cp-dialog-title font-extrabold tracking-tight">
             Make a cookbook from these recipes
@@ -122,12 +118,6 @@ export function MakeCookbookDialog({
         {/* Pinned: on a phone the picture-less column can run past the
             screen, and this is the only way forward. */}
         <div className="sheet__footer gap-cp-3">
-          <Checkbox
-            checked={keepInSync}
-            onChange={(event) => setKeepInSync(event.target.checked)}
-            label="Recipe edits update both the cards and the cookbook"
-          />
-
           {error && (
             <p className="field-error" role="alert">
               {error}
@@ -147,7 +137,7 @@ export function MakeCookbookDialog({
               setBusy(true);
               setError(null);
               try {
-                await onMake(keepInSync);
+                await onMake();
               } catch {
                 setError("We couldn't make your cookbook. Please try again.");
                 setBusy(false);
