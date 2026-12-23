@@ -79,8 +79,8 @@ function Referrals({ referrals }: { referrals: NonNullable<Partner["referrals"]>
         ))}
       </dl>
       <p className="mt-cp-3 text-cp-small text-ink-soft leading-relaxed">
-        You earn on what the cooks you send pay for Pro, cookbooks and gifts. Each sale is held for 30 days in
-        case of a refund, then paid monthly by PayPal once you have $25 or more ready.
+        You earn on what the cooks you send pay for Pro, Studio, cookbooks and gifts. Each sale is held for 30 days in
+        case of a refund, then paid monthly to your bank account once you have $25 or more ready.
       </p>
     </section>
   );
@@ -173,6 +173,13 @@ export function PartnerDashboard({ partner, welcome }: { partner: Partner; welco
 
       <Included rows={rows} />
       <NextSteps />
+      <p className="text-cp-small text-ink-soft">
+        Your partnership follows the{" "}
+        <Link href="/partner-terms" className="font-semibold text-brand-ink hover:underline">
+          partner terms
+        </Link>
+        .
+      </p>
     </div>
   );
 }
