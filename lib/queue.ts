@@ -68,6 +68,8 @@ export const CURRENT_PRINT_JOB_STORAGE_KEY = "recipeprinter:print-job:current:v1
 // a fresh tab restores (lib/workingDraft). The session copy stays the truth for
 // its own tab: two open tabs keep independent live queues.
 
+export { printableRecipe };
+
 interface PrintJob {
   ids: string[];
 }

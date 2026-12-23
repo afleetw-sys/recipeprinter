@@ -2,7 +2,7 @@
 
 import { formatOvenTemp } from "@/lib/ovenTemp";
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
-import { printableRecipe } from "@/lib/printableRecipe";
+import { printableRecipe } from "@/lib/queue";
 import { storedRecipeHeading, withRecipeLabel, type BookHeadings, type BookWords } from "@/lib/recipeHeadings";
 import { ingredientText } from "@/lib/recipeCardLayout";
 import { splitNote } from "@/lib/recipeNote";
