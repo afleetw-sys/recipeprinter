@@ -53,11 +53,80 @@ export function landingForRecipe({
   navItems: readonly { recipeId: string; sheetIndex: number; kind?: string }[];
   spreads: readonly { left: number | null; right: number | null }[];
 }): { slide: number; sheet: number | null } | null {
+  // A chapter's photo page shares the chapter's id, so it is asked for by an
+  // id of its own, and waited for: the opener isn't it.
+  if (recipeId.startsWith(CHAPTER_PHOTO_PAGE)) {
+    const sectionId = recipeId.slice(CHAPTER_PHOTO_PAGE.length);
+    const index = navItems.findIndex((navItem) => navItem.recipeId === sectionId && navItem.kind === "section-photo");
+    return index === -1 ? null : slideOf({ cookbookView, index, navItems, spreads });
+  }
   // The recipe's own page, not the full-page photo facing it (which shares
   // its id): the recipe is what was added, and what the cook edits next.
   const ownPage = navItems.findIndex((navItem) => navItem.recipeId === recipeId && navItem.kind === "recipe");
   const index = ownPage !== -1 ? ownPage : navItems.findIndex((navItem) => navItem.recipeId === recipeId);
   if (index === -1) return null;
+  return slideOf({ cookbookView, index, navItems, spreads });
+}
+
+const CHAPTER_PHOTO_PAGE = "chapter-photo-page:";
+/** What the deck is asked for to land on a chapter's photo page. */
+export const chapterPhotoPageId = (sectionId: string) => `${CHAPTER_PHOTO_PAGE}${sectionId}`;
+
+/** A page as itself, wherever it is in the book: what it shows, and which of
+    that recipe's (or the contents') pages it is. */
+export interface DeckPage {
+  kind?: string;
+  recipeId: string;
+  nth: number;
+}
+
+type NavPage = { recipeId: string; sheetIndex: number; kind?: string };
+
+export function deckPageAt(navItems: readonly NavPage[], index: number): DeckPage | null {
+  const item = navItems[index];
+  if (!item) return null;
+  const nth = navItems.slice(0, index).filter((other) => other.recipeId === item.recipeId && other.kind === item.kind).length;
+  return { kind: item.kind, recipeId: item.recipeId, nth };
+}
+
+/**
+ * Where the page the cook was looking at is now. The deck keeps its place as a
+ * number, so pages added, removed or moved ahead of it left a different page
+ * on screen (Amelia, 2026-12-23: "whatever is in focus is supposed to be in
+ * focus"). A recipe that got shorter answers with its last page, and a photo
+ * page that was removed with the page it belonged to. Null when it is gone.
+ */
+export function landingForDeckPage({
+  page,
+  cookbookView,
+  navItems,
+  spreads,
+}: {
+  page: DeckPage;
+  cookbookView: boolean;
+  navItems: readonly NavPage[];
+  spreads: readonly { left: number | null; right: number | null }[];
+}): { slide: number; sheet: number | null } | null {
+  const own: number[] = [];
+  navItems.forEach((item, index) => {
+    if (item.recipeId === page.recipeId && item.kind === page.kind) own.push(index);
+  });
+  const index = own[Math.min(page.nth, own.length - 1)] ?? navItems.findIndex((item) => item.recipeId === page.recipeId);
+  return index === -1 ? null : slideOf({ cookbookView, index, navItems, spreads });
+}
+
+/** The slide a page is on, and in a book which page of that spread. */
+function slideOf({
+  cookbookView,
+  index,
+  navItems,
+  spreads,
+}: {
+  cookbookView: boolean;
+  index: number;
+  navItems: readonly NavPage[];
+  spreads: readonly { left: number | null; right: number | null }[];
+}): { slide: number; sheet: number | null } | null {
   const targetSheet = navItems[index]!.sheetIndex;
   if (!cookbookView) return { slide: index, sheet: null };
   const slide = spreads.findIndex(

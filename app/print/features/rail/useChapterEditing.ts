@@ -53,7 +53,9 @@ export function useChapterEditing({ sections, sectionTitleForId, setPendingDelet
   }
   function addStructureSection() {
     if (!allowChapters()) return;
-    projectMeta.addSection("New chapter");
+    // To its page, behind the phone's pages panel, so that is what shows when
+    // the panel closes. The panel names it itself.
+    setPendingFocusNavId(projectMeta.addSection("New chapter"));
   }
   // Bottom-sheet reorder/structure surface for phones — the touch-native
   // replacement for the drag-only desktop rail (hidden on mobile). Rendered

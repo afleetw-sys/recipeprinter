@@ -144,7 +144,7 @@ export function readQueue(): QueueItem[] {
   if (!Array.isArray(parsed)) return [];
   // A read stays pure: it never rewrites storage, even when sanitizing
   // normalized a field. The next `commit` persists that.
-  const sanitized = settleInterruptedParses(printableQueue(parsed as QueueItem[]));
+  const sanitized = settleInterruptedParses(withoutBlankNotes(printableQueue(parsed as QueueItem[])));
   return sanitized;
 }
 
@@ -442,6 +442,20 @@ export function settleInterruptedParses(
           interrupted: true,
         }
       : item,
+  );
+}
+
+/**
+ * Drops a blank note nobody is typing in. "+ Notes" stores one while its line
+ * is open, and the page holds a line of room for it; from 2026-12-15 to
+ * 2026-12-23 the deck could move away and leave it behind, and on a full card
+ * or page that room printed as an empty side. No line is open when a queue is
+ * read or a project opened, so any blank note there is a leftover.
+ */
+function withoutBlankNotes(items: QueueItem[]): QueueItem[] {
+  if (!items.some((item) => item.recipe?.note?.trim() === "")) return items;
+  return items.map((item) =>
+    item.recipe?.note?.trim() === "" ? { ...item, recipe: { ...item.recipe, note: undefined } } : item,
   );
 }
 
@@ -1786,7 +1800,7 @@ export function useQueueState() {
   const replaceAll = useCallback(
     (incoming: QueueItem[]) => {
       // A project saved mid-import carries `parsing` items no parse is behind.
-      const next = settleInterruptedParses(incoming);
+      const next = settleInterruptedParses(withoutBlankNotes(incoming));
       setFocusedItemId(next[0]?.id ?? null);
       resetHistory();
       commit(next);

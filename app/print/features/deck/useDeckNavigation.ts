@@ -8,7 +8,7 @@
  */
 import { MutableRefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { pendingSlotIndexIn } from "@/components/print/PrintDeck";
-import { deckIndexForPendingSlot, landingForRecipe, pendingBookPage } from "@/lib/pendingDeckSlot";
+import { deckIndexForPendingSlot, deckPageAt, landingForDeckPage, landingForRecipe, pendingBookPage, type DeckPage } from "@/lib/pendingDeckSlot";
 import { DeckSpread, PageSheet, type NavItem } from "@/lib/usePrintSheets";
 import { PAGE_DIMS } from "@/lib/printGeometry";
 import { useDeckScroller } from "@/lib/useDeckScroller";
@@ -336,6 +336,41 @@ export function useDeckNavigation({ activeNavIndexResetRef, navItems, cookbookVi
     if (pendingFocusRecipeId === pendingId) setPendingFocusRecipeId(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingFocusNavId, pendingFocusRecipeId, navItems, cookbookView, spreads, layoutCurrent]);
+  /**
+   * The page being looked at stays the page being looked at. `activeNavIndex`
+   * is a number, so when pages are added, removed, moved or undone elsewhere
+   * in the book it came to mean a different page, and the view changed under
+   * the cook with nothing said. After every new layout, go to where that page
+   * is now, without a scroll to see.
+   *
+   * Not while something else decides where to go: a page just added
+   * (`pendingFocus*`, above), or an import, whose slot the deck is parked on
+   * before its page exists, or whose failed card is the one being read.
+   */
+  const lookingAtRef = useRef<{ navItems: NavItem[]; page: DeckPage | null }>({ navItems, page: null });
+  const activeItemIndex = activeNavItem ? navItems.indexOf(activeNavItem) : -1;
+  useEffect(() => {
+    const { navItems: before, page } = lookingAtRef.current;
+    const sentElsewhere = pendingFocusNavId !== null || pendingFocusRecipeId !== null || parsingImportCount > 0 || activeImportId !== null;
+    const landing =
+      before !== navItems && page && !sentElsewhere ? landingForDeckPage({ page, cookbookView, navItems, spreads }) : null;
+    if (landing && (landing.slide !== activeNavIndex || (landing.sheet !== null && landing.sheet !== focusedSheet))) {
+      lookingAtRef.current = { navItems, page };
+      if (landing.slide === activeNavIndex) {
+        setFocusedSheetIndex(landing.sheet);
+        goToSlide(landing.slide, landing.sheet, false);
+        return;
+      }
+      // Same page, so a line being typed on it stays open.
+      keepEditingRef.current = page?.recipeId ?? null;
+      pendingFocusSheetRef.current = landing.sheet;
+      goToSlide(landing.slide, landing.sheet, false);
+      return;
+    }
+    lookingAtRef.current = { navItems, page: deckPageAt(navItems, activeItemIndex) };
+    // Per layout and per page chosen; the rest is read as it is then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [navItems, activeItemIndex, focusedSheet, activeNavIndex]);
 
   return { activeNavItem, activeRecipeId, activeSelectableRecipeId, activeRecipeItem, activeNavIndex, keepEditingRef, navIndexForSheet, focusedSheet, focusSheetInSpread, selectImport, activeImportId, goToPageSlide, canvasSide, setCanvasSide, deckScale, deckZoom, stepDeckZoom, setDeckZoom, deckRef, slideRefs, goToSlide };
 }

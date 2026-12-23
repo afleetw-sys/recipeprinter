@@ -1,81 +1,124 @@
-import { useEffect, useRef } from "react";
-import { OPEN_NOTE_KEY } from "@/lib/recipeFields";
+import { useEffect, useRef, type MutableRefObject } from "react";
+import { openNoteLineKey } from "@/lib/recipeFields";
 import type { RecipeCardEditTarget } from "@/lib/recipeCardLayout";
-import type { NavItem, PageSheet } from "@/lib/usePrintSheets";
+import type { DeckSpread, NavItem, PageSheet } from "@/lib/usePrintSheets";
+import type { QueueItem } from "@/types/recipe";
+
+/** Where an open note line is: the deck's slide, the page of that spread (null
+    where a slide is one page), and the side of a card. */
+interface NotePlace {
+  slide: number;
+  sheet: number | null;
+  side: "front" | "back";
+}
+
+/** The place the piece `key` of this recipe's note is laid out, if it is. */
+function placeOf(key: string, recipeId: string, sheets: PageSheet[], navItems: NavItem[], spreads: DeckSpread[]): NotePlace | null {
+  for (let nav = 0; nav < navItems.length; nav += 1) {
+    const item = navItems[nav];
+    if (item.kind !== "recipe" || item.recipeId !== recipeId) continue;
+    const slot = sheets[item.sheetIndex]?.slots[item.slotIndex];
+    if (slot?.kind !== "recipe") continue;
+    const side = slot.front.tail?.includes(key) ? "front" : slot.back?.tail?.includes(key) ? "back" : null;
+    if (!side) continue;
+    // A book's deck slides by spread, not by page.
+    if (spreads.length === 0) return { slide: nav, sheet: null, side };
+    const slide = spreads.findIndex((spread) => spread.left === item.sheetIndex || spread.right === item.sheetIndex);
+    return slide === -1 ? null : { slide, sheet: item.sheetIndex, side };
+  }
+  return null;
+}
 
 /**
- * "+ Notes" opens the note on the face it will print on (lib/recipeFields.ts
- * `OPEN_NOTE_KEY`), which on a full front is the back. The deck follows it
- * there: whichever side the cook was on, it stays if the note opens on that
- * side and turns to the other side if it opens there (Amelia, 2026-12-15).
+ * "+ Notes" opens the note on the page it prints on, which is not always the
+ * one the cook is looking at: a full front's note goes on the back, and a full
+ * page's on the next page (`openNoteLineKey`). The deck follows it there, to
+ * the slide, the page of the spread and the side of the card, and stays put
+ * when the note opens where the cook already is (Amelia, 2026-12-15 and
+ * 2026-12-23).
+ *
+ * Moving to another slide normally closes the line being edited. Not here:
+ * `keepEditingRef` carries it over, as it does for a recipe that moves.
  *
  * It follows each new place the note opens in, once. Measuring can move the
  * blank line after it first appears (the first split is a guess), so a later
- * move is followed too; a cook who then turns the card themself is left
- * where they turned it.
+ * move is followed too; a cook who then goes elsewhere themself is left there.
  */
 export function useFollowOpenNote({
-  activeInlineEdit,
+  editingTarget,
   activeRecipeItem,
   sheets,
   navItems,
+  spreads,
+  stackSpreads,
   activeNavIndex,
+  focusedSheet,
   canvasSide,
   setCanvasSide,
   goToSlide,
+  focusSheetInSpread,
+  keepEditingRef,
 }: {
-  activeInlineEdit: { editingTarget: RecipeCardEditTarget | null } | null | undefined;
-  activeRecipeItem: { id: string } | null | undefined;
+  editingTarget: RecipeCardEditTarget | null | undefined;
+  activeRecipeItem: QueueItem | null | undefined;
   sheets: PageSheet[];
   navItems: NavItem[];
+  /** The book's spreads, which are its slides. Empty for recipe cards. */
+  spreads: DeckSpread[];
+  /** A phone: a spread's pages are screens of their own, and the selected page
+      is the one on screen. */
+  stackSpreads: boolean;
   activeNavIndex: number;
+  focusedSheet: number | null;
   canvasSide: "front" | "back";
   setCanvasSide: (side: "front" | "back") => void;
-  goToSlide: (navIndex: number) => void;
+  goToSlide: (navIndex: number, sheet?: number | null) => void;
+  focusSheetInSpread: (spreadIndex: number, sheetIndex: number | null) => void;
+  keepEditingRef: MutableRefObject<string | null>;
 }) {
-  /** A note line is open for typing on the active recipe. */
-  const editingNoteLine = activeInlineEdit?.editingTarget?.kind === "noteLine";
+  /** The note line open for typing on the active recipe. */
+  const line = editingTarget?.kind === "noteLine" || editingTarget?.kind === "noteSection" ? editingTarget.index : null;
   const recipeId = activeRecipeItem?.id;
+  const place =
+    line !== null && recipeId
+      ? placeOf(openNoteLineKey(activeRecipeItem?.recipe?.note, line), recipeId, sheets, navItems, spreads)
+      : null;
+  const slide = place?.slide ?? null;
+  const sheet = place?.sheet ?? null;
+  const side = place?.side ?? null;
+  const key = place ? `${recipeId}:${slide}:${sheet}:${side}` : null;
   const followed = useRef<string | null>(null);
 
-  let target: { navIndex: number; side: "front" | "back" } | null = null;
-  if (editingNoteLine && recipeId) {
-    navItems.some((item, navIndex) => {
-      if (item.kind !== "recipe" || item.recipeId !== recipeId) return false;
-      const slot = sheets[item.sheetIndex]?.slots[item.slotIndex];
-      if (slot?.kind !== "recipe") return false;
-      if (slot.front.tail?.includes(OPEN_NOTE_KEY)) target = { navIndex, side: "front" };
-      else if (slot.back?.tail?.includes(OPEN_NOTE_KEY)) target = { navIndex, side: "back" };
-      return target !== null;
-    });
-  }
-  const found = target as { navIndex: number; side: "front" | "back" } | null;
-  const navIndex = found?.navIndex ?? -1;
-  const side = found?.side ?? null;
-  const key = found ? `${recipeId}:${navIndex}:${side}` : null;
-
   useEffect(() => {
-    if (!key || !side) {
-      if (!editingNoteLine) followed.current = null;
+    if (!key || slide === null || !side || !recipeId) {
+      if (line === null) followed.current = null;
       return;
     }
     if (followed.current === key) return;
-    if (navIndex !== activeNavIndex) {
-      // A new page starts on its front (lib/useDeckScroller.ts), so the side
-      // is set once it is the active one: this effect runs again then.
-      goToSlide(navIndex);
-      return;
-    }
-    if (side === canvasSide) {
+    const onSlide = slide === activeNavIndex;
+    const onPage = onSlide && sheet === focusedSheet;
+    if (onPage && side === canvasSide) {
       followed.current = key;
       return;
     }
-    // After the deck's own "a newly selected page shows its front", which
-    // runs after this in the same commit when the page has just changed.
+    // After the deck's own effects for the same change, which put it back where
+    // it was: a note that adds a page re-centres the page before it, and a
+    // newly shown page starts on its front (lib/useDeckScroller.ts).
     const timer = setTimeout(() => {
-      followed.current = key;
-      setCanvasSide(side);
+      if (onPage) {
+        followed.current = key;
+        setCanvasSide(side);
+        return;
+      }
+      if (onSlide) followed.current = key;
+      else keepEditingRef.current = recipeId;
+      // A phone selects the page it scrolls to; asking for it as well would
+      // open the note, close it and open it again on the way.
+      if (sheet === null || stackSpreads) goToSlide(slide, sheet);
+      else focusSheetInSpread(slide, sheet);
+      // On a new slide this runs again once it is the active one, for the page
+      // and the side.
     }, 0);
     return () => clearTimeout(timer);
-  }, [key, navIndex, side, editingNoteLine, activeNavIndex, canvasSide, setCanvasSide, goToSlide]);
+  }, [key, slide, sheet, side, line, recipeId, stackSpreads, activeNavIndex, focusedSheet, canvasSide, setCanvasSide, goToSlide, focusSheetInSpread, keepEditingRef]);
 }
