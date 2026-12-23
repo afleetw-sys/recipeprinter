@@ -53,6 +53,8 @@ export interface IdbStore {
   /** Best-effort delete. Resolves either way — a leftover costs disk, not
       correctness. */
   remove(key: string): Promise<void>;
+  /** Every key held, or none if unreadable. */
+  keys(): Promise<string[]>;
 }
 
 /**
@@ -207,6 +209,20 @@ export function idbStore(name: string, version: number, storeName: string): IdbS
             tx.onabort = () => resolve();
           } catch {
             resolve();
+          }
+        }),
+      );
+    },
+
+    keys() {
+      return withDb<string[]>([], (db) =>
+        new Promise<string[]>((resolve) => {
+          try {
+            const request = db.transaction(storeName, "readonly").objectStore(storeName).getAllKeys();
+            request.onsuccess = () => resolve(request.result.map(String));
+            request.onerror = () => resolve([]);
+          } catch {
+            resolve([]);
           }
         }),
       );

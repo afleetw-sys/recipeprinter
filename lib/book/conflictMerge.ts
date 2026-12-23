@@ -28,6 +28,7 @@
  */
 import type { ProjectMeta } from "@/lib/project";
 import type { QueueItem } from "@/types/recipe";
+import { printableQueueItem } from "@/lib/printableRecipe";
 import { slimRecipe } from "@/lib/slimIngredients";
 import { LOADED_BASELINE } from "@/lib/printAutosave";
 
@@ -77,9 +78,12 @@ function canonical(value: unknown): string {
   });
 }
 
+/** A recipe as the device stores it and a save writes it. A tab read back after
+    a reload has only that much of it, so anything more isn't a change. */
 function itemKey(item: QueueItem | undefined): string {
   if (!item) return ABSENT;
-  return canonical(item.recipe ? { ...item, recipe: slimRecipe(item.recipe) } : item);
+  const stored = printableQueueItem(item);
+  return canonical(stored.recipe ? { ...stored, recipe: slimRecipe(stored.recipe) } : stored);
 }
 
 interface Merge<T> {

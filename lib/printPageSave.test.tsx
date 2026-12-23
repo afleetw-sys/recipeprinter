@@ -81,6 +81,24 @@ vi.mock("@/lib/printProjects", async (importOriginal) => {
     deletePrintProject: io.deletePrintProject,
   };
 });
+// jsdom has no IndexedDB: the agreed version's database (lib/agreedVersion) is a
+// Map that outlives a "reload"; every other one stays unavailable, as before.
+const agreedDb = vi.hoisted(() => new Map<string, unknown>());
+vi.mock("@/lib/idb", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/idb")>();
+  return {
+    ...original,
+    idbStore: (name: string, version: number, storeName: string) =>
+      name !== "recipeprinter-agreed-version"
+        ? original.idbStore(name, version, storeName)
+        : {
+            put: async (key: string, value: unknown) => Boolean(agreedDb.set(key, structuredClone(value))),
+            get: async (key: string) => agreedDb.get(key) ?? null,
+            keys: async () => Array.from(agreedDb.keys()),
+            remove: async (key: string) => void agreedDb.delete(key),
+          },
+  };
+});
 vi.mock("@/lib/anonymousProjectAdoption", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/lib/anonymousProjectAdoption")>();
   return { ...original, adoptAnonymousProject: io.adoptAnonymousProject };
@@ -365,6 +383,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   sessionStorage.clear();
   localStorage.clear();
+  agreedDb.clear();
   nav.search = "";
   authStore.set({ user: null, ready: true, redirectError: null });
   io.savePrintProject.mockReset().mockImplementation(async (project: { revision?: number }) => ({
@@ -1367,6 +1386,90 @@ describe("a save refused because another tab saved first", () => {
     expect(io.savePrintProject).toHaveBeenCalledTimes(1);
     expect(saveControlText()).toContain("Newer version found");
     expect(confirm).not.toHaveBeenCalled();
+  });
+
+  // Phones throw background tabs away, so a conflict is often met, or still
+  // waiting, on a page that has just loaded and remembers nothing. Production
+  // 2026-12-23: an iPhone cook's stayed unsettled for hours.
+  describe("after a reload", () => {
+    const typing = () => {
+      const field = document.createElement("input");
+      field.dataset.testField = "";
+      document.body.append(field);
+      field.focus();
+      return field;
+    };
+    /** The tab comes back, by the book's link or on plain /print. */
+    async function reload(search: string, newer: ReturnType<typeof savedProject>) {
+      cleanup();
+      document.querySelectorAll("[data-test-field]").forEach((node) => node.remove());
+      const { PrintProjectConflictError } = await import("@/lib/printProjects");
+      nav.search = search;
+      io.loadPrintProject.mockResolvedValue(newer);
+      io.loadPrintProjectHead.mockResolvedValue({ id: "proj-linked", revision: newer.revision });
+      io.savePrintProject.mockReset().mockImplementation(async (project: { revision: number }) => ({ ...project, revision: project.revision + 1 }));
+      io.savePrintProject.mockRejectedValueOnce(new PrintProjectConflictError());
+      await renderPrintPage();
+      await settle(2000);
+      for (let step = 0; step < 5; step += 1) await settle(1000);
+    }
+    const expectBothSides = () => {
+      expect(io.savePrintProject).toHaveBeenCalledTimes(2);
+      const written = io.savePrintProject.mock.calls[1][0];
+      expect(written).toMatchObject({ id: "proj-linked", revision: 7, settings: { showSourceUrl: false } });
+      expect(recipeIds(written)).toEqual(["sv-1", "sv-2", "sv-3"]);
+      expect(queuedIds()).toEqual(["sv-1", "sv-2", "sv-3"]);
+      expect(saveControlText()).toContain("Saved");
+      expect(confirm).not.toHaveBeenCalled();
+      // One change here, one there: a side that merely reads back differently
+      // after the reload would count as more.
+      expect(answers()).toMatchObject([{ answer: "combined", fromHere: 1, afterReload: true }]);
+    };
+
+    it.each(["project=proj-linked", ""])("still keeps both sides of a refused save (opened with '%s')", async (search) => {
+      await refusedBy(theirs());
+      typing(); // so this page never gets to combine them
+      await settle(2000);
+      expect(io.savePrintProject).toHaveBeenCalledTimes(1);
+      await reload(search, theirs());
+      expectBothSides();
+    });
+
+    it("keeps both sides of an edit the page was closed on before it was ever sent", async () => {
+      nav.search = "project=proj-linked";
+      io.loadPrintProject.mockResolvedValue(savedProject("proj-linked", 6, { settings }));
+      signIn();
+      await renderPrintPage();
+      await settle(5000);
+      await editASetting();
+      await settle(300);
+      io.savePrintProject.mockRejectedValue(new Error("unavailable")); // the closing tab's save doesn't land
+      cleanup();
+      await settle(0);
+      await reload("", theirs());
+      expectBothSides();
+    });
+
+    it("asks, writing nothing, when the device didn't keep the agreed version", async () => {
+      await refusedBy(theirs());
+      typing();
+      await settle(2000);
+      agreedDb.clear();
+      await reload("project=proj-linked", theirs());
+      expect(io.savePrintProject).toHaveBeenCalledTimes(1);
+      expect(saveControlText()).toContain("Newer version found");
+      expect(confirm).not.toHaveBeenCalled();
+    });
+
+    it("never compares against an account's version kept for someone else", async () => {
+      await refusedBy(theirs());
+      typing();
+      await settle(2000);
+      agreedDb.forEach((value, key) => agreedDb.set(key, { ...(value as object), uid: "bob" }));
+      await reload("project=proj-linked", theirs());
+      expect(io.savePrintProject).toHaveBeenCalledTimes(1);
+      expect(saveControlText()).toContain("Newer version found");
+    });
   });
 });
 

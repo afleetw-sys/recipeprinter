@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bookFromBaseline, combineConflictingBooks, type BookState } from "@/lib/book/conflictMerge";
+import { printableQueueItem } from "@/lib/printableRecipe";
 import { printProjectFingerprint } from "@/lib/printSave";
 import type { PrintLayoutSettings } from "@/lib/printProjects";
 import type { ProjectMeta } from "@/lib/project";
@@ -218,6 +219,26 @@ describe("combineConflictingBooks", () => {
     });
     // Loading theirs drops a's 6 servings, h1 and h2; keeping mine drops a's 8 and t1.
     expect(outcome).toMatchObject({ kind: "clash", onlyHere: 3, onlyThere: 2 });
+  });
+});
+
+describe("a tab read back from the device", () => {
+  // Storing a tab's recipes keeps only what prints. The agreed version still has
+  // everything the import brought, so an untouched recipe read as edited here,
+  // and any edit to it from the other tab as a clash.
+  it("counts a recipe that only lost what the device doesn't store as unchanged", () => {
+    const imported = recipe("a");
+    imported.recipe = { ...imported.recipe!, tags: ["dinner"], cuisine: "Thai", author: "Sam", datePublished: "2020-01-01", nutrition: { calories: "200" }, completeness: {} } as typeof imported.recipe;
+    const stored = JSON.parse(JSON.stringify(printableQueueItem(imported))) as QueueItem;
+    expect(stored.recipe).not.toHaveProperty("nutrition");
+    const edited = { ...imported, recipe: { ...imported.recipe!, servings: "6" } };
+    const outcome = combineConflictingBooks({ base: book([imported]), here: book([stored]), there: book([edited]) });
+    expect(outcome).toMatchObject({ kind: "combined", fromHere: 0, fromThere: 1 });
+    if (outcome.kind === "combined") expect(outcome.book.items[0].recipe).toMatchObject({ servings: "6", cuisine: "Thai" });
+    // An edit made here is still one.
+    const mine = { ...stored, recipe: { ...stored.recipe!, servings: "8" } };
+    expect(combineConflictingBooks({ base: book([imported]), here: book([mine]), there: book([imported]) })).toMatchObject({ kind: "combined", fromHere: 1, fromThere: 0 });
+    expect(combineConflictingBooks({ base: book([imported]), here: book([mine]), there: book([edited]) }).kind).toBe("clash");
   });
 });
 
