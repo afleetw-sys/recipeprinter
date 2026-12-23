@@ -3,7 +3,7 @@ import { FREE_IMPORTS_PER_WINDOW, FREE_IMPORT_WINDOW_DAYS } from "@/lib/freeImpo
 import { isPremiumTemplate } from "@/lib/premiumTemplates";
 import { RECIPE_PRINT_TEMPLATE_OPTIONS } from "@/lib/printTemplates";
 import { PRO_ANNUAL_PRICE_FALLBACK, PRO_MONTHLY_PRICE_FALLBACK } from "@/lib/proProduct";
-import { STUDIO_MONTHLY_PROMISE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
+import { STUDIO_MONTHLY_NOTE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
 
 /**
  * Product facts the marketing pages state, worded once and read from the
@@ -25,7 +25,7 @@ export const PRO_ANNUAL_PRICE = bare(PRO_ANNUAL_PRICE_FALLBACK);
 export const PRO_PRICE_SENTENCE = `${PRO_MONTHLY_PRICE} a month or ${PRO_ANNUAL_PRICE} a year`;
 
 /** Studio (pricing plan 2027), on sale since 2026-12-12. */
-export { STUDIO_MONTHLY_PROMISE };
+export { STUDIO_MONTHLY_NOTE };
 export const STUDIO_MONTHLY_PRICE = STUDIO_PRICE_FALLBACKS.monthly;
 export const STUDIO_ANNUAL_PRICE = STUDIO_PRICE_FALLBACKS.annual;
 /** "$9.99 a month or $79.99 a year" */
@@ -48,7 +48,7 @@ export const SIMPLER_PLANS_TITLE = "A simpler way to use RecipePrinter";
  * What a cookbook costs, in one sentence, for the cost FAQs and pricing
  * paragraphs: Studio, with monthly's promise.
  */
-export const COOKBOOK_COST_SENTENCE = `RecipePrinter Studio is the full cookbook designer: covers, chapters, page layouts and print-ready downloads, for ${STUDIO_MONTHLY_PRICE} a month. You can start a cookbook and preview your own pages before you subscribe. ${STUDIO_MONTHLY_PROMISE}`;
+export const COOKBOOK_COST_SENTENCE = `RecipePrinter Studio is the full cookbook designer: covers, chapters, page layouts and print-ready downloads, for ${STUDIO_MONTHLY_PRICE} a month. You can start a cookbook and preview your own pages before you subscribe. ${STUDIO_MONTHLY_NOTE}`;
 /** The same, short, for a table cell or a heading's neighbour. */
 export const COOKBOOK_COST_SHORT = `With RecipePrinter Studio (${STUDIO_MONTHLY_PRICE}/mo)`;
 

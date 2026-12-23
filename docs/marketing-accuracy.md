@@ -35,8 +35,9 @@ particular, a change to any of these needs a copy pass in the same PR:
   `lib/marketingFacts.ts`). A new page or sentence must not sell a cookbook by the book (the
   per-book price or the 10-recipe preview): `components/studioMarketingAccuracy.test.tsx` fails
   otherwise. $19.99 stays legitimate for Gift a
-  Cookbook and for sentences about what books cost before Studio. Monthly Studio's promise
-  (`STUDIO_MONTHLY_PROMISE`) is said once per page, in the cost answer.
+  Cookbook and for sentences about what books cost before Studio. Monthly Studio's
+  flexibility (`STUDIO_MONTHLY_NOTE`) is said once per page, in the cost answer. Never promise to
+  remind someone to switch or cancel: that reminder was removed 2026-12-23.
 
 ## Accurate and persuasive, both
 

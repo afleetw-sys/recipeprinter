@@ -22,7 +22,7 @@ import {
   STUDIO_ANNUAL_PRICE,
   STUDIO_INCLUDES_PHRASE,
   STUDIO_MONTHLY_PRICE,
-  STUDIO_MONTHLY_PROMISE,
+  STUDIO_MONTHLY_NOTE,
   STUDIO_PRICE_SENTENCE,
 } from "@/lib/marketingFacts";
 
@@ -457,14 +457,14 @@ export const FAQ: FaqItem[] = [
   {
     question: "How much does a cookbook cost?",
     group: "cookbooks",
-    answer: `A cookbook is RecipePrinter Studio, the full cookbook designer: covers, chapters, page layouts and print-ready downloads, for ${STUDIO_MONTHLY_PRICE} a month or ${STUDIO_ANNUAL_PRICE} a year. You can start a cookbook and preview your own pages on any plan before you subscribe. ${STUDIO_MONTHLY_PROMISE}`,
+    answer: `A cookbook is RecipePrinter Studio, the full cookbook designer: covers, chapters, page layouts and print-ready downloads, for ${STUDIO_MONTHLY_PRICE} a month or ${STUDIO_ANNUAL_PRICE} a year. You can start a cookbook and preview your own pages on any plan before you subscribe. ${STUDIO_MONTHLY_NOTE}`,
   },
   {
     // computeProLocks lifts every theme, card-size and Customize lock in
     // cookbook mode; the book's own purchase is its only gate.
     question: "Can I use Studio just for one cookbook?",
     group: "cookbooks",
-    answer: `Yes. Monthly Studio is made for it: use it for as long as your cookbook takes, then switch to Pro or cancel from Settings. When you download your cookbook, we'll remind you that you can.`,
+    answer: `Yes. Monthly Studio is made for it: use it for as long as your cookbook takes, then switch to Pro or cancel from Settings.`,
   },
   {
     question: "Does Studio cover all my cookbooks?",
@@ -487,7 +487,7 @@ export const FAQ: FaqItem[] = [
   {
     question: "Do I need Pro or Studio?",
     group: "pro",
-    answer: `Not to print one full-page recipe at a time. That's free. Pro is for faster, personalized printing. It adds ${PRO_SHORT_PHRASE}, for ${PRO_PRICE_SENTENCE}. Studio is for making a cookbook, and it includes everything in Pro. It adds ${STUDIO_INCLUDES_PHRASE}, for ${STUDIO_PRICE_SENTENCE}. ${STUDIO_MONTHLY_PROMISE}`,
+    answer: `Not to print one full-page recipe at a time. That's free. Pro is for faster, personalized printing. It adds ${PRO_SHORT_PHRASE}, for ${PRO_PRICE_SENTENCE}. Studio is for making a cookbook, and it includes everything in Pro. It adds ${STUDIO_INCLUDES_PHRASE}, for ${STUDIO_PRICE_SENTENCE}. ${STUDIO_MONTHLY_NOTE}`,
   },
 
   {

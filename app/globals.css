@@ -2325,41 +2325,39 @@
      you press once, and these are things you scan a column of. */
   .control-checkbox {
     display: grid;
-    grid-template-columns: 20px 1fr;
+    grid-template-columns: 16px 1fr;
     align-items: center;
-    gap: var(--cp-space-3);
+    gap: var(--cp-space-2);
     min-height: 30px;
     color: var(--cp-ink);
     cursor: pointer;
   }
   .control-checkbox--with-hint { align-items: start; }
   .control-checkbox input {
-    position: relative;
-    width: 20px;
-    height: 20px;
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
     margin: 0;
     appearance: none;
     border: 1px solid var(--cp-line-strong);
-    border-radius: 5px;
+    border-radius: 4px;
     background: var(--cp-card);
   }
-  .control-checkbox--with-hint input { margin-top: 2px; }
+  .control-checkbox--with-hint input { margin-top: 1px; }
   .control-checkbox input:checked {
     border-color: var(--cp-accent);
     background: var(--cp-accent);
   }
   .control-checkbox input:checked::after {
     content: "";
-    position: absolute;
-    left: 6px;
-    top: 2px;
-    width: 6px;
-    height: 11px;
+    width: 4px;
+    height: 8px;
     /* Was #0c3a37, a dark teal left over from the old brand accent — a
        green tick sitting on a blue box. */
     border: solid var(--cp-on-accent);
-    border-width: 0 3px 3px 0;
-    transform: rotate(45deg);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-1px) rotate(45deg);
   }
   .control-checkbox span { display: flex; flex-direction: column; gap: 2px; }
   /* An option's name is an ITEM LABEL, the same rank as a thumbnail's title in

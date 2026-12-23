@@ -23,7 +23,7 @@ import {
 } from "@/lib/proProduct";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { DEFAULT_STUDIO_CYCLE } from "@/lib/studioProduct";
-import { BOOK_OR_STUDIO_CARDS, STUDIO_ADDON_CARDS, studioAddonTitle, GENERAL_UPGRADE_COPY, PLAN_CANCEL_NOTE, PLAN_PICK_CANCEL_NOTE, billingNote, STUDIO_PICK_LINE, STUDIO_PICTURE, STUDIO_MONTHLY_DIALOG_NOTE } from "@/lib/studioUpgradeCopy";
+import { BOOK_OR_STUDIO_CARDS, STUDIO_ADDON_CARDS, studioAddonTitle, GENERAL_UPGRADE_COPY, PLAN_CANCEL_NOTE, PLAN_PICK_CANCEL_NOTE, billingNote, STUDIO_PICK_LINE, STUDIO_PICTURE } from "@/lib/studioUpgradeCopy";
 import { plansOnOffer, type PaidPlan, type UpgradeOffer } from "@/lib/upgradeOffer";
 import { PlanChoiceCards } from "@/components/PlanChoiceCards";
 import { StudioAddonDialog } from "@/components/StudioAddonDialog";
@@ -106,7 +106,6 @@ export function ProUpgradeDialog({
   signInPlan,
   initialCycle,
   onSwitchPlan,
-  atDownload = false,
   bookOnce,
   onAddStudio,
   importPack,
@@ -164,8 +163,6 @@ export function ProUpgradeDialog({
       customer portal, opened from this click (lib/planPortal.ts), never a
       second checkout (decision D16). The plan cards then only show prices. */
   onSwitchPlan?: () => void;
-  /** Opened at a cookbook's download (`ProUpgradeCopy.atDownload`). */
-  atDownload?: boolean;
   /** A book started before Studio (`ProUpgradeCopy.bookOnce`): two cards,
       this book once at `price` (bought through `onFreeWay(freeWay)`) and
       Studio monthly. */
@@ -352,9 +349,8 @@ export function ProUpgradeDialog({
   // follows as one compact line (Amelia, 2026-12-11).
   const studioOnly = offer.plans.length === 1 && offer.plans[0] === "studio";
   // The fine print: one cancel line for the period picked, the same for
-  // every plan (Amelia, 2026-12-11). Only Studio sold alone at a cookbook
-  // tool, monthly, promises the reminder after download, and not at the
-  // download itself. A sale's later price or a switch from Pro says more.
+  // every plan (Amelia, 2026-12-11). A sale's later price or a switch from
+  // Pro says more.
   const disclosureFor = (studio: boolean, selectedCycle: ProBillingCycle = cycles[selectedPlan]) => (
     <p className="text-center text-cp-label text-ink-soft">
       {/* What the sale price turns into, said once, in the fine print. */}
@@ -362,11 +358,9 @@ export function ProUpgradeDialog({
         ? "Studio starts today, and you're refunded for the Pro time you haven't used."
         : saleLive && selectedCycle === "monthly"
           ? `Then ${monthlyAmount} a month. New members only. Cancel any time from Settings.`
-          : studioOnly && selectedCycle === "monthly" && !atDownload
-            ? STUDIO_MONTHLY_DIALOG_NOTE
-            : bothPlans
-              ? PLAN_PICK_CANCEL_NOTE
-              : PLAN_CANCEL_NOTE[selectedCycle]}
+          : bothPlans
+            ? PLAN_PICK_CANCEL_NOTE
+            : PLAN_CANCEL_NOTE[selectedCycle]}
     </p>
   );
   // Each offered plan's own part, laid out in the same space so picking a

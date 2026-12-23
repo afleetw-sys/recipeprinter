@@ -16438,11 +16438,16 @@ button.rp-project-title:hover {
 .recipe-design-words__row.is-hidden .recipe-page-fields__input:disabled {
   cursor: default;
 }
-/* What the book prints on its own, switched above the words that say it. */
-.recipe-design-words__switches {
-  display: grid;
-  gap: 8px;
-  margin: 2px 0 6px;
+/* Page numbers, after the words: its switch ends where their eyes do. */
+.recipe-design-words__switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  margin-top: 6px;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-small);
+  cursor: pointer;
 }
 span.recipe-design-words__eye {
   flex: none;
