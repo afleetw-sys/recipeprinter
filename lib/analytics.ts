@@ -619,7 +619,7 @@ export type EventProps = {
    *  `waitedMs` after checkout closed, or didn't within the wait (`landed`
    *  false; RevenueCat keeps redelivering, so they still arrive). */
   import_pack_credited: { landed: boolean; waitedMs: number };
-  paywall_free_way_taken: { kind: "revert" | "swap" | "solo" | "another_way" | "buy_book" | "reuse" | "example"; trigger: string };
+  paywall_free_way_taken: { kind: "revert" | "swap" | "solo" | "another_way" | "buy_book" | "reuse" | "example" | "add_one" | "keep_branding"; trigger: string };
   /** The Monthly/Annual tile was picked in the upgrade dialog — an interest
    *  signal, fired the moment the toggle changes, before Continue is ever
    *  pressed. Separate from `pro_continue_clicked` so the funnel can tell

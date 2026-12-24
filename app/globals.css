@@ -2602,6 +2602,7 @@
     font-size: var(--cp-fs-small);
     font-weight: 500;
   }
+  .plan-tile__use,
   .plan-tile__billing {
     color: var(--cp-ink-soft);
     font-size: var(--cp-fs-caption);
@@ -2613,6 +2614,43 @@
       gap: var(--cp-space-1);
       padding: var(--cp-space-3);
     }
+    /* A plan's card: the radio in the corner, so what the plan is for reads
+       as a subtitle right under its name (Amelia, 2026-12-24). */
+    .plan-tile--plan .plan-tile__name {
+      justify-content: space-between;
+      width: 100%;
+    }
+    .plan-tile--plan .plan-tile__radio {
+      order: 1;
+    }
+    .plan-tile__use {
+      margin: calc(-1 * var(--cp-space-1)) 0 var(--cp-space-1);
+    }
+    .plan-tile--plan .plan-tile__price {
+      margin-top: auto;
+    }
+  }
+  /* A quiet choice inside a line of text: the accent and a little weight say
+     it can be pressed, and pointing at it underlines it. */
+  .text-action {
+    display: inline-block;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--cp-accent);
+    font-size: var(--cp-fs-small);
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+  }
+  .text-action:hover {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .text-action:focus-visible {
+    outline: var(--cp-focus-ring);
+    outline-offset: 2px;
+    border-radius: 4px;
   }
   /* Something else to pick under an upgrade dialog's purchase: what it is on
      the left, what pressing it does on the right, the whole row the button. */

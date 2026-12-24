@@ -15,7 +15,7 @@ import {
   proPaywallSeenBefore,
 } from "@/lib/proDeclineAsked";
 import { GENERIC_COPY, forBothPlans, type ProDialogImage, type ProFreeWay } from "@/lib/proUpgradeCopy";
-import { PRO_DIALOG_BENEFITS, proLedBenefits, STUDIO_DIALOG_BENEFITS, STUDIO_ADDS, STUDIO_BENEFITS, STUDIO_PRO_PART, type ProDialogBenefit } from "@/lib/planBenefits";
+import { PRO_DIALOG_BENEFITS, proLedBenefits, STUDIO_BENEFITS, type ProDialogBenefit } from "@/lib/planBenefits";
 import { ProDialogArt } from "@/components/ProDialogArt";
 import { ReasonQuestionDialog } from "@/components/ReasonQuestionDialog";
 import {
@@ -29,7 +29,7 @@ import { PlanChoiceCards } from "@/components/PlanChoiceCards";
 import { StudioAddonDialog } from "@/components/StudioAddonDialog";
 import type { ImportPackOffer } from "@/lib/useImportPackPurchase";
 import { PlanCard, PlanCardList } from "@/components/PlanCard";
-import { BillingToggle, PLAN_NAME, PlanPicker, PlanSwap } from "@/components/PlanPicker";
+import { BillingToggle, PLAN_NAME, PlanPicker, PlanSwap, PLAN_USE } from "@/components/PlanPicker";
 import {
   BLACK_FRIDAY_PRO_MONTHLY_MONTHS,
   BLACK_FRIDAY_PRO_MONTHLY_PRICE,
@@ -49,6 +49,10 @@ function freeWayAction(label: string): string {
 
 /** A choice beside the main one: text with an underline, never a button's box. */
 const QUIET_LINK = "inline border-0 bg-transparent p-0 text-cp-small text-ink-soft underline underline-offset-2 hover:text-ink touch:-my-3 touch:py-3";
+
+/** The same in the accent, underlined only when pointed at. Kept whole, so on
+    a phone it moves to its own line instead of breaking in two. */
+const TEXT_ACTION = "text-action touch:-my-3 touch:py-3";
 
 /** The one-tap answers to "Not upgrading today?", in display order. */
 const DECLINE_REASONS: { reason: Exclude<ProDeclineReason, "other">; label: string }[] = [
@@ -89,7 +93,8 @@ export function ProUpgradeDialog({
   images = GENERIC_COPY.images,
   proBenefits = PRO_DIALOG_BENEFITS,
   proLed: proLedList = proLedBenefits(),
-  studioBenefits = STUDIO_DIALOG_BENEFITS,
+  studioLed = STUDIO_BENEFITS,
+  proLedPlans,
   proLedTitle,
   context,
   freeNote,
@@ -134,10 +139,12 @@ export function ProUpgradeDialog({
   freeNote?: string;
   /** All of Pro in a Pro-led dialog, what opened it first. */
   proLed?: readonly string[];
+  /** Studio's list, what opened the dialog first. */
+  studioLed?: readonly string[];
+  /** Which plans a Pro-led dialog puts forward (`ProUpgradeCopy.proLedPlans`). */
+  proLedPlans?: "both" | "pro";
   /** Pro's benefits in a cookbook's dialog, each a name and one line. */
   proBenefits?: readonly ProDialogBenefit[];
-  /** Studio's list in the Pro-led dialog, when what opened it reorders it. */
-  studioBenefits?: readonly ProDialogBenefit[];
   /** The way to carry on without Pro (`proUpgradeCopy`): small text at the
       end of the body. Shown only with `onFreeWay`. */
   freeWay?: ProFreeWay;
@@ -192,7 +199,16 @@ export function ProUpgradeDialog({
   const [step, setStep] = useState<"plan" | "signin" | "decline">(() =>
     signInFor && !cookPilotUser ? "signin" : "plan",
   );
-  const [cycles, setCycles] = useState(() => openingCycles(offer, signInFor ?? initialCycle));
+  // Something Pro unlocks, outside a cookbook: Pro first, by the year or the
+  // month (Amelia, 2026-12-24). `proLedPlans` says whether Studio is an equal
+  // beside it or a line under it that swaps the dialog over.
+  const proLed = offer.start === "pro" && !general && !onSwitchPlan;
+  /** One billing period for both plans: picking a plan keeps it. */
+  const onePeriod = !proLed || proLedPlans !== undefined;
+  const [cycles, setCycles] = useState(() => {
+    const opening = openingCycles(offer, signInFor ?? initialCycle);
+    return proLed && onePeriod ? { pro: opening.pro, studio: opening.pro } : opening;
+  });
   const selectedCycle = cycles[selectedPlan];
   // The sale was Pro's; Studio is never on it.
   const [proSaleLive] = useState(() => offer.plans.includes("pro") && isBlackFridayLive());
@@ -220,11 +236,12 @@ export function ProUpgradeDialog({
   // One heading whichever plan is picked (Amelia, 2026-12-10): a general
   // door's names both plans; a feature's says what it's for, for both.
   const bothPlans = offer.plans.length > 1;
-  // Something Pro unlocks, outside a cookbook: Pro is the one plan shown, by
-  // the year or the month, and Studio is a line under it that swaps the
-  // dialog over (Amelia, 2026-12-24).
-  const proLed = offer.start === "pro" && !general && !onSwitchPlan;
+  // Both plans as priced cards to pick from, one switch setting their period,
+  // so no line about Studio at the foot.
+  const planCards = proLed && proLedPlans === "both" && bothPlans;
   const shownTitle = general && bothPlans ? GENERAL_UPGRADE_COPY.title : proLed ? (proLedTitle ?? title) : bothPlans ? forBothPlans(title) : title;
+  // Studio has all of Pro, so with Studio picked the line says so of Studio.
+  const shownContext = studio ? context?.replace(/included with Pro\.$/, "included with Studio.") : context;
   const shownBody = general && bothPlans ? GENERAL_UPGRADE_COPY.body : bothPlans ? forBothPlans(body) : body;
   function switchPlan(next: PaidPlan) {
     if (next === selectedPlan) return;
@@ -270,8 +287,7 @@ export function ProUpgradeDialog({
 
   function selectCycle(cycle: ProBillingCycle) {
     if (cycle === selectedCycle) return;
-    // Pro-led, each plan keeps its own: the line under Pro quotes Studio's.
-    setCycles((last) => (proLed ? { ...last, [selectedPlan]: cycle } : { pro: cycle, studio: cycle }));
+    setCycles((last) => (onePeriod ? { pro: cycle, studio: cycle } : { ...last, [selectedPlan]: cycle }));
     track("pro_plan_selected", { cycle, plan: selectedPlan });
   }
 
@@ -319,9 +335,8 @@ export function ProUpgradeDialog({
   const visitorPrices = useVisitorPrices();
   const price = visitorPrices.label;
   // The plan cards add their own " / month", so the monthly price drops its "/mo".
-  const monthlyAmount = studio
-    ? visitorPrices.studioMonthly
-    : price(PRO_PRICE_FALLBACKS.monthly).replace(/\s*\/\s*mo\.?$/i, "");
+  const proMonthly = price(PRO_PRICE_FALLBACKS.monthly).replace(/\s*\/\s*mo\.?$/i, "");
+  const monthlyAmount = studio ? visitorPrices.studioMonthly : proMonthly;
   // During the sale Monthly is $2.49 for its first 3 months (lib/blackFriday.ts).
   const saleMonthlyAmount = price(BLACK_FRIDAY_PRO_MONTHLY_PRICE);
   /** A plan's price at its own period, as a monthly figure, and what it bills. */
@@ -336,12 +351,11 @@ export function ProUpgradeDialog({
           ? visitorPrices.annualPerMonth
           : onSale
             ? saleMonthlyAmount
-            : price(PRO_PRICE_FALLBACKS.monthly).replace(/\s*\/\s*mo\.?$/i, "");
+            : proMonthly;
     const yearly = plan === "studio" ? visitorPrices.studioAnnualTotal : visitorPrices.annualTotal;
     return { amount, note: billingNote(cycle, yearly), onSale };
   }
-  // Studio sold alone (a cookbook tool): its cookbook lines lead, Pro's part
-  // follows as one compact line (Amelia, 2026-12-11).
+  // Studio sold alone (a cookbook tool).
   const studioOnly = offer.plans.length === 1 && offer.plans[0] === "studio";
   // The fine print: one cancel line for the period picked, the same for
   // every plan (Amelia, 2026-12-11). A sale's later price or a switch from
@@ -613,7 +627,7 @@ export function ProUpgradeDialog({
               </button>
             }
           >
-            <PlanCardList items={studioCard.benefits} />
+            <PlanCardList items={studioLed} />
           </PlanCard>
         </div>
         {/* Under both cards, as under Pro and Studio's (PlanChoiceCards), so
@@ -730,11 +744,11 @@ export function ProUpgradeDialog({
             <h2 id="pro-upgrade-title" className="text-cp-offer-title pr-10 font-extrabold leading-tight tracking-tight [text-wrap:pretty] sm:pr-0">
               {shownTitle}
             </h2>
-            {context && (
+            {shownContext && (
               <p className="text-cp-small text-ink-soft">
-                {context}{" "}
+                {shownContext}{" "}
                 {freeWay && onFreeWay ? (
-                  <button type="button" data-free-way={freeWay.kind} className={QUIET_LINK} disabled={busy} onClick={() => onFreeWay(freeWay)}>
+                  <button type="button" data-free-way={freeWay.kind} className={proLedPlans ? TEXT_ACTION : QUIET_LINK} disabled={busy} onClick={() => onFreeWay(freeWay)}>
                     {freeWay.sentence ?? freeWayAction(freeWay.label)}
                   </button>
                 ) : (
@@ -744,39 +758,53 @@ export function ProUpgradeDialog({
             )}
           </div>
 
-          <div role="radiogroup" aria-label={`${PLAN_NAME[selectedPlan]} billing`} className="plan-tiles">
-            {(["annual", "monthly"] as const).map((cycle) => {
-              const tile = planPrice(selectedPlan, cycle);
-              return (
-                <button
-                  key={cycle}
-                  type="button"
-                  role="radio"
-                  aria-checked={cycle === selectedCycle}
-                  className="plan-tile"
-                  disabled={busy}
-                  onClick={() => selectCycle(cycle)}
-                >
-                  <span className="plan-tile__name">
-                    <span className="plan-tile__radio" aria-hidden="true" />
-                    {cycle === "annual" ? "Yearly" : "Monthly"}
-                  </span>
-                  <span className="plan-tile__price">
-                    {tile.onSale && <s className="pro-plan-option__was">{monthlyAmount}</s>}
-                    {tile.amount}
-                    <span className="plan-tile__per">/mo</span>
-                  </span>
-                  {/* The yearly total is what the card is charged, so it
-                      shows at every width. */}
-                  <span className="plan-tile__billing">
-                    {cycle === "annual" ? `${studio ? visitorPrices.studioAnnualTotal : visitorPrices.annualTotal} billed yearly` : "Billed monthly"}
-                  </span>
-                </button>
-              );
-            })}
+          {/* Two cards: the plans, with one switch for the period over them, or
+              Pro's two periods where Pro leads. */}
+          <div className="flex flex-col gap-cp-3">
+            {planCards && (
+              <div className="flex items-center justify-between gap-cp-3">
+                <span className="text-cp-small font-semibold text-ink">Choose a plan</span>
+                <BillingToggle cycle={selectedCycle} onCycle={selectCycle} disabled={busy} />
+              </div>
+            )}
+            <div role="radiogroup" aria-label={planCards ? "Plan" : `${PLAN_NAME[selectedPlan]} billing`} className="plan-tiles">
+              {(planCards
+                ? offer.plans.map((plan) => ({ plan, cycle: selectedCycle }))
+                : (["annual", "monthly"] as const).map((cycle) => ({ plan: selectedPlan, cycle }))
+              ).map(({ plan, cycle }) => {
+                const tile = planPrice(plan, cycle);
+                return (
+                  <button
+                    key={`${plan}-${cycle}`}
+                    type="button"
+                    role="radio"
+                    aria-checked={plan === selectedPlan && cycle === selectedCycle}
+                    className={planCards ? "plan-tile plan-tile--plan" : "plan-tile"}
+                    disabled={busy}
+                    onClick={() => (planCards ? switchPlan(plan) : selectCycle(cycle))}
+                  >
+                    <span className="plan-tile__name">
+                      <span className="plan-tile__radio" aria-hidden="true" />
+                      {planCards ? PLAN_NAME[plan] : cycle === "annual" ? "Yearly" : "Monthly"}
+                    </span>
+                    {planCards && <span className="plan-tile__use">{PLAN_USE[plan]}</span>}
+                    <span className="plan-tile__price">
+                      {tile.onSale && <s className="pro-plan-option__was">{proMonthly}</s>}
+                      {tile.amount}
+                      <span className="plan-tile__per">/mo</span>
+                    </span>
+                    {/* The yearly total is what the card is charged, so it
+                        shows at every width. */}
+                    <span className="plan-tile__billing">
+                      {cycle === "annual" ? `${plan === "studio" ? visitorPrices.studioAnnualTotal : visitorPrices.annualTotal} billed yearly` : "Billed monthly"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {benefitList(studio ? studioBenefits.map(({ title: line }) => line) : proLedList)}
+          {benefitList(studio ? studioLed : proLedList)}
 
           {/* Pinned to the foot of the sheet on a phone, so the button is
               always in reach (`.sheet__footer`). */}
@@ -789,10 +817,10 @@ export function ProUpgradeDialog({
 
           {/* What else there is, after the purchase: more imports without a
               plan, and Studio for someone making a cookbook. */}
-          {(packRow || bothPlans) && (
+          {(packRow || (bothPlans && !planCards)) && (
             <div className="flex flex-col gap-cp-3 border-t border-line pt-cp-4">
               {packRow}
-              {bothPlans && (
+              {bothPlans && !planCards && (
                 <button
                   type="button"
                   className="other-way touch:min-h-[44px]"
@@ -851,8 +879,7 @@ export function ProUpgradeDialog({
           {/* Studio alone (every Studio-only door: cover, chapters, layout,
               download and the rest): nothing to pick, so the switch, then one
               plan summary in the plan cards' own frame, its price as big as
-              theirs, with rules between the price, what Studio adds and the
-              Pro it includes (Amelia, 2026-12-11). The button stays outside
+              theirs, then Studio's one list (Amelia, 2026-12-24). The button stays outside
               it, below. */}
           {studioOnly ? (
             // Sized like the plan cards it stands in for (globals.css, "Compact density").
@@ -876,13 +903,7 @@ export function ProUpgradeDialog({
                     </div>
                     <BillingToggle cycle={selectedCycle} onCycle={selectCycle} />
                   </div>
-                  {benefitList(STUDIO_ADDS)}
-                  {/* What Studio adds is the larger text, the Pro it includes
-                      the smaller (Amelia, 2026-12-16). */}
-                  <div className="text-cp-caption">
-                    <p className="font-bold text-ink">{STUDIO_PRO_PART.heading}</p>
-                    <p className="text-ink-soft">{STUDIO_PRO_PART.summary}</p>
-                  </div>
+                  {benefitList(studioLed)}
                 </div>
               );
             })()
@@ -909,7 +930,7 @@ export function ProUpgradeDialog({
           <div className={`flex flex-col gap-cp-2${bothPlans ? " max-sm:hidden" : ""}`}>
             <PlanSwap
               selected={selectedPlan}
-              parts={perPlan((row) => benefitList(row === "studio" ? STUDIO_BENEFITS : proBenefits))}
+              parts={perPlan((row) => benefitList(row === "studio" ? studioLed : proBenefits))}
             />
           </div>
           )}

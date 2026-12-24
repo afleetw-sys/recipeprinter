@@ -82,15 +82,23 @@ const PRO_LED_BENEFITS = {
   card_size: "Make 4×6 recipe cards",
   theme: "Personalize your recipes with every theme",
   imports: "Unlimited recipe imports",
+  branding: "Print without RecipePrinter branding",
 } as const;
 export type ProLedBenefit = keyof typeof PRO_LED_BENEFITS;
 
 /** The whole list, with what opened the dialog first: it sells all of Pro,
-    whichever one thing they came for. */
+    whichever one thing they came for. Branding is only there when it did. */
 export function proLedBenefits(...first: ProLedBenefit[]): readonly string[] {
   const order = new Set<ProLedBenefit>([...first, "multi_recipe", "card_size", "theme", "imports"]);
   return [...order].map((key) => PRO_LED_BENEFITS[key]);
 }
+
+/** What prints together, said as what they get, leading where that is the
+    whole job (Amelia, 2026-12-24). */
+export const PRINT_TOGETHER_BENEFIT = "Print all your recipes together";
+
+/** The first line of either plan's list, whatever they came for. */
+export const proLedBenefit = (key: ProLedBenefit): string => PRO_LED_BENEFITS[key];
 
 /** Pro in three benefits, each a name and one line, beside Studio's list in a
     cookbook's upgrade dialog (Amelia, 2026-12-19). Branding isn't listed
@@ -109,63 +117,39 @@ export const IMPORTS_FIRST_PRO_DIALOG_BENEFITS: readonly ProDialogBenefit[] = [
   PRO_DIALOG_BENEFITS[1],
 ];
 
-/** Studio's benefits in the Pro-led dialog when Studio is picked: Pro
-    first, then what cookbooks add (Amelia, 2026-12-19). The cookbook
-    dialogs sell the rest in detail. */
-export const STUDIO_DIALOG_BENEFITS: readonly ProDialogBenefit[] = [
-  { title: "Everything included with Pro", body: "Batch printing, unlimited imports and personalized designs." },
-  { title: "Create your own cookbooks", body: "Turn your recipes into books worth keeping." },
-  { title: "Design every detail", body: "Personalize covers, chapters and page layouts." },
-  { title: "Print and keep your cookbooks", body: "Unlimited print-ready PDF downloads." },
-];
-
-/** Studio's list at the import limit: imports named first in Pro's part. */
-export const IMPORTS_FIRST_STUDIO_DIALOG_BENEFITS: readonly ProDialogBenefit[] = [
-  { title: "Everything included with Pro", body: "Unlimited imports, batch printing and personalized designs." },
-  ...STUDIO_DIALOG_BENEFITS.slice(1),
-];
-
 // ── Studio ──────────────────────────────────────────────────────────────────
 
-export const STUDIO_INCLUDES_PRO_BENEFIT = "Everything in Pro";
-export const STUDIO_DESIGNER_BENEFIT = "Full cookbook designer";
-export const STUDIO_DESIGN_TOOLS_BENEFIT = "Custom covers, chapters and page layouts";
-export const STUDIO_BOOKS_BENEFIT = "As many cookbooks as you like, each with unlimited recipes";
-export const STUDIO_DOWNLOAD_BENEFIT = "Unlimited print-ready PDF downloads, yours to keep";
+export const STUDIO_INCLUDES_PRO_BENEFIT = "Everything included with Pro";
+export const STUDIO_BOOKS_BENEFIT = "Create unlimited cookbooks";
+export const STUDIO_DESIGN_BENEFIT = "Customize covers, chapters and page layouts";
+export const STUDIO_DOWNLOAD_BENEFIT = "Download print-ready cookbook PDFs";
 
-/** Studio's canonical list (Amelia, 2026-12-10). */
-export const STUDIO_BENEFITS = [
+/** Studio's one list (Amelia, 2026-12-24): every upgrade dialog, plan card
+    and account page that lists what Studio includes shows these lines. */
+export const STUDIO_BENEFITS: readonly string[] = [
   STUDIO_INCLUDES_PRO_BENEFIT,
-  STUDIO_DESIGNER_BENEFIT,
-  STUDIO_DESIGN_TOOLS_BENEFIT,
   STUDIO_BOOKS_BENEFIT,
+  STUDIO_DESIGN_BENEFIT,
   STUDIO_DOWNLOAD_BENEFIT,
 ];
 
-/** Pro's part of Studio, said once and compactly under Studio's cookbook
-    lines where Studio is sold alone (Amelia, 2026-12-11), instead of a bare
-    "Everything in Pro". Says nothing PRO_BENEFITS doesn't. */
-export const STUDIO_PRO_PART = {
-  heading: "Plus all Pro benefits",
-  summary: "Unlimited recipe imports, 4×6 cards, premium themes and more.",
-} as const;
+/** The same list with what opened the dialog first: one of its own lines
+    moved up, or the Pro line that was wanted, said above it. */
+export function studioBenefits(...first: string[]): readonly string[] {
+  return [...new Set([...first, ...STUDIO_BENEFITS])];
+}
 
-/** What Studio adds to Pro: its list after "Everything in Pro", for a list
-    headed "Everything in Pro, plus". */
+/** What Studio adds to Pro, for a list headed "Everything in Pro, plus". */
 export const STUDIO_ADDS = STUDIO_BENEFITS.filter((benefit) => benefit !== STUDIO_INCLUDES_PRO_BENEFIT);
 
-/** Each plan in three lines on the upgrade dialog's plan cards on a phone
-    (Amelia, 2026-12-18, from her mockup): paired so a line doesn't wrap.
-    Wider screens keep the full lists. Says nothing PRO_BENEFITS or
-    STUDIO_BENEFITS doesn't. */
-export const PLAN_CARD_BENEFITS = {
-  pro: [
-    "Several recipes at once, unlimited imports",
-    "4×6 recipe cards and all themes",
-    "Full theme customization and no branding",
-  ],
-  studio: [STUDIO_INCLUDES_PRO_BENEFIT, STUDIO_DESIGNER_BENEFIT, "Unlimited cookbooks and PDF downloads"],
-} as const;
+/** Pro in three lines on the upgrade dialog's plan cards on a phone (Amelia,
+    2026-12-18, from her mockup): paired so a line doesn't wrap. Wider screens
+    keep the full list. Says nothing PRO_BENEFITS doesn't. */
+export const PRO_PHONE_CARD_BENEFITS = [
+  "Several recipes at once, unlimited imports",
+  "4×6 recipe cards and all themes",
+  "Full theme customization and no branding",
+];
 
 /** The heading over a paid plan's list when the plans build on one another. */
 export const PLAN_ADDS_HEADING = {

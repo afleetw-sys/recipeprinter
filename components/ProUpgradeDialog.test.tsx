@@ -2,7 +2,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { ProUpgradeDialog } from "@/components/ProUpgradeDialog";
-import { IMPORT_LIMIT_TRIGGER, proUpgradeCopy } from "@/lib/proUpgradeCopy";
+import { IMAGE_IMPORT_LIMIT_TRIGGER, IMPORT_LIMIT_TRIGGER, MULTI_RECIPE_FOUND_TRIGGER, proUpgradeCopy, REMOVE_BRANDING_TRIGGER } from "@/lib/proUpgradeCopy";
+import type { ProLockReason } from "@/lib/recipePrinterPurchases";
 import { isGeneralUpgradeTrigger, upgradeOfferFor } from "@/lib/upgradeOffer";
 import { STUDIO_TRIGGERS, studioUpgradeCopy } from "@/lib/studioUpgradeCopy";
 
@@ -23,17 +24,27 @@ afterEach(() => {
 });
 
 /** The dialog as its hosts open it, for a signed-in cook on the free plan. */
-function open(trigger: string, { inBook = false, freeWay = false } = {}) {
+function open(
+  trigger: string,
+  { inBook = false, freeWay = false, reasons = trigger === "print_button" ? ["card_size"] : [], plans }: { inBook?: boolean; freeWay?: boolean; reasons?: ProLockReason[]; plans?: "both" | "pro" } = {},
+) {
   const offer = upgradeOfferFor(trigger, "free", inBook)!;
   const studioWords = offer.start === "studio" && offer.layout !== "choice";
   const copy = studioWords
     ? studioUpgradeCopy(trigger === STUDIO_TRIGGERS.cover ? trigger : STUDIO_TRIGGERS.general)
-    : proUpgradeCopy(trigger === "print_button" ? ["card_size"] : [], trigger, { limit: 10, nextFreeAt: null }, null, { revertable: true, reusable: true });
+    : proUpgradeCopy(reasons, trigger, { limit: 10, nextFreeAt: null }, { count: 6, source: "url" }, {
+        revertable: true,
+        reusable: true,
+        swappable: true,
+        soloable: true,
+        anotherWay: true,
+      });
   const onChoose = vi.fn();
   const onFreeWay = vi.fn();
   render(
     <ProUpgradeDialog
       {...copy}
+      {...(plans ? { proLedPlans: plans } : {})}
       onClose={vi.fn()}
       onChoose={onChoose}
       onFreeWay={freeWay ? onFreeWay : undefined}
@@ -101,18 +112,6 @@ describe("a Pro feature on recipe cards", () => {
     expect(onChoose).toHaveBeenCalledExactlyOnceWith("monthly", "pro");
   });
 
-  test("Studio is a row that opens on its monthly price, and leads back to Pro as it was", () => {
-    const { onChoose } = open("print_button");
-    const swap = () => document.querySelector<HTMLButtonElement>("[data-switch-plan]")!;
-    expect(swap().dataset.switchPlan).toBe("studio");
-    fireEvent.click(swap());
-    expect(checked()[0].textContent).toContain("$9.99");
-    fireEvent.click(getButtons()[0]);
-    expect(onChoose).toHaveBeenLastCalledWith("monthly", "studio");
-    fireEvent.click(swap());
-    expect(checked()[0].textContent).toContain("$39.99");
-  });
-
   test("the free way is there, and is not drawn as a button", () => {
     const { copy, onFreeWay } = open("print_button", { freeWay: true });
     const link = document.querySelector<HTMLButtonElement>("[data-free-way]")!;
@@ -137,6 +136,56 @@ describe("a Pro feature on recipe cards", () => {
   });
 });
 
+/** The four doors that sell both plans as equals (Amelia, 2026-12-24). */
+describe.each([
+  ["Add more", "add_more_recipes", ["multi_recipe"]],
+  ["out of imports", IMPORT_LIMIT_TRIGGER, []],
+  ["the hourly photo limit", IMAGE_IMPORT_LIMIT_TRIGGER, []],
+  ["several recipes found", MULTI_RECIPE_FOUND_TRIGGER, ["multi_recipe"]],
+] as [string, string, ProLockReason[]][])("%s offers Pro and Studio side by side", (_name, trigger, reasons) => {
+  const plan = (name: string) => screen.getByRole("radiogroup", { name: "Plan" }).querySelectorAll<HTMLButtonElement>("[role=radio]")[name === "pro" ? 0 : 1];
+  const lines = () => screen.getAllByRole("listitem").map((item) => item.textContent);
+
+  test("opens on Pro by the year, and Studio is a press away at the same period", () => {
+    const { onChoose } = open(trigger, { reasons });
+    expect(checked()).toEqual([plan("pro")]);
+    // Both prices are there to compare, each with what its year costs.
+    expect(plan("studio").textContent).toContain("$79.99");
+    expect(document.querySelector("[data-switch-plan]")).toBeNull();
+    expect(checked()[0].textContent).toContain("$39.99");
+    const proLines = lines();
+    fireEvent.click(plan("studio"));
+    expect(track).toHaveBeenCalledWith("upgrade_plan_switched", expect.objectContaining({ plan: "studio" }));
+    expect(checked()[0].textContent).toContain("$79.99");
+    // What stopped them leads for either plan; the rest is the plan's own.
+    expect(lines()[0]).toBe(proLines[0]);
+    expect(lines().slice(1)).not.toEqual(proLines.slice(1));
+    fireEvent.click(getButtons()[0]);
+    // Monthly picked on Studio is still Monthly back on Pro.
+    fireEvent.click(screen.getByRole("switch"));
+    expect(plan("pro").textContent).not.toContain("$39.99");
+    fireEvent.click(plan("pro"));
+    fireEvent.click(getButtons()[0]);
+    expect(onChoose.mock.calls).toEqual([["annual", "studio"], ["monthly", "pro"]]);
+  });
+
+  test("keeps its free way, once", () => {
+    const { onFreeWay } = open(trigger, { reasons, freeWay: true });
+    expect(document.querySelectorAll("[data-free-way]")).toHaveLength(1);
+    fireEvent.click(document.querySelector("[data-free-way]")!);
+    expect(onFreeWay).toHaveBeenCalledOnce();
+  });
+});
+
+test("printing several recipes sells Pro, with Studio at the foot at the period picked", () => {
+  const { onChoose } = open("print_button", { reasons: ["multi_recipe"] });
+  expect(screen.queryByRole("radiogroup", { name: "Plan" })).toBeNull();
+  fireEvent.click(document.querySelector("[data-switch-plan]")!);
+  expect(checked()[0].textContent).toContain("$79.99");
+  fireEvent.click(getButtons()[0]);
+  expect(onChoose).toHaveBeenCalledExactlyOnceWith("annual", "studio");
+});
+
 test("the header's Upgrade leads with Pro, yearly, and still sells both", () => {
   const { onChoose } = open("topbar_button");
   const [pro, studio] = getButtons();
@@ -145,4 +194,47 @@ test("the header's Upgrade leads with Pro, yearly, and still sells both", () => 
   fireEvent.click(pro);
   fireEvent.click(studio);
   expect(onChoose.mock.calls).toEqual([["annual", "pro"], ["annual", "studio"]]);
+});
+
+/** The five doors a card print or its branding opens, in both presentations
+    (Amelia, 2026-12-24): only how the plans are shown may differ. */
+describe.each([
+  ["4×6 cards", "print_button", ["card_size"]],
+  ["a Pro theme", "print_button", ["theme"]],
+  ["a customized theme", "print_button", ["font_size"]],
+  ["a Pro theme on 4×6 cards", "print_button", ["theme", "card_size"]],
+  ["the branding", REMOVE_BRANDING_TRIGGER, []],
+] as [string, string, ProLockReason[]][])("%s, Pro first or side by side", (_name, trigger, reasons) => {
+  const pickStudio = (plans: "both" | "pro") =>
+    fireEvent.click(plans === "both" ? screen.getByRole("radiogroup", { name: "Plan" }).querySelectorAll("[role=radio]")[1] : document.querySelector("[data-switch-plan]")!);
+  const said = () => ({
+    title: screen.getByRole("heading").textContent,
+    line: document.querySelector("[data-free-way]")!.closest("p")!.textContent,
+    list: screen.getAllByRole("listitem").map((item) => item.textContent),
+    button: getButtons()[0].textContent,
+  });
+
+  test("says the same on either plan, and buys the plan and period shown", () => {
+    const seen = (["pro", "both"] as const).map((plans) => {
+      const { onChoose, onFreeWay } = open(trigger, { reasons, plans, freeWay: true });
+      const pro = said();
+      expect(checked()[0].textContent).toContain("$39.99");
+      expect(document.querySelectorAll("[data-free-way]")).toHaveLength(1);
+      fireEvent.click(getButtons()[0]);
+      pickStudio(plans);
+      const studio = said();
+      // Still yearly, and nothing on screen says the feature needs Pro.
+      expect(checked()[0].textContent).toContain("$79.99");
+      expect(studio.title).toBe(pro.title);
+      expect(`${studio.line} ${studio.button}`).not.toMatch(/\bPro\b/);
+      expect(studio.list[0]).toBe(pro.list[0]);
+      fireEvent.click(getButtons()[0]);
+      expect(onChoose.mock.calls).toEqual([["annual", "pro"], ["annual", "studio"]]);
+      fireEvent.click(document.querySelector("[data-free-way]")!);
+      expect(onFreeWay).toHaveBeenCalledOnce();
+      cleanup();
+      return { pro, studio };
+    });
+    expect(seen[0]).toEqual(seen[1]);
+  });
 });
