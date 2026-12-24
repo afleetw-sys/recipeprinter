@@ -75,20 +75,19 @@ export interface ProDialogBenefit {
   body: string;
 }
 
-/** Pro in four benefits in every Pro-led upgrade dialog (Amelia, 2026-12-24):
-    the name says what they get in words they'd use, the line what it's like.
-    Names alone show on a phone, so 4×6 cards and themes are named there. */
+/** Pro in four lines in every Pro-led upgrade dialog (Amelia, 2026-12-24):
+    each says what they'll be able to do, so none needs a line under it. */
 const PRO_LED_BENEFITS = {
-  multi_recipe: { title: "Print several recipes at once", body: "Less time at the printer, more time cooking." },
-  card_size: { title: "4×6 cards for your recipe box", body: "Perfectly sized to keep, share and pass down." },
-  theme: { title: "Every theme, made your own", body: "Your colors, your text size, no RecipePrinter line." },
-  imports: { title: "Unlimited recipe imports", body: "Bring in recipes whenever you find them." },
-} as const satisfies Record<string, ProDialogBenefit>;
+  multi_recipe: "Print several recipes at once",
+  card_size: "Make 4×6 cards for your recipe box",
+  theme: "Use any theme and make it your own",
+  imports: "Import unlimited recipes",
+} as const;
 export type ProLedBenefit = keyof typeof PRO_LED_BENEFITS;
 
 /** The whole list, with what opened the dialog first: it sells all of Pro,
     whichever one thing they came for. */
-export function proLedBenefits(...first: ProLedBenefit[]): readonly ProDialogBenefit[] {
+export function proLedBenefits(...first: ProLedBenefit[]): readonly string[] {
   const order = new Set<ProLedBenefit>([...first, "multi_recipe", "card_size", "theme", "imports"]);
   return [...order].map((key) => PRO_LED_BENEFITS[key]);
 }

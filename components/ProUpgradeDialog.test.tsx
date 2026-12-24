@@ -85,7 +85,7 @@ describe("a Pro feature on recipe cards", () => {
   test("shows its own title and reason, and Pro by the year with the total", () => {
     const { copy, onChoose } = open("print_button");
     expect(screen.getByRole("heading").textContent).toBe(copy.title);
-    expect(screen.getByText(copy.context!)).toBeTruthy();
+    expect(screen.getByText(copy.context!, { exact: false }).textContent).toContain(copy.freeNote);
     // The only choice is the period: yearly, with what the year costs.
     expect(radios()).toHaveLength(2);
     expect(checked()).toHaveLength(1);
@@ -115,9 +115,12 @@ describe("a Pro feature on recipe cards", () => {
   });
 
   test("the free way is there, and is not drawn as a button", () => {
-    const { onFreeWay } = open("print_button", { freeWay: true });
+    const { copy, onFreeWay } = open("print_button", { freeWay: true });
     const link = document.querySelector<HTMLButtonElement>("[data-free-way]")!;
     expect(link.classList.contains("btn")).toBe(false);
+    // Once, in the line under the title, not again under the button.
+    expect(document.querySelectorAll("[data-free-way]")).toHaveLength(1);
+    expect(link.closest("p")!.textContent).toContain(copy.context);
     fireEvent.click(link);
     expect(onFreeWay).toHaveBeenCalledOnce();
   });

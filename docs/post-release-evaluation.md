@@ -73,8 +73,8 @@ before that bar was met, because Pro sales had stopped altogether. No price chan
 ## Pro first again (2026-12-24)
 
 What changed, all at once, so no single cause can be named: a card dialog's own title and what's
-free; Pro alone with Yearly first; Studio as one line; the free way as a link; four concrete
-benefits; Pro's button leading in the general dialog. Cookbook dialogs didn't change.
+free; Pro alone with Yearly first; Studio as one line; the free way as a link in the line
+under the title; four one-line benefits; Pro's button leading in the general dialog. Cookbook dialogs didn't change.
 
 **Baseline** (people, within three days of their first dialog, no gifts or internal use):
 

@@ -125,7 +125,11 @@ export function printedOneAtATimeShown(detail: Pick<ProLockDetail, "printedOneAt
 export type ProFreeWayKind = "revert" | "swap" | "solo" | "another_way" | "buy_book" | "reuse" | "example";
 export interface ProFreeWay {
   kind: ProFreeWayKind;
+  /** On its own, under the button of a cookbook's dialog. */
   label: string;
+  /** The same as a whole sentence, for a Pro-led dialog, where it finishes
+      the line under the title and is its link (Amelia, 2026-12-24). */
+  sentence?: string;
 }
 
 /** "a", "a and b", "a, b and c". */
@@ -180,38 +184,44 @@ function lockVerb(trigger: string): string {
 
 /** Recipe apps' lock: this account already has its one free recipe. */
 export const PRINT_ALL_TITLE = "Print all your recipes at once";
-export const PRINT_ALL_CONTEXT = "Printing several recipes at once comes with Pro. One at a time is free.";
+export const PRINT_ALL_CONTEXT = "Printing several recipes at once is included with Pro. One at a time is free.";
 
 /**
- * A lock's line under its title: what in this job comes with Pro, then what
- * is still free (Amelia, 2026-12-24). Someone stopped at Print has to be able
- * to tell that printing itself isn't what they'd be paying for.
+ * A lock's line under its title: what in this job is Pro's, then what is still
+ * free (Amelia, 2026-12-24). Someone stopped at Print has to be able to tell
+ * that printing itself isn't what they'd be paying for. `freeNote` stands in
+ * for the free way's own link (`ProFreeWay.sentence`) where there's none.
  */
-function lockContext(reasons: ProLockReason[], trigger: string, detail: ProLockDetail): string {
+function lockContext(reasons: ProLockReason[], trigger: string): Pick<ProUpgradeCopy, "context" | "freeNote"> {
   const verb = lockVerb(trigger);
   if (reasons.length > 1) {
-    const parts = reasons.map((reason) => (reason === "font_size" ? "a customized theme" : lockParts(reason, detail)[0]));
-    return `This uses ${listOf(parts)}, which come with Pro. One full page in a free theme is free to ${verb}.`;
+    return {
+      context: `${capitalized(listOf(reasons.map((reason) => LOCKED_PART[reason])))} are included with Pro.`,
+      freeNote: `One full page in a free theme is free to ${verb}.`,
+    };
   }
   switch (reasons[0]) {
     case "theme":
-      return `This theme comes with Pro. Themes without a crown are free to ${verb}.`;
+      return { context: "This theme is included with Pro.", freeNote: `Themes without a crown are free to ${verb}.` };
     case "card_size":
-      return `4×6 cards come with Pro. Full pages are free to ${verb}.`;
+      return { context: "4×6 cards are included with Pro.", freeNote: `Full pages are free to ${verb}.` };
     case "multi_recipe":
       return trigger === "add_more_recipes"
-        ? "Adding more recipes to a print comes with Pro. Printing one at a time is free."
-        : `${capitalized(verb)}ing several recipes at once comes with Pro. One at a time is free.`;
-    case "font_size": {
-      const changed = detail.customized ?? [];
-      const what =
-        changed.length && changed.length <= 2
-          ? `Your new ${listOf(changed)} ${changed.length > 1 ? "come" : "comes"} with Pro.`
-          : "Customizing a theme comes with Pro.";
-      return `${what} The theme's own look is free to ${verb}.`;
-    }
+        ? { context: "Adding more recipes is included with Pro.", freeNote: "Printing one at a time is free." }
+        : { context: `${capitalized(verb)}ing several recipes at once is included with Pro.`, freeNote: "One at a time is free." };
+    case "font_size":
+      // The title names what they changed.
+      return { context: "Customizing a theme is included with Pro.", freeNote: `The theme's own look is free to ${verb}.` };
   }
+  return {};
 }
+
+const LOCKED_PART: Record<ProLockReason, string> = {
+  theme: "this theme",
+  card_size: "4×6 cards",
+  multi_recipe: "several recipes at once",
+  font_size: "theme changes",
+};
 
 function lockBody(reason: ProLockReason, trigger: string, detail: ProLockDetail): string {
   const verb = lockVerb(trigger);
@@ -268,23 +278,24 @@ function lockBody(reason: ProLockReason, trigger: string, detail: ProLockDetail)
 function lockFreeWay(reasons: ProLockReason[], trigger: string, detail: ProLockDetail): ProFreeWay | undefined {
   if (reasons.length === 0) return undefined;
   if (reasons.includes("multi_recipe")) {
-    if (trigger === "add_more_recipes") return detail.swappable ? { kind: "swap", label: "Or replace current recipe instead" } : undefined;
-    return detail.soloable ? { kind: "solo", label: `Or ${lockVerb(trigger)} just this recipe on its own` } : undefined;
+    if (trigger === "add_more_recipes") return detail.swappable ? { kind: "swap", label: "Or replace current recipe instead", sentence: "Replace this recipe instead." } : undefined;
+    return detail.soloable ? { kind: "solo", label: `Or ${lockVerb(trigger)} just this recipe on its own`, sentence: `${capitalized(lockVerb(trigger))} just this one for free.` } : undefined;
   }
   if (!detail.revertable) return undefined;
-  const revert = (label: string): ProFreeWay => ({ kind: "revert", label });
-  if (reasons.length > 1) return revert("Or change those back to free ones");
+  const revert = (label: string, sentence: string): ProFreeWay => ({ kind: "revert", label, sentence });
+  if (reasons.length > 1) return revert("Or change those back to free ones", "Change those back for free.");
   switch (reasons[0]) {
     case "theme":
-      return revert("Or switch to the free Document theme");
+      return revert("Or switch to the free Document theme", "Switch to a free theme.");
     case "card_size":
       // The outcome, free (Amelia, 2026-12-10). Not "Print a full page":
       // it doesn't print by itself (see revertProChoices).
-      return revert("Or switch to a full page for free");
+      return revert("Or switch to a full page for free", "Switch to full pages for free.");
     case "font_size": {
       const changed = detail.customized ?? [];
-      if (changed.length === 0 || changed.length > 2) return revert("Or reset Customize theme");
-      return revert(`Or change ${changed.length > 1 ? "them" : "it"} back`);
+      if (changed.length === 0 || changed.length > 2) return revert("Or reset Customize theme", "Reset the theme for free.");
+      const them = changed.length > 1 ? "them" : "it";
+      return revert(`Or change ${them} back`, `Change ${them} back for free.`);
     }
     default:
       return undefined;
@@ -338,6 +349,8 @@ export interface ProDialogImage {
   /** How far the zoomed mockup sits down the phone's short band, when its
       top would otherwise crowd the band's edge (Amelia, 2026-12-18). */
   phoneShift?: string;
+  /** Drawn running off its bottom edge, so it has to sit on the panel's. */
+  runsOff?: boolean;
   /** A wide version for the phone's short band, drawn to fill it, so the
       band shows the whole idea rather than a zoomed slice of the tall
       picture (Amelia, 2026-12-19). */
@@ -369,6 +382,7 @@ export const PRO_DIALOG_IMAGES = {
     backdrop: DIALOG_BACKDROP,
     // Room above the Add more button; the list runs off the bottom instead.
     phoneShift: "18px",
+    runsOff: true,
     alt: "A list of recipes in one print, each with its photo, under an Add more recipes button",
     width: 1600,
     height: 2400,
@@ -408,10 +422,11 @@ const IMAGE_BY_REASON: Record<ProLockReason, ProDialogImage> = {
 
 export interface ProUpgradeCopy {
   title: string;
-  /** Under the title of a Pro-led dialog: what comes with Pro here and what
-      is still free, as plain fact (Amelia, 2026-12-24). None where no one
-      thing opened it. */
+  /** Under the title of a Pro-led dialog: what here is Pro's, or which limit
+      was reached (Amelia, 2026-12-24). None where no one thing opened it. */
   context?: string;
+  /** What's still free, after `context`, when there's no free way to link. */
+  freeNote?: string;
   /** A sentence or two under the title, when the title alone would leave a
       question open (what happened, and what the cook still has). */
   body?: string;
@@ -434,7 +449,7 @@ export interface ProUpgradeCopy {
   freeWay?: ProFreeWay;
   /** All of Pro for a Pro-led dialog, what opened it first
       (lib/planBenefits `proLedBenefits`). */
-  proLed?: readonly ProDialogBenefit[];
+  proLed?: readonly string[];
   /** Pro's benefits in a cookbook's dialog, when what opened it changes which
       leads (the import limit: unlimited imports first). */
   proBenefits?: readonly ProDialogBenefit[];
@@ -485,7 +500,8 @@ export function proUpgradeCopy(
     const where = found.source === "image" ? "in that photo" : found.source === "text" ? "in that text" : "on that link";
     return {
       title: `We found ${found.count} recipes ${where}`,
-      context: `Adding all ${found.count} at once comes with Pro. One at a time is free.`,
+      context: `Adding all ${found.count} at once is included with Pro.`,
+      freeNote: "One at a time is free.",
       proLed: proLedBenefits("multi_recipe"),
       // Opened from the picker's "Get all with Pro" (components/
       // FoundRecipesDialog). The recipes are held for this session, so
@@ -511,15 +527,15 @@ export function proUpgradeCopy(
       title: "Import as many recipes as you like",
       // What happened, then when it comes back (Amelia, 2026-12-21).
       context: `You've used all ${importUsage?.limit ?? FREE_IMPORTS_PER_WINDOW} free imports.${
-        importUsage?.nextFreeAt ? ` Your free imports reset ${formatImportReturnDate(importUsage.nextFreeAt)}.` : ""
-      } Printing is still free.`,
+        importUsage?.nextFreeAt ? ` They reset ${formatImportReturnDate(importUsage.nextFreeAt)}.` : ""
+      }`,
       proLed: proLedBenefits("imports"),
       // What happened and when it comes back, nothing more: "you can still
       // edit…" and "Pro lets you keep importing" read as filler beside a
       // title and a list that already say it (Amelia, 2026-11-18).
       body: `You've used your ${importUsage?.limit ?? FREE_IMPORTS_PER_WINDOW} free imports.${back}`,
       ...(detail.reusable
-        ? { freeWay: { kind: "reuse", label: "Or add a recipe you've already imported" } }
+        ? { freeWay: { kind: "reuse", label: "Or add a recipe you've already imported", sentence: "Add one you've already imported." } }
         : detail.exampleBook
           ? { freeWay: { kind: "example", label: "Or see an example cookbook" } }
           : {}),
@@ -538,7 +554,7 @@ export function proUpgradeCopy(
       // The title is what they get; the body says it's a limit that was
       // reached (Amelia, 2026-12-15).
       title: "Import more photos this hour",
-      context: `You've used this hour's ${IMAGE_IMPORTS_PER_HOUR_FREE} free photo imports. Pro imports up to ${IMAGE_IMPORTS_PER_HOUR_PRO} an hour.`,
+      context: `You've used this hour's ${IMAGE_IMPORTS_PER_HOUR_FREE} free photos. Pro includes ${IMAGE_IMPORTS_PER_HOUR_PRO}.`,
       proLed: proLedBenefits("imports"),
       body: `The free plan imports ${IMAGE_IMPORTS_PER_HOUR_FREE} photos an hour, and this hour's are used. Pro imports up to ${IMAGE_IMPORTS_PER_HOUR_PRO} an hour.`,
       benefits: PRO_BENEFITS,
@@ -546,7 +562,7 @@ export function proUpgradeCopy(
       ctaLabel: "Get Pro",
       listHeading: ALSO_GET,
       images: [PRO_DIALOG_IMAGES.photo],
-      ...(detail.anotherWay ? { freeWay: { kind: "another_way", label: "Or try a link or pasted text instead" } } : {}),
+      ...(detail.anotherWay ? { freeWay: { kind: "another_way", label: "Or try a link or pasted text instead", sentence: "Try a link or pasted text." } } : {}),
     };
   }
   // Before the lock reasons: a locked card size can be selected at the same
@@ -554,8 +570,8 @@ export function proUpgradeCopy(
   if (trigger === REMOVE_BRANDING_TRIGGER) {
     return {
       title: "Print without the RecipePrinter line",
-      context: "Leaving it off comes with Pro. Printing with it is free.",
-      // Branding is part of the theme line.
+      context: "Leaving it off is included with Pro.",
+      freeNote: "Printing with it is free.",
       proLed: proLedBenefits("theme"),
       benefits: [NO_BRANDING_BENEFIT, ...PRO_BENEFITS.filter((b) => b !== NO_BRANDING_BENEFIT)],
       ...splitBenefits([], NO_BRANDING_BENEFIT),
@@ -577,7 +593,7 @@ export function proUpgradeCopy(
   const freeWay = lockFreeWay(reasons, trigger, detail);
   return {
     title: single ? lockTitle(single, trigger, detail) : `${capitalized(verb)} it exactly as you set it up`,
-    context: lockContext(reasons, trigger, detail),
+    ...lockContext(reasons, trigger),
     proLed: proLedBenefits(...reasons.map((reason) => (reason === "font_size" ? "theme" : reason))),
     body: single
       ? lockBody(single, trigger, detail)

@@ -176,13 +176,33 @@ describe("what a Pro-led dialog says under its title", () => {
   };
 
   // Someone stopped at Print must be able to tell what they'd be paying for,
-  // and that printing itself is free (Amelia, 2026-12-24).
-  test("every lock says what comes with Pro and what is still free, briefly", () => {
+  // and that printing itself is free: in words, or in the link that takes it.
+  test("every door says what is Pro's and what is still free, briefly", () => {
     for (const [door, copy] of Object.entries(doors)) {
-      expect(copy.context, door).toMatch(/\bfree\b/);
+      const line = `${copy.context} ${copy.freeNote ?? ""}`;
+      expect(line, door).toMatch(/\bfree\b/);
       if (door !== "import_limit") expect(copy.context, door).toMatch(/\bPro\b/);
-      expect(copy.context!.length, door).toBeLessThanOrEqual(125);
-      expect(copy.context, door).not.toMatch(/—|undefined/);
+      expect(line.length, door).toBeLessThanOrEqual(110);
+      expect(line, door).not.toMatch(/—|undefined/);
+    }
+  });
+
+  // The free way finishes that line as a sentence of its own.
+  test("every free way a card dialog can offer is a whole sentence", () => {
+    const detail = { revertable: true, swappable: true, soloable: true, anotherWay: true, reusable: true, customized: ["text size"] };
+    const cases: [ProLockReason[], string][] = [
+      [["theme"], "print_button"],
+      [["card_size"], "print_button"],
+      [["font_size"], "download_button"],
+      [["theme", "card_size"], "print_button"],
+      [["multi_recipe"], "download_button"],
+      [["multi_recipe"], "add_more_recipes"],
+      [[], IMPORT_LIMIT_TRIGGER],
+      [[], IMAGE_IMPORT_LIMIT_TRIGGER],
+    ];
+    for (const [reasons, trigger] of cases) {
+      const { freeWay } = proUpgradeCopy(reasons, trigger, null, null, detail);
+      expect(freeWay?.sentence, `${trigger} ${reasons}`).toMatch(/^[A-Z].*\.$/);
     }
   });
 
@@ -190,7 +210,7 @@ describe("what a Pro-led dialog says under its title", () => {
     expect(doors.import_limit.context).toContain(new Date(usage.nextFreeAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }));
     expect(doors.image_limit.context).toContain(String(IMAGE_IMPORTS_PER_HOUR_PRO));
     expect(doors.found.context).toContain("3");
-    expect(doors.customize_named.context).toContain("text size");
+    expect(doors.customize_named.title).toContain("text size");
     expect(doors.several_recipes_download.context).toMatch(/download/i);
     expect(doors.several_recipes.context).toMatch(/print/i);
   });
@@ -201,10 +221,10 @@ describe("what a Pro-led dialog says under its title", () => {
     const all = new Set(proLedBenefits());
     for (const [door, copy] of Object.entries(doors)) {
       expect(new Set(copy.proLed), door).toEqual(all);
-      expect(copy.proLed!.some(({ title }) => title.includes("4×6")), door).toBe(true);
+      expect(copy.proLed!.some((line) => line.includes("4×6")), door).toBe(true);
     }
     const firstOf = (door: string) => doors[door].proLed![0];
-    expect(firstOf("card_size").title).toContain("4×6");
+    expect(firstOf("card_size")).toContain("4×6");
     expect(new Set(["card_size", "theme", "several_recipes", "import_limit"].map(firstOf)).size).toBe(4);
     expect(firstOf("customize")).toBe(firstOf("theme"));
     expect(firstOf("add_more")).toBe(firstOf("several_recipes"));

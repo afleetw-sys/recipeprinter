@@ -2449,6 +2449,12 @@
     object-fit: contain;
     padding: var(--cp-space-2);
   }
+  /* A picture that runs off its bottom edge meets the panel's, however short
+     the dialog. */
+  .pro-dialog-art--foot .pro-dialog-art__image.is-whole {
+    padding-bottom: 0;
+    object-position: 50% 100%;
+  }
   /* On a phone the band is short, so a whole mockup read as a thumbnail:
      zoom in, the band cropping the backdrop round it
      (Amelia, 2026-12-18). */
@@ -2543,9 +2549,8 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: var(--cp-space-1);
     min-width: 0;
-    padding: var(--cp-space-3);
+    padding: var(--cp-space-2) var(--cp-space-3);
     border: 1px solid var(--cp-line-strong);
     border-radius: 12px;
     background: var(--cp-card);
@@ -2588,7 +2593,7 @@
     flex-wrap: wrap;
     align-items: baseline;
     gap: var(--cp-space-1);
-    font-size: var(--cp-fs-price-compact);
+    font-size: var(--cp-fs-dialog-title);
     font-weight: 800;
     line-height: 1.2;
   }
@@ -2600,24 +2605,6 @@
   .plan-tile__billing {
     color: var(--cp-ink-soft);
     font-size: var(--cp-fs-caption);
-  }
-  .plan-tile__save {
-    color: var(--cp-accent);
-    font-size: var(--cp-fs-caption);
-    font-weight: 600;
-    white-space: nowrap;
-  }
-  /* Compact on a phone. */
-  @media (max-width: 639px) {
-    .plan-tile {
-      gap: 0;
-      padding: var(--cp-space-2) var(--cp-space-3);
-    }
-    /* Between the card title and the full compact price: with the plan
-       name, not over everything else (Amelia, 2026-12-19). */
-    .plan-tile__price {
-      font-size: var(--cp-fs-dialog-title);
-    }
   }
   .pro-plan-option__name {
     display: flex;
