@@ -7,7 +7,7 @@ import { holdsPlan } from "@/lib/access/plans";
 import { ownershipFromCustomerInfo } from "@/lib/recipePrinterPurchases";
 import { STUDIO_TRIGGERS } from "@/lib/studioUpgradeCopy";
 import { useProPurchase, type PlanChoice } from "@/lib/useProPurchase";
-import { usePrintActions } from "@/app/print/features/print-button";
+import { useExportActions, usePrintActions } from "@/app/print/features/print-button";
 import { useProCheckout } from "./useProCheckout";
 
 /**
@@ -19,9 +19,13 @@ import { useProCheckout } from "./useProCheckout";
  * worked out from the purchase state on every render as the page does it. Only
  * RevenueCat's checkout and the stores are stand-ins.
  */
-const { checkout, stores, printNow, showExport, deckReady } = vi.hoisted(() => ({
+const { checkout, download, stores, printNow, showExport, deckReady } = vi.hoisted(() => ({
   checkout: vi.fn(),
-  stores: { printPending: false, setPrintPending: (() => {}) as (pending: boolean) => void },
+  download: vi.fn(async () => ({ skippedPhotos: [] })),
+  stores: {
+    printPending: false, setPrintPending: (() => {}) as (pending: boolean) => void,
+    downloadPending: false, setDownloadPending: (() => {}) as (pending: boolean) => void,
+  },
   printNow: vi.fn(),
   showExport: vi.fn(),
   deckReady: vi.fn(),
@@ -32,6 +36,11 @@ vi.mock("@/lib/recipePrinterPurchases", async (importOriginal) => ({
   purchaseRecipePrinterPro: checkout,
   purchaseRecipePrinterStudio: checkout,
 }));
+vi.mock("@/lib/cardExport", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/cardExport")>()),
+  cardDownloadProject: vi.fn(),
+  downloadCards: download,
+}));
 vi.mock("@/lib/analytics", () => ({ track: vi.fn(), truncateReason: String }));
 vi.mock("@/app/print/state/stores", () => ({
   usePageDialogsStore: () => ({
@@ -40,11 +49,12 @@ vi.mock("@/app/print/state/stores", () => ({
     cookbookJustPurchased: false,
     setShowCookbookPrintDialog: showExport,
   }),
-  usePrintOutputStore: () => ({ ...stores, releasePrintPress: vi.fn(), printNow }),
+  usePrintOutputStore: () => ({ ...stores, releasePrintPress: vi.fn(), printNow, cardDownloadBusy: false, setCardDownloadBusy: vi.fn() }),
+  useCookbookExportStore: () => ({ dispatchExport: vi.fn() }),
   useProjectMetaStore: () => ({ meta: {} }),
-  usePrintJobStore: () => ({ items: [] }),
+  usePrintJobStore: () => ({ items: [{ id: "r1", recipe: { title: "Soup" } }] }),
   useBookSettingsStore: () => ({ template: "document", cardSize: "4x6", showPhoto: true, doubleSided: false, twoPerSheet: false }),
-  useToastStore: () => ({ setToastTone: vi.fn(), setToastMessage: deckReady }),
+  useToastStore: () => ({ setToastTone: vi.fn(), setToastMessage: deckReady, showErrorToast: vi.fn() }),
 }));
 
 function customer(plan?: "pro" | "studio"): CustomerInfo {
@@ -59,7 +69,8 @@ const reopenDialog = vi.fn();
 function usePage({ cookbook, recipeCount }: { cookbook: boolean; recipeCount: number }) {
   const [customerInfo, setCustomerInfo] = useState<CustomerInfo | null>(customer());
   const [printPending, setPrintPending] = useState(false);
-  Object.assign(stores, { printPending, setPrintPending });
+  const [downloadPending, setDownloadPending] = useState(false);
+  Object.assign(stores, { printPending, setPrintPending, downloadPending, setDownloadPending });
   const owned = ownershipFromCustomerInfo(customerInfo);
   const cookPilotUser = { uid: "user-1", email: null } as never;
   const { proBusy, purchaseProAndContinue } = useProPurchase({
@@ -96,7 +107,23 @@ function usePage({ cookbook, recipeCount }: { cookbook: boolean; recipeCount: nu
     activePreset: { id: "us-letter" } as never,
     offerMoreBeforePrint: () => false,
   });
-  return useProCheckout({
+  const { handleDownloadCards } = useExportActions({
+    proLocked: !cookbook && !holdsPlan(owned, "pro"),
+    proLockFeature: () => "card_size",
+    openProUpgradeDialog: reopenDialog,
+    choosePrintPrimary: vi.fn(),
+    sections: [],
+    currentLayoutSettings: () => ({}) as never,
+    revenueCatUserId: "user-1",
+    browserHasPro: holdsPlan(owned, "pro"),
+    printBusy: proBusy,
+    sheets: [],
+    cookbookAccessReady: async () => true,
+    downloadsEveryBook: false,
+    cookbookProjectId: "book-1",
+    cookPilotUser,
+  });
+  const checkOut = useProCheckout({
     purchaseProAndContinue,
     proUpgradeTrigger: "print_button",
     setShowProUpgradeDialog: vi.fn(),
@@ -105,6 +132,7 @@ function usePage({ cookbook, recipeCount }: { cookbook: boolean; recipeCount: nu
     autosaveEnabledForCurrentMode: false,
     handleSaveProject: vi.fn(),
   });
+  return { checkOut, handleDownloadCards };
 }
 
 async function pay({ trigger, plan, cookbook = false, recipeCount = 1, cancelled = false }: {
@@ -117,7 +145,7 @@ async function pay({ trigger, plan, cookbook = false, recipeCount = 1, cancelled
   });
   const { result } = renderHook(() => usePage({ cookbook, recipeCount }));
   await act(async () => {
-    result.current("monthly", trigger, plan);
+    result.current.checkOut("monthly", trigger, plan);
     await new Promise((done) => setTimeout(done, 30));
   });
   expect(checkout).toHaveBeenCalledTimes(1);
@@ -143,5 +171,30 @@ describe("after paying from a locked Print or Download", () => {
     await pay({ trigger: "add_more_recipes", plan: "pro" });
     expect(printNow).not.toHaveBeenCalled();
     expect(reopenDialog).not.toHaveBeenCalled();
+  });
+
+  // "Get Pro and download" sold a download and then left them on the page
+  // without one (found checking every door, 2026-12-24).
+  test.each(["pdf", "png"] as const)("from Download, the %s they asked for downloads once", async (output) => {
+    checkout.mockImplementation(async () => {
+      await new Promise((done) => setTimeout(done, 5));
+      return { customerInfo: customer("pro"), cancelled: false };
+    });
+    const { result } = renderHook(() => usePage({ cookbook: false, recipeCount: 1 }));
+    await act(() => result.current.handleDownloadCards(output));
+    expect(reopenDialog).toHaveBeenCalledExactlyOnceWith("download_button");
+    expect(download).not.toHaveBeenCalled();
+    await act(async () => {
+      result.current.checkOut("annual", "download_button", "pro");
+      await new Promise((done) => setTimeout(done, 30));
+    });
+    expect(download).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ output, browserHasPro: true }));
+    expect(reopenDialog).toHaveBeenCalledTimes(1);
+    expect(printNow).not.toHaveBeenCalled();
+  });
+
+  test("a cancelled checkout from Download downloads nothing", async () => {
+    await pay({ trigger: "download_button", plan: "pro", cancelled: true });
+    expect(download).not.toHaveBeenCalled();
   });
 });

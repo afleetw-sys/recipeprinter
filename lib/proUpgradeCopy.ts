@@ -86,6 +86,9 @@ export interface ProLockDetail {
   /** The branding was pressed while something else in the job is Pro's, so
       printing it as it stands isn't free. */
   otherLocks?: boolean;
+  /** How a dialog that stops a print shows its plans: Pro first unless
+      lib/cardPlansTest gave this browser both side by side. */
+  cardPlans?: "both" | "pro";
   /** The recipes in this job, for the count in "Print all 3 recipes at once". */
   recipes?: StackRecipe[];
   /** How many different recipes this tab has printed or downloaded one at a
@@ -143,14 +146,6 @@ export interface ProFreeWay {
   /** Going back to a free theme also shows the themes, to choose from. */
   pickTheme?: boolean;
 }
-
-/**
- * How the dialogs for one card print (4×6, a theme, customizations, both, the
- * branding) show their plans. Pro first, with Studio at the foot, was chosen
- * over "both", side by side like Add more's, from the two drawn with the same
- * words (Amelia, 2026-12-24): someone printing one recipe is after Pro.
- */
-export const CARD_PRINT_PLANS: "pro" | "both" = "pro";
 
 /** "a", "a and b", "a, b and c". */
 export function listOf(items: string[]): string {
@@ -235,7 +230,7 @@ function lockContext(reasons: ProLockReason[], trigger: string): Pick<ProUpgrade
 /** Add more, and several recipes stopped at Print or Download, in a Pro-led
     dialog. Add more is someone deciding what to make, so both plans are there
     to pick from; at Print they're making recipe pages, so Pro leads. */
-function severalRecipes(trigger: string): Partial<ProUpgradeCopy> {
+function severalRecipes(trigger: string, cardPlans: "both" | "pro"): Partial<ProUpgradeCopy> {
   if (trigger === "add_more_recipes") {
     return {
       proLedTitle: "Add more recipes",
@@ -246,7 +241,7 @@ function severalRecipes(trigger: string): Partial<ProUpgradeCopy> {
   return {
     proLed: [PRINT_TOGETHER_BENEFIT, ...proLedBenefits("multi_recipe").slice(1)],
     studioLed: studioBenefits(PRINT_TOGETHER_BENEFIT),
-    proLedPlans: "pro",
+    proLedPlans: cardPlans,
   };
 }
 
@@ -548,6 +543,7 @@ export function proUpgradeCopy(
   /** For a lock: which theme, and what Customize theme changed. */
   detail: ProLockDetail = {},
 ): ProUpgradeCopy {
+  const cardPlans = detail.cardPlans ?? "pro";
   if (trigger === MULTI_RECIPE_FOUND_TRIGGER && found && found.count > 1) {
     const where = found.source === "image" ? "in that photo" : found.source === "text" ? "in that text" : "on that link";
     return {
@@ -596,7 +592,7 @@ export function proUpgradeCopy(
       ...(detail.reusable
         ? { freeWay: { kind: "reuse", label: "Or add a recipe you've already imported", sentence: "Add a recipe you've already imported" } }
         : detail.exampleBook
-          ? { freeWay: { kind: "example", label: "Or see an example cookbook" } }
+          ? { freeWay: { kind: "example", label: "Or see an example cookbook", sentence: "See an example cookbook" } }
           : {}),
       benefits: PRO_BENEFITS,
       ...splitBenefits([], UNLIMITED_IMPORTS_BENEFIT),
@@ -637,7 +633,7 @@ export function proUpgradeCopy(
         : { freeWay: { kind: "keep_branding" as const, label: "Or print with branding for free", sentence: "Print with branding for free" } }),
       proLed: proLedBenefits("branding"),
       studioLed: studioBenefits(proLedBenefit("branding")),
-      proLedPlans: CARD_PRINT_PLANS,
+      proLedPlans: cardPlans,
       benefits: [NO_BRANDING_BENEFIT, ...PRO_BENEFITS.filter((b) => b !== NO_BRANDING_BENEFIT)],
       ...splitBenefits([], NO_BRANDING_BENEFIT),
       ctaLabel: "Get Pro and remove branding",
@@ -662,8 +658,8 @@ export function proUpgradeCopy(
     ...lockContext(reasons, trigger),
     proLed: proLedBenefits(...ledBy),
     studioLed: studioBenefits(...ledBy.map(proLedBenefit)),
-    proLedPlans: CARD_PRINT_PLANS,
-    ...(single === "multi_recipe" ? severalRecipes(trigger) : {}),
+    proLedPlans: cardPlans,
+    ...(single === "multi_recipe" ? severalRecipes(trigger, cardPlans) : {}),
     body: single
       ? lockBody(single, trigger, detail)
       : `It uses ${listOf(reasons.flatMap((reason) => lockParts(reason, detail)))}. Get Pro to ${verb} it just as you set it up${

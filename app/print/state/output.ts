@@ -80,6 +80,9 @@ export function usePrintOutputState() {
   // remembered and fired the instant the requested layout is ready — one
   // click, correct result, no "try again".
   const [printPending, setPrintPending] = useState(false);
+  /** Pro was just bought from a locked Download: the file they asked for is
+      made once the page has the new plan (useExportActions). */
+  const [downloadPending, setDownloadPending] = useState(false);
   /**
    * Draw the whole book, not just the window around the reader.
    *
@@ -207,6 +210,8 @@ export function usePrintOutputState() {
     printAwaitingBrowser,
     printPending,
     setPrintPending,
+    downloadPending,
+    setDownloadPending,
     renderAllPages,
     cardDownloadBusy,
     setCardDownloadBusy,

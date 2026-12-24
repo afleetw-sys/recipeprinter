@@ -19,6 +19,7 @@ import { rememberedImportUsage } from "@/lib/importMeter";
 import { proChangeLabels, type ProChange } from "@/lib/access/proChanges";
 import { activeProLockReasons, type ProLockReason } from "@/lib/recipePrinterPurchases";
 import { SALE_CLAIM_PRO_EVENT } from "@/components/SaleBanner";
+import { cardPlansPresentation, comparesCardPlans } from "@/lib/cardPlansTest";
 import { paywallViewed } from "@/lib/paywallSeen";
 import { useBookSettingsStore, usePageDialogsStore, usePrintJobStore, useProjectMetaStore, useRecipeChoiceStore, useToastStore } from "@/app/print/state/stores";
 import { printedOneAtATime } from "@/lib/soloPrintCount";
@@ -100,6 +101,8 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
       revertable: ["print_button", "download_button", CUSTOMIZE_TRIGGER].includes(proUpgradeTrigger),
       otherLocks: themeLocked || cardSizeLocked || fontScaleLocked || multiRecipeLocked,
       ...freeWays,
+      // Asked only of an open dialog: the first time gives this browser its one.
+      cardPlans: showProUpgradeDialog && comparesCardPlans(proUpgradeTrigger, upgradeOffer) && cardPlansPresentation() === "side_by_side" ? "both" : "pro",
       // For "Print all 3 recipes at once".
       recipes: (items ?? []).flatMap((item) => (item.recipe ? [{ title: item.recipe.title || item.title }] : [])),
       printedOneAtATime: printedAtOpen,
@@ -131,7 +134,7 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
     // no dialog at all (Amelia, 2026-12-10).
     if (!upgradeOfferFor(trigger, currentPlan)) return;
     // What this opening shows, as the dialog itself works it out above.
-    const opening = upgradeOfferFor(trigger, currentPlan, inCookbook) ?? { plans: ["pro"], start: "pro" };
+    const opening: UpgradeOffer = upgradeOfferFor(trigger, currentPlan, inCookbook) ?? { plans: ["pro"], start: "pro", layout: "single" };
     setProUpgradeTrigger(trigger);
     setProSignInCycle(undefined);
     const printed = trigger === "add_more_recipes" ? printedOneAtATimeShown({ printedOneAtATime: printedOneAtATime() }) : 0;
@@ -142,6 +145,7 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
       trigger,
       ...paywallOffer(opening),
       ...printPaywallReason(trigger),
+      ...(comparesCardPlans(trigger, opening) ? { presentation: cardPlansPresentation() } : {}),
       ...(printed ? { printed_one_at_a_time: printed } : {}),
       ...(offersImportPack(trigger, opening.plans) ? { packOffered: true as const } : {}),
     });

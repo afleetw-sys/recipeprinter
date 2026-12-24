@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { ProUpgradeDialog } from "@/components/ProUpgradeDialog";
-import { IMAGE_IMPORT_LIMIT_TRIGGER, IMPORT_LIMIT_TRIGGER, MULTI_RECIPE_FOUND_TRIGGER, proUpgradeCopy, REMOVE_BRANDING_TRIGGER } from "@/lib/proUpgradeCopy";
+import { CUSTOMIZE_TRIGGER, IMAGE_IMPORT_LIMIT_TRIGGER, IMPORT_LIMIT_TRIGGER, MULTI_RECIPE_FOUND_TRIGGER, PRINT_ALL_CONTEXT, proUpgradeCopy, REMOVE_BRANDING_TRIGGER } from "@/lib/proUpgradeCopy";
 import type { ProLockReason } from "@/lib/recipePrinterPurchases";
 import { isGeneralUpgradeTrigger, upgradeOfferFor } from "@/lib/upgradeOffer";
 import { STUDIO_TRIGGERS, studioUpgradeCopy } from "@/lib/studioUpgradeCopy";
@@ -65,13 +65,20 @@ const getButtons = () => screen.getAllByRole("button").filter((button) => /^Get 
 /** Cookbook upgrades keep what they had when the card dialogs went back to
     Pro first (Amelia, 2026-12-24): Studio first, by the month. */
 describe("inside a cookbook, and at a cookbook tool", () => {
-  test("a Pro feature offers both plans, opening on Studio monthly", () => {
-    const { onChoose } = open(IMPORT_LIMIT_TRIGGER, { inBook: true });
-    expect(radios()).toHaveLength(2);
+  // The recipe cards' dialog, with Studio picked (Amelia, 2026-12-24).
+  test("out of imports is the recipe cards' dialog, opening on Studio", () => {
+    open(IMPORT_LIMIT_TRIGGER, { freeWay: true });
+    const said = () => [screen.getByRole("heading").textContent, document.querySelector("[data-free-way]")!.closest("p")!.textContent, radios().map((radio) => radio.textContent)];
+    const onCards = said();
+    cleanup();
+    const { onChoose } = open(IMPORT_LIMIT_TRIGGER, { inBook: true, freeWay: true });
+    expect(said()).toEqual(onCards);
     expect(checked()).toHaveLength(1);
     expect(checked()[0].textContent).toContain("Studio");
     fireEvent.click(getButtons()[0]);
-    expect(onChoose).toHaveBeenCalledExactlyOnceWith("monthly", "studio");
+    fireEvent.click(radios()[0]);
+    fireEvent.click(getButtons()[0]);
+    expect(onChoose.mock.calls).toEqual([["annual", "studio"], ["annual", "pro"]]);
   });
 
   test("the header's Upgrade has two equal plans, by the month", () => {
@@ -196,13 +203,15 @@ test("the header's Upgrade leads with Pro, yearly, and still sells both", () => 
   expect(onChoose.mock.calls).toEqual([["annual", "pro"], ["annual", "studio"]]);
 });
 
-/** The five doors a card print or its branding opens, in both presentations
+/** The doors that stop a print, in both presentations
     (Amelia, 2026-12-24): only how the plans are shown may differ. */
 describe.each([
   ["4×6 cards", "print_button", ["card_size"]],
   ["a Pro theme", "print_button", ["theme"]],
   ["a customized theme", "print_button", ["font_size"]],
   ["a Pro theme on 4×6 cards", "print_button", ["theme", "card_size"]],
+  ["several recipes", "print_button", ["multi_recipe"]],
+  ["a Pro theme to download", "download_button", ["theme"]],
   ["the branding", REMOVE_BRANDING_TRIGGER, []],
 ] as [string, string, ProLockReason[]][])("%s, Pro first or side by side", (_name, trigger, reasons) => {
   const pickStudio = (plans: "both" | "pro") =>
@@ -232,9 +241,42 @@ describe.each([
       expect(onChoose.mock.calls).toEqual([["annual", "pro"], ["annual", "studio"]]);
       fireEvent.click(document.querySelector("[data-free-way]")!);
       expect(onFreeWay).toHaveBeenCalledOnce();
+      // Both ways are told apart in the numbers, by what was on screen.
+      const presentation = plans === "both" ? "side_by_side" : "pro_first";
+      expect(track).toHaveBeenCalledWith("pro_continue_clicked", expect.objectContaining({ trigger, presentation }));
       cleanup();
       return { pro, studio };
     });
     expect(seen[0]).toEqual(seen[1]);
   });
+});
+
+/** The line under the title is about the plan that's picked (Amelia,
+    2026-12-24). Recipe apps' line went on saying Pro with Studio picked,
+    because what's free follows it. */
+test("no door's line says a feature is Pro's while Studio is picked", () => {
+  const doors: [string, string | undefined][] = [
+    ["recipe_apps_upgrade", PRINT_ALL_CONTEXT],
+    ...(["print_button", "download_button", CUSTOMIZE_TRIGGER] as const).flatMap((trigger) =>
+      ([["theme"], ["card_size"], ["font_size"], ["multi_recipe"], ["theme", "card_size"], ["theme", "card_size", "font_size", "multi_recipe"]] as ProLockReason[][]).map(
+        (reasons): [string, string | undefined] => [trigger, proUpgradeCopy(reasons, trigger).context],
+      ),
+    ),
+    ["add_more_recipes", proUpgradeCopy(["multi_recipe"], "add_more_recipes").context],
+    [REMOVE_BRANDING_TRIGGER, proUpgradeCopy([], REMOVE_BRANDING_TRIGGER).context],
+    [IMPORT_LIMIT_TRIGGER, proUpgradeCopy([], IMPORT_LIMIT_TRIGGER).context],
+    [IMAGE_IMPORT_LIMIT_TRIGGER, proUpgradeCopy([], IMAGE_IMPORT_LIMIT_TRIGGER).context],
+    [MULTI_RECIPE_FOUND_TRIGGER, proUpgradeCopy([], MULTI_RECIPE_FOUND_TRIGGER, null, { count: 3, source: "url" }).context],
+  ];
+  for (const [trigger, context] of doors) {
+    render(<ProUpgradeDialog onClose={vi.fn()} onChoose={vi.fn()} busy={false} cookPilotUser={null} offer={upgradeOfferFor(trigger, "free")!} trigger={trigger} title="A title" context={context} />);
+    const line = () => screen.getByRole("heading").nextElementSibling!.textContent!;
+    const pro = line();
+    fireEvent.click(document.querySelector("[data-switch-plan]")!);
+    const studio = line();
+    if (/\bPro\b/.test(pro)) expect(studio, `${trigger}: ${pro}`).toContain("Studio");
+    fireEvent.click(document.querySelector("[data-switch-plan]")!);
+    expect(line(), trigger).toBe(pro);
+    cleanup();
+  }
 });

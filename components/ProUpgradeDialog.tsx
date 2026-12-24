@@ -6,6 +6,7 @@ import { Dialog } from "@/components/Dialog";
 import { CookPilotLoginDialog } from "@/components/CookPilotAuth";
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, ICON_SIZE, XIcon } from "@/components/icons";
 import { track, type ProDeclineReason } from "@/lib/analytics";
+import { comparesCardPlans, type PlanPresentation } from "@/lib/cardPlansTest";
 import { UPGRADE_DESIGN } from "@/lib/paywallSeen";
 import {
   loadProDeclineAskedOnAccount,
@@ -14,7 +15,7 @@ import {
   proDeclineAskedOnDevice,
   proPaywallSeenBefore,
 } from "@/lib/proDeclineAsked";
-import { GENERIC_COPY, forBothPlans, type ProDialogImage, type ProFreeWay } from "@/lib/proUpgradeCopy";
+import { GENERIC_COPY, forBothPlans, IMPORT_LIMIT_TRIGGER, type ProDialogImage, type ProFreeWay } from "@/lib/proUpgradeCopy";
 import { PRO_DIALOG_BENEFITS, proLedBenefits, STUDIO_BENEFITS, type ProDialogBenefit } from "@/lib/planBenefits";
 import { ProDialogArt } from "@/components/ProDialogArt";
 import { ReasonQuestionDialog } from "@/components/ReasonQuestionDialog";
@@ -201,12 +202,16 @@ export function ProUpgradeDialog({
   );
   // Something Pro unlocks, outside a cookbook: Pro first, by the year or the
   // month (Amelia, 2026-12-24). `proLedPlans` says whether Studio is an equal
-  // beside it or a line under it that swaps the dialog over.
-  const proLed = offer.start === "pro" && !general && !onSwitchPlan;
+  // beside it or a line under it that swaps the dialog over. Out of imports in
+  // a cookbook is the same dialog with Studio picked; a cookbook's other
+  // dialogs keep their own.
+  const importLimitInBook = trigger === IMPORT_LIMIT_TRIGGER && offer.start === "studio" && offer.plans.length > 1;
+  const proLed = (offer.start === "pro" || importLimitInBook) && !general && !onSwitchPlan;
   /** One billing period for both plans: picking a plan keeps it. */
   const onePeriod = !proLed || proLedPlans !== undefined;
   const [cycles, setCycles] = useState(() => {
-    const opening = openingCycles(offer, signInFor ?? initialCycle);
+    // By Pro's period even where Studio is the plan picked: one switch sets both.
+    const opening = openingCycles(proLed ? { ...offer, start: "pro" } : offer, signInFor ?? initialCycle);
     return proLed && onePeriod ? { pro: opening.pro, studio: opening.pro } : opening;
   });
   const selectedCycle = cycles[selectedPlan];
@@ -241,8 +246,11 @@ export function ProUpgradeDialog({
   const planCards = proLed && proLedPlans === "both" && bothPlans;
   const shownTitle = general && bothPlans ? GENERAL_UPGRADE_COPY.title : proLed ? (proLedTitle ?? title) : bothPlans ? forBothPlans(title) : title;
   // Studio has all of Pro, so with Studio picked the line says so of Studio.
-  const shownContext = studio ? context?.replace(/included with Pro\.$/, "included with Studio.") : context;
+  const shownContext = studio ? context?.replace(/\bincluded with Pro\b(?! and Studio)/, "included with Studio") : context;
   const shownBody = general && bothPlans ? GENERAL_UPGRADE_COPY.body : bothPlans ? forBothPlans(body) : body;
+  /** How the plans were shown, on the events that end a look at them. */
+  const presentation: { presentation?: PlanPresentation } =
+    trigger && comparesCardPlans(trigger, offer) ? { presentation: planCards ? "side_by_side" : "pro_first" } : {};
   function switchPlan(next: PaidPlan) {
     if (next === selectedPlan) return;
     setSelectedPlan(next);
@@ -292,7 +300,7 @@ export function ProUpgradeDialog({
   }
 
   function handleContinue(cycle: ProBillingCycle, chosen: PaidPlan = selectedPlan) {
-    track("pro_continue_clicked", { cycle, plan: chosen, led: offer.start, design: UPGRADE_DESIGN, ...(trigger ? { trigger } : {}) });
+    track("pro_continue_clicked", { cycle, plan: chosen, led: offer.start, design: UPGRADE_DESIGN, ...presentation, ...(trigger ? { trigger } : {}) });
     setSelectedPlan(chosen);
     setPendingCycle(cycle);
     setPendingPlan(chosen);
@@ -309,7 +317,7 @@ export function ProUpgradeDialog({
     // A no, before Continue: with `paywall_viewed` it says how long each
     // dialog was looked at. A free way taken has its own event.
     if (step === "plan" && !pendingCycle && !busy && trigger) {
-      track("paywall_closed", { trigger, plan: selectedPlan, cycle: selectedCycle, seconds: Math.round((Date.now() - openedAt) / 1000), design: UPGRADE_DESIGN });
+      track("paywall_closed", { trigger, plan: selectedPlan, cycle: selectedCycle, seconds: Math.round((Date.now() - openedAt) / 1000), design: UPGRADE_DESIGN, ...presentation });
     }
     const mayAsk =
       seenBefore &&

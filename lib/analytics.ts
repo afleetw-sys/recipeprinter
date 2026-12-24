@@ -594,11 +594,14 @@ export type EventProps = {
     printed_one_at_a_time?: number;
     /** The upgrade design it was shown in (lib/paywallSeen `UPGRADE_DESIGN`). */
     design: string;
+    /** Dialogs that stop a print only: how the plans were shown
+     *  (lib/cardPlansTest). Not sent before 2026-12-24. */
+    presentation?: "pro_first" | "side_by_side";
   };
   /** The upgrade dialog was closed from its plan step without Continue: which
    *  plan and period were showing and how long it was open. Not sent when a
    *  free way was taken (`paywall_free_way_taken`). */
-  paywall_closed: { trigger: string; plan: "pro" | "studio"; cycle: "monthly" | "annual"; seconds: number; design: string };
+  paywall_closed: { trigger: string; plan: "pro" | "studio"; cycle: "monthly" | "annual"; seconds: number; design: string; presentation?: "pro_first" | "side_by_side" };
   /** The upgrade dialog was dismissed from its plan step without Continue
    *  ever being pressed, and it asked why instead of closing (once per person
    *  ever, never on the first opening; see `lib/proDeclineAsked.ts`). Compare against
@@ -651,6 +654,7 @@ export type EventProps = {
     /** The dialog's door and design, as in `paywall_viewed`. */
     trigger?: string;
     design?: string;
+    presentation?: "pro_first" | "side_by_side";
   };
   /** The sign-in dialog opened specifically because signing in was required
    *  to continue a Pro purchase (as opposed to the cookbook's existing

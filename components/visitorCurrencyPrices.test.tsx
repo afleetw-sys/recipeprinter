@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { BookCapDialog } from "@/components/print/BookCapDialog";
 import { FoundRecipesDialog } from "@/components/FoundRecipesDialog";
@@ -8,6 +8,11 @@ import { FreePlanCards } from "@/components/FreePlanCards";
 import PricingPage from "@/app/pricing/page";
 import SeoLandingPage from "@/app/[slug]/page";
 import { SEO_LANDING_PAGES } from "@/lib/seoLandingPages";
+import { ProUpgradeDialog } from "@/components/ProUpgradeDialog";
+import { currencyForCountry, formatPrice, priceSheetFor } from "@/lib/priceCurrency";
+import { proUpgradeCopy } from "@/lib/proUpgradeCopy";
+import { upgradeOfferFor } from "@/lib/upgradeOffer";
+import { visitorCurrency } from "@/lib/visitorCurrency";
 import { COOKBOOK_PRICE_FALLBACK } from "@/lib/cookbookProduct";
 import { VISITOR_COUNTRY_COOKIE } from "@/lib/usdPriceLabel";
 import type { Recipe } from "@/types/recipe";
@@ -84,5 +89,35 @@ describe("prices in the visitor's currency", () => {
     const text = visibleText();
     expect(text).toMatch(/£\d/);
     expect(text).not.toMatch(OUR_DOLLARS);
+  });
+
+  // Every currency we charge, in every way the upgrade dialog shows its plans:
+  // the prices on screen are that currency's own, for the plan and period
+  // picked, and checkout is asked for the same currency.
+  it.each(["US", "SE", "CA", "GB", "DE", "AU", "NZ", "CN", "JP", "HK", "SG", "PL", "CH", "BR"])("the upgrade dialog quotes %s its own prices", (country) => {
+    document.cookie = `${VISITOR_COUNTRY_COOKIE}=${country}; path=/`;
+    const { currency, amounts } = priceSheetFor(currencyForCountry(country));
+    expect(visitorCurrency()).toBe(currency);
+    const price = (amount: number) => formatPrice(amount, currency, country);
+    const PLANS = {
+      pro: [price(Math.round(amounts.pro_annual / 12)), price(amounts.pro_annual), price(amounts.pro_monthly)],
+      studio: [price(Math.round(amounts.studio_annual / 12)), price(amounts.studio_annual), price(amounts.studio_monthly)],
+    };
+    const tiles = () => screen.getAllByRole("radio").map((tile) => tile.textContent);
+    for (const [trigger, plans, inBook] of [["print_button", "pro", false], ["print_button", "both", false], ["import_limit", "both", false], ["import_limit", "both", true]] as const) {
+      render(<ProUpgradeDialog {...proUpgradeCopy(["card_size"], trigger)} proLedPlans={plans} offer={upgradeOfferFor(trigger, "free", inBook)!} trigger={trigger} onClose={vi.fn()} onChoose={vi.fn()} busy={false} cookPilotUser={null} />);
+      if (plans === "both") {
+        for (const [i, plan] of (["pro", "studio"] as const).entries()) for (const amount of PLANS[plan].slice(0, 2)) expect(tiles()[i]).toContain(amount);
+        fireEvent.click(screen.getByRole("switch"));
+        for (const [i, plan] of (["pro", "studio"] as const).entries()) expect(tiles()[i]).toContain(PLANS[plan][2]);
+      } else {
+        for (const plan of ["pro", "studio"] as const) {
+          for (const amount of PLANS[plan].slice(0, 2)) expect(tiles()[0]).toContain(amount);
+          expect(tiles()[1]).toContain(PLANS[plan][2]);
+          fireEvent.click(document.querySelector("[data-switch-plan]")!);
+        }
+      }
+      cleanup();
+    }
   });
 });
