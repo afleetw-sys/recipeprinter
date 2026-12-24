@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { User } from "firebase/auth";
 import { Dialog } from "@/components/Dialog";
 import { CookPilotLoginDialog } from "@/components/CookPilotAuth";
-import { CheckIcon, ChevronRightIcon, ICON_SIZE, XIcon } from "@/components/icons";
+import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, ICON_SIZE, XIcon } from "@/components/icons";
 import { track, type ProDeclineReason } from "@/lib/analytics";
 import { UPGRADE_DESIGN } from "@/lib/paywallSeen";
 import {
@@ -801,7 +801,11 @@ export function ProUpgradeDialog({
                   onClick={() => switchPlan(studio ? "pro" : "studio")}
                 >
                   <span className="text-cp-small">{studio ? "Only printing recipes?" : "Making a cookbook?"}</span>
-                  <span className="other-way__action">{studio ? "Back to Pro" : "Explore Studio"}</span>
+                  <span className="other-way__action">
+                    {studio && <ChevronLeftIcon size={ICON_SIZE.sm} />}
+                    {studio ? "Back to Pro" : "Explore Studio"}
+                    {!studio && <ChevronRightIcon size={ICON_SIZE.sm} />}
+                  </span>
                 </button>
               )}
             </div>
