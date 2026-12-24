@@ -2606,6 +2606,42 @@
     color: var(--cp-ink-soft);
     font-size: var(--cp-fs-caption);
   }
+  /* A phone's two cards are narrow, so their lines need the air a computer's
+     width gives them (Amelia, 2026-12-24). */
+  @media (max-width: 639.98px) {
+    .plan-tile {
+      gap: var(--cp-space-2);
+      padding: var(--cp-space-4);
+    }
+  }
+  /* Something else to pick under an upgrade dialog's purchase: what it is on
+     the left, what pressing it does on the right, the whole row the button. */
+  .other-way {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--cp-space-3);
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--cp-ink-soft);
+    text-align: left;
+    cursor: pointer;
+  }
+  .other-way__action {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--cp-space-1);
+    color: var(--cp-accent);
+    font-size: var(--cp-fs-small);
+    font-weight: 600;
+  }
+  .other-way:hover .other-way__action {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
   .pro-plan-option__name {
     display: flex;
     flex-wrap: wrap;

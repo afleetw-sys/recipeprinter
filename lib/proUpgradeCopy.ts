@@ -278,24 +278,23 @@ function lockBody(reason: ProLockReason, trigger: string, detail: ProLockDetail)
 function lockFreeWay(reasons: ProLockReason[], trigger: string, detail: ProLockDetail): ProFreeWay | undefined {
   if (reasons.length === 0) return undefined;
   if (reasons.includes("multi_recipe")) {
-    if (trigger === "add_more_recipes") return detail.swappable ? { kind: "swap", label: "Or replace current recipe instead", sentence: "Replace this recipe instead." } : undefined;
-    return detail.soloable ? { kind: "solo", label: `Or ${lockVerb(trigger)} just this recipe on its own`, sentence: `${capitalized(lockVerb(trigger))} just this one for free.` } : undefined;
+    if (trigger === "add_more_recipes") return detail.swappable ? { kind: "swap", label: "Or replace current recipe instead", sentence: "Replace this one." } : undefined;
+    return detail.soloable ? { kind: "solo", label: `Or ${lockVerb(trigger)} just this recipe on its own`, sentence: `${capitalized(lockVerb(trigger))} just this one.` } : undefined;
   }
   if (!detail.revertable) return undefined;
   const revert = (label: string, sentence: string): ProFreeWay => ({ kind: "revert", label, sentence });
-  if (reasons.length > 1) return revert("Or change those back to free ones", "Change those back for free.");
+  if (reasons.length > 1) return revert("Or change those back to free ones", "Use free options.");
   switch (reasons[0]) {
     case "theme":
-      return revert("Or switch to the free Document theme", "Switch to a free theme.");
+      return revert("Or switch to the free Document theme", "Use a free theme.");
     case "card_size":
       // The outcome, free (Amelia, 2026-12-10). Not "Print a full page":
       // it doesn't print by itself (see revertProChoices).
-      return revert("Or switch to a full page for free", "Switch to full pages for free.");
+      return revert("Or switch to a full page for free", "Use a free full page.");
     case "font_size": {
       const changed = detail.customized ?? [];
-      if (changed.length === 0 || changed.length > 2) return revert("Or reset Customize theme", "Reset the theme for free.");
-      const them = changed.length > 1 ? "them" : "it";
-      return revert(`Or change ${them} back`, `Change ${them} back for free.`);
+      if (changed.length === 0 || changed.length > 2) return revert("Or reset Customize theme", "Undo your changes.");
+      return revert(`Or change ${changed.length > 1 ? "them" : "it"} back`, "Undo your changes.");
     }
     default:
       return undefined;
@@ -422,6 +421,8 @@ const IMAGE_BY_REASON: Record<ProLockReason, ProDialogImage> = {
 
 export interface ProUpgradeCopy {
   title: string;
+  /** Instead of `title` in a Pro-led dialog; a cookbook's keeps `title`. */
+  proLedTitle?: string;
   /** Under the title of a Pro-led dialog: what here is Pro's, or which limit
       was reached (Amelia, 2026-12-24). None where no one thing opened it. */
   context?: string;
@@ -525,6 +526,8 @@ export function proUpgradeCopy(
       // An invitation, not "that's a lot": nobody should feel told off for
       // using the app (Amelia, 2026-11-16).
       title: "Import as many recipes as you like",
+      // A Pro-led dialog asks what they came for (Amelia's layout, 2026-12-24).
+      proLedTitle: "Need more imports?",
       // What happened, then when it comes back (Amelia, 2026-12-21).
       context: `You've used all ${importUsage?.limit ?? FREE_IMPORTS_PER_WINDOW} free imports.${
         importUsage?.nextFreeAt ? ` They reset ${formatImportReturnDate(importUsage.nextFreeAt)}.` : ""
@@ -535,7 +538,7 @@ export function proUpgradeCopy(
       // title and a list that already say it (Amelia, 2026-11-18).
       body: `You've used your ${importUsage?.limit ?? FREE_IMPORTS_PER_WINDOW} free imports.${back}`,
       ...(detail.reusable
-        ? { freeWay: { kind: "reuse", label: "Or add a recipe you've already imported", sentence: "Add one you've already imported." } }
+        ? { freeWay: { kind: "reuse", label: "Or add a recipe you've already imported", sentence: "Add a recipe you've already imported." } }
         : detail.exampleBook
           ? { freeWay: { kind: "example", label: "Or see an example cookbook" } }
           : {}),
@@ -562,7 +565,7 @@ export function proUpgradeCopy(
       ctaLabel: "Get Pro",
       listHeading: ALSO_GET,
       images: [PRO_DIALOG_IMAGES.photo],
-      ...(detail.anotherWay ? { freeWay: { kind: "another_way", label: "Or try a link or pasted text instead", sentence: "Try a link or pasted text." } } : {}),
+      ...(detail.anotherWay ? { freeWay: { kind: "another_way", label: "Or try a link or pasted text instead", sentence: "Use a link or text." } } : {}),
     };
   }
   // Before the lock reasons: a locked card size can be selected at the same

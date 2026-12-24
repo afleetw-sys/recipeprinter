@@ -79,9 +79,9 @@ export interface ProDialogBenefit {
     each says what they'll be able to do, so none needs a line under it. */
 const PRO_LED_BENEFITS = {
   multi_recipe: "Print several recipes at once",
-  card_size: "Make 4×6 cards for your recipe box",
-  theme: "Use any theme and make it your own",
-  imports: "Import unlimited recipes",
+  card_size: "Make 4×6 recipe cards",
+  theme: "Personalize your recipes with every theme",
+  imports: "Unlimited recipe imports",
 } as const;
 export type ProLedBenefit = keyof typeof PRO_LED_BENEFITS;
 

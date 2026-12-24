@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { User } from "firebase/auth";
 import { Dialog } from "@/components/Dialog";
 import { CookPilotLoginDialog } from "@/components/CookPilotAuth";
-import { CheckIcon, ICON_SIZE, XIcon } from "@/components/icons";
+import { CheckIcon, ChevronRightIcon, ICON_SIZE, XIcon } from "@/components/icons";
 import { track, type ProDeclineReason } from "@/lib/analytics";
 import { UPGRADE_DESIGN } from "@/lib/paywallSeen";
 import {
@@ -90,6 +90,7 @@ export function ProUpgradeDialog({
   proBenefits = PRO_DIALOG_BENEFITS,
   proLed: proLedList = proLedBenefits(),
   studioBenefits = STUDIO_DIALOG_BENEFITS,
+  proLedTitle,
   context,
   freeNote,
   freeWay,
@@ -125,6 +126,8 @@ export function ProUpgradeDialog({
   ctaLabel?: string;
   /** The product picture beside the pitch (`proUpgradeCopy`); with several, arrows step through them. */
   images?: ProDialogImage[];
+  /** Instead of `title` where Pro leads. */
+  proLedTitle?: string;
   /** What comes with Pro here and what's still free (`ProUpgradeCopy.context`). */
   context?: string;
   /** What's still free, after `context` where no free way is linked. */
@@ -221,7 +224,7 @@ export function ProUpgradeDialog({
   // the year or the month, and Studio is a line under it that swaps the
   // dialog over (Amelia, 2026-12-24).
   const proLed = offer.start === "pro" && !general && !onSwitchPlan;
-  const shownTitle = general && bothPlans ? GENERAL_UPGRADE_COPY.title : bothPlans && !proLed ? forBothPlans(title) : title;
+  const shownTitle = general && bothPlans ? GENERAL_UPGRADE_COPY.title : proLed ? (proLedTitle ?? title) : bothPlans ? forBothPlans(title) : title;
   const shownBody = general && bothPlans ? GENERAL_UPGRADE_COPY.body : bothPlans ? forBothPlans(body) : body;
   function switchPlan(next: PaidPlan) {
     if (next === selectedPlan) return;
@@ -450,6 +453,39 @@ export function ProUpgradeDialog({
   // The import pack, at the very foot (docs/import-packs.md): under Pro's
   // button and its terms, quieter than both, one line and a caption. Pro stays
   // the way on; this is for someone who only needs a few more.
+  function buyImportPack() {
+    importPack?.onBuy();
+    if (!cookPilotUser) {
+      setSignInForPack(true);
+      setStep("signin");
+    }
+  }
+  // The same in a Pro-led dialog: a row of its own under the purchase, what
+  // it is on the left and its price on the right (Amelia's layout, 2026-12-24).
+  const packRow = importPack && (
+    <div data-import-pack="">
+      {importPack.pending ? (
+        <p className="text-cp-small text-ink-soft" role="status">
+          Your {importPack.imports} extra imports are on their way.
+        </p>
+      ) : (
+        <button type="button" className="other-way touch:min-h-[44px]" disabled={busy || importPack.busy} onClick={buyImportPack}>
+          <span>
+            <span className="block text-cp-small font-semibold text-ink">
+              {importPack.onAccount ? "Your extra imports" : `${importPack.imports} extra imports`}
+            </span>
+            <span className="block text-cp-caption">
+              {importPack.onAccount ? "Kept with your account." : "One-time purchase. Never expire."}
+            </span>
+          </span>
+          <span className="other-way__action">
+            {importPack.onAccount ? "Sign in to use them" : importPack.price}
+            <ChevronRightIcon size={ICON_SIZE.sm} />
+          </span>
+        </button>
+      )}
+    </div>
+  );
   const packOption = importPack && (
     <div className="flex flex-col items-center gap-cp-1 border-t border-line pt-cp-3" data-import-pack="">
       {importPack.pending ? (
@@ -462,13 +498,7 @@ export function ProUpgradeDialog({
             type="button"
             className="btn btn-ghost btn-ghost--accent btn-compact w-full"
             disabled={busy || importPack.busy}
-            onClick={() => {
-              importPack.onBuy();
-              if (!cookPilotUser) {
-                setSignInForPack(true);
-                setStep("signin");
-              }
-            }}
+            onClick={buyImportPack}
           >
             {importPack.onAccount
               ? "Sign in to use your extra imports"
@@ -738,7 +768,9 @@ export function ProUpgradeDialog({
                   </span>
                   {/* The yearly total is what the card is charged, so it
                       shows at every width. */}
-                  <span className="plan-tile__billing">{tile.note}</span>
+                  <span className="plan-tile__billing">
+                    {cycle === "annual" ? `${studio ? visitorPrices.studioAnnualTotal : visitorPrices.annualTotal} billed yearly` : "Billed monthly"}
+                  </span>
                 </button>
               );
             })}
@@ -753,18 +785,26 @@ export function ProUpgradeDialog({
               {saleLive && selectedCycle === "monthly" ? "Claim offer" : view.ctaLabel}
             </button>
             {disclosureFor(studio, selectedCycle)}
-            {packOption}
           </div>
 
-          {/* The other plan, after the purchase: there for someone making a
-              cookbook, out of the way of someone printing a card. */}
-          {bothPlans && (
-            <p className="-mt-cp-1 border-t border-line pt-cp-3 text-center text-cp-small text-ink-soft">
-              {studio ? "Only printing recipes?" : "Making a cookbook?"}{" "}
-              <button type="button" className={QUIET_LINK} disabled={busy} data-switch-plan={studio ? "pro" : "studio"} onClick={() => switchPlan(studio ? "pro" : "studio")}>
-                {studio ? "Go back to Pro" : `See Studio, ${visitorPrices.studioMonthly} a month`}
-              </button>
-            </p>
+          {/* What else there is, after the purchase: more imports without a
+              plan, and Studio for someone making a cookbook. */}
+          {(packRow || bothPlans) && (
+            <div className="flex flex-col gap-cp-3 border-t border-line pt-cp-4">
+              {packRow}
+              {bothPlans && (
+                <button
+                  type="button"
+                  className="other-way touch:min-h-[44px]"
+                  disabled={busy}
+                  data-switch-plan={studio ? "pro" : "studio"}
+                  onClick={() => switchPlan(studio ? "pro" : "studio")}
+                >
+                  <span className="text-cp-small">{studio ? "Only printing recipes?" : "Making a cookbook?"}</span>
+                  <span className="other-way__action">{studio ? "Back to Pro" : "Explore Studio"}</span>
+                </button>
+              )}
+            </div>
           )}
         </div>
       ) : step === "plan" ? (

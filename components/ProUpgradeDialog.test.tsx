@@ -101,13 +101,12 @@ describe("a Pro feature on recipe cards", () => {
     expect(onChoose).toHaveBeenCalledExactlyOnceWith("monthly", "pro");
   });
 
-  test("Studio is a line that quotes the price it opens on, and leads back to Pro as it was", () => {
+  test("Studio is a row that opens on its monthly price, and leads back to Pro as it was", () => {
     const { onChoose } = open("print_button");
     const swap = () => document.querySelector<HTMLButtonElement>("[data-switch-plan]")!;
     expect(swap().dataset.switchPlan).toBe("studio");
-    const quoted = swap().textContent!.match(/\$[\d.]+/)![0];
     fireEvent.click(swap());
-    expect(checked()[0].textContent).toContain(quoted);
+    expect(checked()[0].textContent).toContain("$9.99");
     fireEvent.click(getButtons()[0]);
     expect(onChoose).toHaveBeenLastCalledWith("monthly", "studio");
     fireEvent.click(swap());
