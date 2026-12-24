@@ -3,7 +3,10 @@ import {
   deleteSectionFromMeta,
   moveItemsInMeta,
   normalizeProjectMeta,
+  DATED_CARDS_FROM,
+  datedCardsTitle,
   projectDisplayTitle,
+  recipeCardsTitle,
   recipePagePlacementHasValues,
   signedOutProjectTitle,
   resolveCardPhotoMode,
@@ -11,6 +14,7 @@ import {
   sectionHasArtPage,
 } from "@/lib/project";
 import { assemblePrintProject } from "@/lib/printProjects";
+import type { QueueItem } from "@/types/recipe";
 
 describe("cookbook project normalization", () => {
   it("adds a stable project shape without changing recipe ordering", () => {
@@ -463,5 +467,31 @@ describe("a project's name while signed out", () => {
   it("is the name they gave it, or the cover's title", () => {
     expect(signedOutProjectTitle({ projectTitle: "Nana’s Kitchen" })).toBe("Nana’s Kitchen");
     expect(signedOutProjectTitle({ cookbookMode: true, cover: { title: "Our Favorite Recipes", template: "heirloom" } })).toBe("Our Favorite Recipes");
+  });
+});
+
+describe("several recipe cards nobody named", () => {
+  const card = (addedAt: number) => ({ addedAt, recipe: { title: "Pie" } as QueueItem["recipe"] });
+  const day = 24 * 60 * 60 * 1000;
+  const start = DATED_CARDS_FROM + 10 * day;
+
+  it("go by the day the first was added, whatever order they're in and however late they're saved", () => {
+    const title = datedCardsTitle([card(start + 3 * day), card(start)], false);
+    expect(title).toBe(recipeCardsTitle(start));
+    expect(title).not.toBe(recipeCardsTitle(start + 3 * day));
+    expect(title).toContain("2027");
+  });
+
+  it("leave one recipe, a cookbook, and cards from before the change to the first recipe's name", () => {
+    expect(datedCardsTitle([], false)).toBeUndefined();
+    expect(datedCardsTitle([card(start)], false)).toBeUndefined();
+    // A blank page isn't a recipe.
+    expect(datedCardsTitle([card(start), { addedAt: start }], false)).toBeUndefined();
+    expect(datedCardsTitle([card(start), card(start)], true)).toBeUndefined();
+    expect(datedCardsTitle([card(DATED_CARDS_FROM - 1), card(start)], false)).toBeUndefined();
+  });
+
+  it("never outrank a name the cook gave", () => {
+    expect(projectDisplayTitle({ projectTitle: "Holiday Baking" }, datedCardsTitle([card(start), card(start)], false))).toBe("Holiday Baking");
   });
 });

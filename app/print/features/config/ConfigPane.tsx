@@ -17,6 +17,8 @@ import { RecipePrintTemplate } from "@/types/recipe";
 import { Dispatch, RefObject, SetStateAction } from "react";
 import { FontRole, ThemeFont } from "@/lib/themeFonts";
 import { Access } from "@/lib/access/plans";
+import type { ProChange } from "@/lib/access/proChanges";
+import { CUSTOMIZE_TRIGGER } from "@/lib/proUpgradeCopy";
 import { PhotoChoice } from "@/components/print/photoStyle";
 import { PhotoStyleTipState } from "@/components/print/PhotoStyleTip";
 import { useBookSettingsStore, useProjectMetaStore, useToastStore } from "@/app/print/state/stores";
@@ -56,9 +58,12 @@ export interface ConfigPaneProps {
   websitePhotosField: JSX.Element | null;
   /** Recipe design's This recipe and the book's headings (useConfigPanelSections). */
   renderBookHeadings: () => JSX.Element;
+  /** What makes this design Pro on cards (lib/access/proChanges.ts). */
+  designProChanges: readonly ProChange[];
+  openProUpgradeDialog: (trigger: string) => void;
 }
 
-export function ConfigPane({ mobileDrawer, setMobileDrawer, configPanelRef, cookbookMode, fontScale, photoScale, accent, posterColor, utensil, sheets, background, titleFont, textFont, previewFont, access, coverPhotoCandidates, anyRecipeHasImage, anyRecipeHasSourceUrl, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, photoSizeRequest, setAllShowPhoto, setBookShowSourceUrl, pickTemplate, hasPrintSettingsFields, renderPrintSettingsFields, websitePhotosField, renderBookHeadings }: ConfigPaneProps) {
+export function ConfigPane({ mobileDrawer, setMobileDrawer, configPanelRef, cookbookMode, fontScale, photoScale, accent, posterColor, utensil, sheets, background, titleFont, textFont, previewFont, access, coverPhotoCandidates, anyRecipeHasImage, anyRecipeHasSourceUrl, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, photoSizeRequest, setAllShowPhoto, setBookShowSourceUrl, pickTemplate, hasPrintSettingsFields, renderPrintSettingsFields, websitePhotosField, renderBookHeadings, designProChanges, openProUpgradeDialog }: ConfigPaneProps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cardSize, setCardSize, setFontScale, setPhotoScale, setArtScale, setAccent, setPosterColor, setUtensil, setRecipeLayout, themeLooks, setBackground, setTitleFont, setTextFont, themeLook, resetLayout, resetAppearance, showPhoto, showSourceUrl, template } = useBookSettingsStore();
   const projectMeta = useProjectMetaStore();
@@ -131,7 +136,7 @@ export function ConfigPane({ mobileDrawer, setMobileDrawer, configPanelRef, cook
         layoutExtras={renderBookHeadings()}
         partSizes={projectMeta.meta.pageLooks}
         setPartSize={(address, part, size) => projectMeta.setElementStyle(address, part, { partScale: size, textSize: undefined })}
-        customizeProMarked={!access.can({ kind: "customize" })}
+        customizePro={access.can({ kind: "customize" }) ? null : { changes: designProChanges, onUpgrade: () => openProUpgradeDialog(CUSTOMIZE_TRIGGER) }}
         // Offered whenever the book has photos (a book of the cook's own
         // photos counts only those), whatever its Photos choice is.
         photosShown={coverPhotoCandidates.length > 0}

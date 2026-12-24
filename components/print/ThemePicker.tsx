@@ -1,7 +1,7 @@
 "use client";
 
 import type { DesignSheet } from "@/components/print/designSheet";
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import {
   RECIPE_PRINT_TEMPLATE_OPTIONS,
   type RecipePrintTemplate,
@@ -27,9 +27,9 @@ interface ThemePickerProps {
   /** After a pick: Recipe design goes back to the theme's settings, in the
       phone's sheet too. Absent: a pick closes the phone's sheet. */
   onPicked?: () => void;
-  /** Customizing needs a plan this customer hasn't got: the Customize button
-      carries the crown, as Download does. */
-  customizeLocked?: boolean;
+  /** The crown on the Customize button, once what's behind it needs a plan
+      this customer hasn't got. */
+  customizeCrown?: ReactNode;
   /** Whether a theme's thumbnail shows its paper color: as each theme would
       print in this project (lib/themeLooks `showsBackground`). */
   backgroundShown: (template: RecipePrintTemplate) => boolean;
@@ -62,7 +62,7 @@ export function ThemePicker({
   setMobileDrawer,
   onCustomize,
   onPicked,
-  customizeLocked = false,
+  customizeCrown,
   backgroundShown,
 }: ThemePickerProps) {
   const today = new Date();
@@ -147,6 +147,7 @@ export function ThemePicker({
       {active && onCustomize && (
         <button type="button" className="recipe-template-customize" aria-label={`Customize ${option.label}`} onClick={onCustomize}>
           Customize
+          {customizeCrown}
           <ChevronRightIcon size={ICON_SIZE.sm} />
         </button>
       )}

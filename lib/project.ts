@@ -786,10 +786,9 @@ export function deleteSectionFromMeta(meta: ProjectMeta, sectionId: string): Pro
  *
  * One name, resolved in order of how deliberate it was: an explicit rename
  * first, then the cookbook's cover, then the book set aside behind a card job,
- * then the first recipe in it, and only then a generic label. The recipe
- * fallback matters more than it looks — "Banana Bread + 2 more" is findable in
- * a shelf of forty; "Recipe cards" is not, and four projects called that are
- * indistinguishable.
+ * then what its recipes call it, and only then a generic label. One recipe
+ * names its project; several recipe cards go by their date
+ * (`datedCardsTitle`), which callers pass in the recipe's place.
  */
 export function projectDisplayTitle(
   meta: Pick<ProjectMeta, "projectTitle" | "cover" | "stashedCookbook" | "cookbookMode">,
@@ -803,6 +802,29 @@ export function projectDisplayTitle(
   const recipe = firstRecipeTitle?.trim();
   if (recipe) return extraCount > 0 ? `${recipe} + ${extraCount} more` : recipe;
   return meta.cookbookMode ? "Untitled cookbook" : "Recipe cards";
+}
+
+/** "Recipe cards Dec 24, 2026", in the cook's own date order. */
+export function recipeCardsTitle(at: number): string {
+  return `Recipe cards ${new Date(at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}`;
+}
+
+/** Cards started before this keep going by their first recipe: a project
+    someone already knows by a name doesn't change it on its next save. */
+export const DATED_CARDS_FROM = Date.UTC(2026, 11, 24);
+
+/**
+ * What several recipe cards nobody named are called (Amelia, 2026-12-24): the
+ * day the first of them was added, not the first recipe's name, which says
+ * nothing about the rest. The day comes from the recipes, so saving again
+ * later doesn't move it. Undefined for one recipe, a cookbook, or cards from
+ * before `DATED_CARDS_FROM`, which all go by their first recipe.
+ */
+export function datedCardsTitle(items: readonly Pick<QueueItem, "recipe" | "addedAt">[], cookbookMode: boolean | undefined): string | undefined {
+  const added = items.filter((item) => item.recipe).map((item) => item.addedAt);
+  if (cookbookMode || added.length < 2) return undefined;
+  const started = Math.min(...added);
+  return started >= DATED_CARDS_FROM ? recipeCardsTitle(started) : undefined;
 }
 
 /**

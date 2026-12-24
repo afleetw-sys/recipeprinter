@@ -231,3 +231,42 @@ test("the bar's Print button spans a phone but stays a button's width on a table
       .toEqual({ width: true, centred: true });
   }
 });
+
+/**
+ * A card's Size sheet is as tall as what's in it. It took Theme's full height
+ * for two tiles, most of the screen empty under them (Amelia, 2026-12-24).
+ * Theme keeps the full height, for its themes.
+ */
+test("the phone's Size sheet ends where its settings do, and Theme's stays tall", async ({ page }) => {
+  await page.addInitScript(() => {
+    const recipe = { title: "Pea Soup", ingredients: [{ raw: "1 cup peas" }], instructions: [{ step: 1, text: "Simmer." }] };
+    sessionStorage.setItem("recipeprinter:queue:v1", JSON.stringify([{ id: "r1", method: "manual", source: "test", status: "ready", title: "Pea Soup", addedAt: 0, recipe }]));
+    sessionStorage.setItem("recipeprinter:print-job:current:v1", JSON.stringify({ ids: ["r1"] }));
+  });
+  const sheet = page.locator(".recipe-design-panel.is-mobile-open");
+  const open = (name: string) => page.locator(".recipe-mobile-toolbar__btn").filter({ hasText: name, visible: true }).click();
+  const height = () => sheet.evaluate((panel) => panel.getBoundingClientRect().height);
+
+  for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    // Cut lines join the sheet on a 4×6 card, so both sizes are measured.
+    for (const size of ["letter", "card-6x4"]) {
+      const told = `${viewport.width}px, ${size}`;
+      await page.goto(`/print?size=${size}`);
+      await open("Size");
+      await expect(sheet.locator(".print-format-toggle")).toBeVisible();
+      const room = await sheet.evaluate((panel) => {
+        const shown = [...panel.querySelectorAll<HTMLElement>(".recipe-config-section")].filter((section) => section.offsetHeight > 0);
+        const end = Math.max(...shown.map((section) => section.getBoundingClientRect().bottom));
+        return panel.getBoundingClientRect().bottom - end;
+      });
+      expect(room, `${told}: empty room under the settings`).toBeLessThan(48);
+      expect(room, `${told}: settings run off the sheet`).toBeGreaterThanOrEqual(0);
+      await page.keyboard.press("Escape");
+      await expect(sheet).toHaveCount(0);
+    }
+    await open("Theme");
+    await expect(sheet).toBeVisible();
+    expect(await height(), `${viewport.width}px, Theme`).toBeGreaterThan(viewport.height * 0.7);
+  }
+});
