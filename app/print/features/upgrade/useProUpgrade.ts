@@ -13,15 +13,13 @@ import type { PlanId } from "@/lib/access/plans";
 import { useEffect, useRef, useState } from "react";
 import { rememberProUpgradeIntent } from "@/lib/proUpgradeIntent";
 import type { ProBillingCycle } from "@/lib/proProduct";
-import { IMAGE_IMPORT_LIMIT_TRIGGER, IMPORT_LIMIT_TRIGGER, printedOneAtATimeShown, proUpgradeCopy, type ProLockDetail } from "@/lib/proUpgradeCopy";
+import { CUSTOMIZE_TRIGGER, IMAGE_IMPORT_LIMIT_TRIGGER, IMPORT_LIMIT_TRIGGER, printedOneAtATimeShown, proUpgradeCopy, type ProLockDetail } from "@/lib/proUpgradeCopy";
 import { offersImportPack } from "@/lib/importPackProduct";
 import { rememberedImportUsage } from "@/lib/importMeter";
+import { proChangeLabels, type ProChange } from "@/lib/access/proChanges";
 import { activeProLockReasons, type ProLockReason } from "@/lib/recipePrinterPurchases";
 import { SALE_CLAIM_PRO_EVENT } from "@/components/SaleBanner";
 import { paywallViewed } from "@/lib/paywallSeen";
-import { DEFAULT_FONT_SCALE } from "@/lib/fontScale";
-import { DEFAULT_PHOTO_SCALE } from "@/lib/photoScale";
-import { DEFAULT_ART_SCALE, type ArtScale } from "@/lib/artScale";
 import { useBookSettingsStore, usePageDialogsStore, usePrintJobStore, useProjectMetaStore, useRecipeChoiceStore, useToastStore } from "@/app/print/state/stores";
 import { printedOneAtATime } from "@/lib/soloPrintCount";
 import type { RecipePrintTemplate } from "@/components/RecipeCardPrint";
@@ -32,15 +30,8 @@ export interface ProUpgradeDeps {
   cardSizeLocked: boolean;
   fontScaleLocked: boolean;
   multiRecipeLocked: boolean;
-  accent: string | null;
-  posterColor: number | null;
-  utensil: "fork" | "spoon" | "knife" | null;
-  stacked: boolean;
-  sideBySide: boolean;
-  fontScale: 1 | 0.85 | 0.92 | 1.1 | 1.2;
-  elementTextSized: boolean;
-  photoScale: 1 | 1.1 | 0.9;
-  artScale: ArtScale;
+  /** What makes this design Pro (lib/access/proChanges.ts). */
+  designProChanges: readonly ProChange[];
   pickTemplate: (template: RecipePrintTemplate) => void;
   /** The plan the account is on (lib/access/plans.ts `planOf`). */
   currentPlan: PlanId;
@@ -48,7 +39,7 @@ export interface ProUpgradeDeps {
   inCookbook?: boolean;
 }
 
-export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, accent, posterColor, utensil, stacked, sideBySide, fontScale, elementTextSized, photoScale, artScale, pickTemplate, currentPlan, inCookbook = false }: ProUpgradeDeps) {
+export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, designProChanges, pickTemplate, currentPlan, inCookbook = false }: ProUpgradeDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { recipeChoice } = useRecipeChoiceStore();
   const { setProSignInCycle } = usePageDialogsStore();
@@ -104,22 +95,14 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
     // So a lock's dialog names each Customize theme change that's Pro, in the
     // panel's order and from the same values `computeProLocks` reads.
     {
-      // Print and download stop on a lock the dialog can clear (features/upgrade).
-      revertable: proUpgradeTrigger === "print_button" || proUpgradeTrigger === "download_button",
+      // Print, download and the settings banner are about a lock the dialog can
+      // clear (features/upgrade).
+      revertable: ["print_button", "download_button", CUSTOMIZE_TRIGGER].includes(proUpgradeTrigger),
       ...freeWays,
       // For "Print all 3 recipes at once".
       recipes: (items ?? []).flatMap((item) => (item.recipe ? [{ title: item.recipe.title || item.title }] : [])),
       printedOneAtATime: printedAtOpen,
-      customized: [
-        accent !== null && "accent color",
-        posterColor !== null && "band color",
-        utensil !== null && "utensil",
-        stacked && "layout",
-        sideBySide && "side by side",
-        (fontScale !== DEFAULT_FONT_SCALE || elementTextSized) && "text size",
-        photoScale !== DEFAULT_PHOTO_SCALE && "photo size",
-        artScale !== DEFAULT_ART_SCALE && "art size",
-      ].filter((label): label is string => Boolean(label)),
+      customized: proChangeLabels(designProChanges),
     },
   );
   /**

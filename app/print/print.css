@@ -2470,11 +2470,13 @@
   align-items: center;
   gap: var(--cp-space-1);
 }
-/* In Customize theme's rows the crown goes before the dropdown, so the
-   dropdowns stay lined up at the panel's edge and a crowned row says which
-   size to put back to Default. */
-.recipe-customize__part-row .pro-badge {
-  order: -1;
+/* A setting's name, and the crown once it has made the design Pro. By the
+   name, so the dropdowns stay lined up at the panel's edge. */
+.recipe-setting-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cp-space-1);
+  min-width: 0;
 }
 /* A size being typed while the list is open: underlined like text being
    entered, until Enter applies it. */
@@ -2681,11 +2683,6 @@
   justify-self: end;
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-caption);
-}
-/* On a free recipe card: a crown on each size that's Pro, where Default sits
-   on its own row (the two never share one). */
-.text-size-menu__crown {
-  justify-self: end;
 }
 
 /* Each row previews itself: Heading in a heading's weight. */
@@ -3739,6 +3736,30 @@
 }
 .recipe-template-customize .pro-badge {
   margin-left: 2px;
+}
+
+/* What a free account changed that's Pro, over the settings it changed
+   (components/print/ProChangeBanner.tsx). The premium tint, no shadow. */
+.pro-change-banner {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--cp-space-1) var(--cp-space-3);
+  padding: var(--cp-space-3);
+  border: 1px solid var(--cp-premium-edge);
+  border-radius: 12px;
+  background: var(--cp-premium-soft);
+}
+.pro-change-banner p {
+  margin: 0;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-small);
+  line-height: 1.4;
+}
+.pro-change-banner .pro-change-banner__title {
+  grid-column: 1 / -1;
+  font-weight: 700;
 }
 
 /* Design your cookbook (components/print/BookDesigner.tsx): the book's next
@@ -16387,10 +16408,19 @@ button.rp-project-title:hover {
   gap: 10px;
 }
 .recipe-design-theme__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   margin: 0;
   color: var(--cp-ink);
   font-size: var(--cp-fs-body);
   font-weight: 600;
+}
+.recipe-design-panel .recipe-config-panel__scroll:has(.recipe-design-section, .recipe-design-every) > .pro-change-banner {
+  margin-bottom: 12px;
+}
+.recipe-design-panel .pro-change-banner + .recipe-design-section {
+  border-top: 0;
 }
 .recipe-design-panel .recipe-config-panel__scroll:has(.recipe-design-section, .recipe-design-every) > .book-designer {
   margin-bottom: 12px;

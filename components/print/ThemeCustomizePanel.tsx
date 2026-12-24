@@ -6,6 +6,7 @@ import { ProBadge } from "@/components/ProBadge";
 import { CheckIcon, ChevronLeftIcon, ICON_SIZE, SlidersIcon, UndoIcon } from "@/components/icons";
 import { StepSizeControl, TextSizeControl } from "@/components/print/TextSizeControl";
 import { SizeDropdown } from "@/components/print/TextFieldToolbar";
+import { scaleProChanges, sizesAtScale, type ProChange } from "@/lib/access/proChanges";
 import { SidePanel, useSidePanel } from "@/components/print/SidePanel";
 import { DEFAULT_FONT_SCALE, FONT_SCALES, FONT_SCALE_LABELS, type FontScale } from "@/lib/fontScale";
 import {
@@ -52,11 +53,13 @@ import { hasThemeBackgroundColor } from "@/lib/printTemplates";
  * switch and these don't.
  *
  * On a free recipe card its choices are Pro, but like a Pro theme each can be
- * tried here and only Print asks. Each Pro choice carries its own crown.
+ * tried here and only Print asks. Nothing in a list is crowned: the crown goes
+ * by the name of a setting once it has made the design Pro (Amelia,
+ * 2026-12-24), and the panel's banner says why (ProChangeBanner).
  */
 export function ThemeCustomizePanel({
   cookbook,
-  proMarked,
+  proChanged,
   photosShown,
   fontScale,
   setFontScale,
@@ -97,8 +100,9 @@ export function ThemeCustomizePanel({
   photoPlacement,
 }: {
   cookbook: boolean;
-  /** A free account on recipe cards: crown everything but each default. */
-  proMarked: boolean;
+  /** What a free account has changed on its recipe cards that's Pro
+      (lib/access/proChanges.ts). Empty where customizing is included. */
+  proChanged: readonly ProChange[];
   /** Whether any recipe page draws a photo, so a photo size would show. */
   photosShown: boolean;
   fontScale: FontScale;
@@ -178,18 +182,15 @@ export function ThemeCustomizePanel({
       {/* Its own row now, under where the photo goes (Amelia's mockup,
           2026-12-21), not in Scale's breakdown. */}
       {photosShown && (
-        <DesignRow label="Photo size">
+        <DesignRow label="Photo size" extra={proChanged.includes("photoSize") && <ProBadge variant="inline" tooltip="This photo size is Pro" />}>
           <MenuSelect
             label={photoLabel}
             labelHidden
             placeholder=""
             value={String(normalizePhotoScale(photoScale))}
-            // The crown on each Pro size, in the list and on the menu once
-            // picked (Amelia, 2026-12-22).
             options={PHOTO_SCALES.map((scale) => ({
               value: String(scale),
               label: PHOTO_SCALE_LABELS[scale],
-              badge: proMarked && scale !== DEFAULT_PHOTO_SCALE ? <ProBadge variant="inline" label={false} tooltip="This photo size is Pro" /> : undefined,
             }))}
             onChange={(value) => setPhotoScale(normalizePhotoScale(Number(value ?? DEFAULT_PHOTO_SCALE)))}
           />
@@ -207,7 +208,7 @@ export function ThemeCustomizePanel({
         </button>
         <h3 className="recipe-customize__title">
           Customize theme
-          {proMarked && <ProBadge variant="inline" label={false} tooltip="Customizing a theme is Pro" />}
+          {proChanged.length > 0 && <ProBadge variant="inline" tooltip="Customizing a theme is Pro" />}
         </h3>
       </div>}
 
@@ -219,8 +220,6 @@ export function ThemeCustomizePanel({
           options={THEME_PALETTES[template]!.map((option) => ({ value: option.id, label: option.label, background: option.hex }))}
           value={accent}
           onChange={setAccent}
-          proMarked={proMarked}
-          proTooltip="This accent color is Pro"
         />
       )}
       {template === "poster" && (
@@ -234,8 +233,6 @@ export function ThemeCustomizePanel({
           options={POSTER_COLORS.map((color, index) => ({ value: index, label: color.label, background: color.hex }))}
           value={posterColor}
           onChange={setPosterColor}
-          proMarked={proMarked}
-          proTooltip="One band color is Pro"
         />
       )}
       {template === "supper" && (
@@ -250,7 +247,6 @@ export function ThemeCustomizePanel({
             options={SUPPER_UTENSILS.map((piece) => ({
               value: piece,
               label: piece[0].toUpperCase() + piece.slice(1),
-              badge: proMarked ? <ProBadge variant="inline" label={false} tooltip="One utensil is Pro" /> : undefined,
             }))}
             onChange={setUtensil}
           />
@@ -272,7 +268,6 @@ export function ThemeCustomizePanel({
         textFont={textFont}
         setTextFont={setTextFont}
         previewFont={previewFont}
-        proMarked={proMarked}
       />
       </>}
 
@@ -290,7 +285,7 @@ export function ThemeCustomizePanel({
       <FineTuneSizes
         sizes={partSizes}
         setSize={setPartSize}
-        proMarked={proMarked}
+        crownParts={proChanged.includes("partSize")}
         open={fontScale !== DEFAULT_FONT_SCALE || photoScale !== DEFAULT_PHOTO_SCALE || artScale !== DEFAULT_ART_SCALE}
         lead={(toggle) => (
       <StepSizeControl
@@ -302,21 +297,22 @@ export function ThemeCustomizePanel({
         defaultValue={DEFAULT_FONT_SCALE}
         onChange={(next) => {
           if (next === fontScale) return;
-          const fromNormal = FONT_SCALES.indexOf(next) - FONT_SCALES.indexOf(DEFAULT_FONT_SCALE);
+          const together = sizesAtScale(next);
           setFontScale(next);
-          setPhotoScale(stepBy(PHOTO_SCALES, DEFAULT_PHOTO_SCALE, fromNormal));
-          setArtScale(stepBy(ART_SCALES, DEFAULT_ART_SCALE, fromNormal));
+          setPhotoScale(together.photoScale);
+          setArtScale(together.artScale);
           for (const part of REPEATED_PARTS) {
             const own = ownPageElements(partSizes, part.address)?.[part.element];
             if (own?.partScale !== undefined || own?.textSize !== undefined) setPartSize?.(part.address, part.element, undefined);
           }
         }}
-        proMarked={proMarked}
+        // Crowned for a size in the panel it opens too, shut or not.
+        crowned={scaleProChanges(proChanged).length > 0}
         proTooltip="This size is Pro"
       />
         )}
       >
-        <TextSizeControl fontScale={fontScale} setFontScale={setFontScale} proMarked={proMarked} compact />
+        <TextSizeControl fontScale={fontScale} setFontScale={setFontScale} crowned={proChanged.includes("textSize")} compact />
         {hasSizeableArt(template) && (
           <StepSizeControl
             label="Art size"
@@ -325,14 +321,14 @@ export function ThemeCustomizePanel({
             value={normalizeArtScale(artScale)}
             defaultValue={DEFAULT_ART_SCALE}
             onChange={setArtScale}
-            proMarked={proMarked}
+            crowned={proChanged.includes("artSize")}
             proTooltip="This art size is Pro"
             compact
           />
         )}
       </FineTuneSizes>
 
-      <LayoutControl value={recipeLayout} onChange={setRecipeLayout} autoLayout={autoLayout} proMarked={proMarked} />
+      <LayoutControl value={recipeLayout} onChange={setRecipeLayout} autoLayout={autoLayout} crowned={proChanged.includes("stacked") || proChanged.includes("sideBySide")} />
 
       {!section && photoRows}
 
@@ -415,15 +411,14 @@ export function LayoutControl({
   value,
   onChange,
   autoLayout,
-  proMarked,
+  crowned,
   action,
 }: {
   value: RecipeLayoutChoice;
   onChange: (choice: RecipeLayoutChoice) => void;
   autoLayout: AutoLayoutOutcome;
-  /** Crown the Pro layouts, Side by side and Stacked, on their tiles
-      (Amelia, 2026-12-22). Auto is free. */
-  proMarked: boolean;
+  /** The layout picked is Pro here: a crown by the name. Auto is free. */
+  crowned: boolean;
   /** Beside the name: This recipe's way back to the book's layout. */
   action?: ReactNode;
 }) {
@@ -435,8 +430,11 @@ export function LayoutControl({
         {/* Layout (Amelia, 2026-12-21, after "Columns" and "Ingredients and
             steps"): whether ingredients and steps sit side by side or one
             above the other. */}
-        <span className="recipe-config-label" id={`${name}-label`}>
-          Layout
+        <span className="recipe-setting-name">
+          <span className="recipe-config-label" id={`${name}-label`}>
+            Layout
+          </span>
+          {crowned && <ProBadge variant="inline" tooltip="This layout is Pro" />}
         </span>
         {action}
       </div>
@@ -458,9 +456,6 @@ export function LayoutControl({
             {/* Auto's picture is what the recipes on screen actually got, so
                 picking it never shows one layout and prints the other. */}
             <LayoutPreview stacked={option.id === "stacked" || (option.id === "auto" && autoLooksStacked(autoLayout))} />
-            {/* In the tile's corner, as a theme's is, so the name keeps
-                to one line. */}
-            {proMarked && option.id !== "auto" && <ProBadge tooltip="This layout is Pro" />}
             <span className="recipe-photo-style__tile-label">{option.label}</span>
           </SelectTile>
         ))}
@@ -500,7 +495,6 @@ function FontControl({
   textFont,
   setTextFont,
   previewFont,
-  proMarked,
 }: {
   template: RecipePrintTemplate;
   titleFont: ThemeFont | null;
@@ -508,10 +502,8 @@ function FontControl({
   textFont: ThemeFont | null;
   setTextFont: (value: ThemeFont | null) => void;
   previewFont?: (role: FontRole, font: ThemeFont | null) => void;
-  proMarked: boolean;
 }) {
   const own = ownFonts(template);
-  const crown = proMarked ? <ProBadge variant="inline" label={false} tooltip="Another font is Pro" /> : undefined;
   const optionsFor = (fonts: ReadonlyArray<{ id: ThemeFont; label: string }>, ownFont: ThemeFont) => [
     ...fonts
       .filter((font) => font.id === ownFont)
@@ -520,7 +512,7 @@ function FontControl({
       .map((font) => ({ value: font.id, label: `${font.label} (default)`, short: font.label, style: fontStyle(font.id) })),
     ...fonts
       .filter((font) => font.id !== ownFont)
-      .map((font) => ({ value: font.id, label: font.label, style: fontStyle(font.id), badge: crown })),
+      .map((font) => ({ value: font.id, label: font.label, style: fontStyle(font.id) })),
   ];
   // Title font and Body font, each its own row (Amelia's mockup,
   // 2026-12-21).
@@ -560,16 +552,12 @@ function SwatchControl<T extends string | number>({
   options,
   value,
   onChange,
-  proMarked,
-  proTooltip,
 }: {
   label: string;
   first: { label: string; background: string };
   options: Array<{ value: T; label: string; background: string }>;
   value: T | null;
   onChange: (value: T | null) => void;
-  proMarked: boolean;
-  proTooltip: string;
 }) {
   const labelId = useId();
   const all: Array<{ value: T | null; label: string; background: string }> = [
@@ -583,10 +571,7 @@ function SwatchControl<T extends string | number>({
         <span className="recipe-config-label" id={labelId}>
           {label}
         </span>
-        <span className="recipe-text-size__name">
-          {proMarked && value !== null && <ProBadge variant="inline" label={false} tooltip={proTooltip} />}
-          {current.label}
-        </span>
+        <span className="recipe-text-size__name">{current.label}</span>
       </div>
       <div className="recipe-accent-swatches" role="radiogroup" aria-labelledby={labelId}>
         {all.map((option) => (
@@ -671,7 +656,7 @@ export const RECIPE_PARTS = REPEATED_PARTS.filter((part) => part.address === REC
 function FineTuneSizes({
   sizes,
   setSize,
-  proMarked,
+  crownParts,
   open: openAtStart,
   lead,
   children,
@@ -679,7 +664,8 @@ function FineTuneSizes({
   sizes: PageLooks | undefined;
   /** Absent: no per-part rows, only the steps in `children`. */
   setSize?: (address: string, part: string, size: number | undefined) => void;
-  proMarked: boolean;
+  /** Crown each part whose size is Pro here. */
+  crownParts: boolean;
   /** Something above the parts is already off its default. */
   open: boolean;
   /** Scale, given the switch that shows each size on its own. */
@@ -734,14 +720,17 @@ function FineTuneSizes({
           <div className="recipe-customize__part-rows">
             {parts.map((part) => (
               <div key={`${part.address}:${part.element}`} className="recipe-customize__part-row">
-                <span className="recipe-customize__part-label">{part.label}</span>
+                <span className="recipe-setting-name">
+                  <span className="recipe-customize__part-label">{part.label}</span>
+                  {crownParts && (sizeOf(part) ?? 1) !== 1 && <ProBadge variant="inline" tooltip="This text size is Pro" />}
+                </span>
                 <SizeDropdown
                   partLabel={part.label}
                   partHeading={false}
                   getNode={() => drawn(part)}
                   style={styleOf(part)}
                   maxScale={part.maxScale}
-                  proMarked={proMarked}
+                  proMarked={false}
                   onChange={(size) => setSize?.(part.address, part.element, size)}
                 />
               </div>
@@ -751,12 +740,6 @@ function FineTuneSizes({
       </SidePanel>
     </>
   );
-}
-
-/** `value` moved `by` steps along `steps`, stopping at either end. */
-function stepBy<T extends number>(steps: readonly T[], value: T, by: number): T {
-  const at = Math.max(0, steps.indexOf(value));
-  return steps[Math.min(steps.length - 1, Math.max(0, at + by))]!;
 }
 
 /** A tiny page: a title, then ingredients (tinted) beside or above the steps. */

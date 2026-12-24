@@ -9,6 +9,9 @@ import { SegmentedControl } from "@/components/Controls";
 import { PrintSetupControls } from "@/components/print/PrintSetupControls";
 import type { PhotoStyleTipState } from "@/components/print/PhotoStyleTip";
 import { ThemePicker } from "@/components/print/ThemePicker";
+import { layoutProChanges, themeProChanges, type ProChange } from "@/lib/access/proChanges";
+import { ProBadge } from "@/components/ProBadge";
+import { ProChangeBanner } from "@/components/print/ProChangeBanner";
 import { ThemeCustomizePanel } from "@/components/print/ThemeCustomizePanel";
 import type { PhotoChoice } from "@/components/print/photoStyle";
 import type { PrintCardSize, RecipePrintTemplate } from "@/components/RecipeCardPrint";
@@ -68,8 +71,9 @@ interface PrintConfigPanelProps {
       default). See lib/pageLooks.tsx. */
   partSizes?: PageLooks;
   setPartSize?: (address: string, part: string, size: number | undefined) => void;
-  /** A free account on recipe cards, where customizing is Pro. */
-  customizeProMarked: boolean;
+  /** A free account on recipe cards, where customizing is Pro: what it has
+      changed so far, and the upgrade. Null where customizing is included. */
+  customizePro: { changes: readonly ProChange[]; onUpgrade: () => void } | null;
   /** Whether a theme shows its paper color in this project, for the grid. */
   themeBackgroundShown: (template: RecipePrintTemplate) => boolean;
   /** Whether any recipe page draws a photo for a photo size to change. */
@@ -156,7 +160,7 @@ export function PrintConfigPanel({
   layoutExtras,
   partSizes,
   setPartSize,
-  customizeProMarked,
+  customizePro,
   themeBackgroundShown,
   photosShown,
   anyRecipeHasImage,
@@ -251,7 +255,7 @@ export function PrintConfigPanel({
       // Each group's Reset sits by its heading here (`group` below).
       footless
       cookbook={cookbookMode}
-      proMarked={customizeProMarked}
+      proChanged={customizePro?.changes ?? []}
       // No Photo size while Photo placement is None: there's no photo to
       // size (Amelia, 2026-12-22). Read as each menu shows it: a card's
       // anything-but-In-card is None.
@@ -291,6 +295,12 @@ export function PrintConfigPanel({
       onBack={() => {}}
     />
   );
+
+  // The crown by Customize, and each view's banner over its own changes.
+  const themeChanges = themeProChanges(customizePro?.changes ?? []);
+  const themeCrown = themeChanges.length > 0 && <ProBadge variant="inline" tooltip="Customizing a theme is Pro" />;
+  const proBanner = (title: string, changes: readonly ProChange[]) =>
+    customizePro && <ProChangeBanner title={title} changes={changes} onUpgrade={customizePro.onUpgrade} />;
 
   // A Reset beside a name. Always holding its place, so a change doesn't
   // move the panel (Amelia, 2026-12-21): out of sight and reach until then.
@@ -336,8 +346,8 @@ export function PrintConfigPanel({
         ) : (
           // The tabs head the panel, in the title's place: the panel names
           // itself to screen readers (its aria-label), and the two tabs say
-          // what's in it. No crown: most of it is free, and each Pro or
-          // Studio choice carries its own.
+          // what's in it. No crown: most of it is free, and a setting that
+          // has made the design Pro carries its own.
           <div className="recipe-config-panel__tabs recipe-design-panel__tabs">
             <SegmentedControl<DesignTab>
               label="Recipe design"
@@ -366,6 +376,7 @@ export function PrintConfigPanel({
         {cookbookMode && !mobileDrawer && <BookDesignerIntro />}
         {tab === "basics" ? (
           <>
+            {themeCustomizing && themesShown && proBanner("Customize this theme with Pro", themeChanges)}
             {/* Basics: what the recipes print on and the theme they wear,
                 the two choices everything else follows. A cookbook's page
                 format and binding are chosen when it's downloaded. */}
@@ -376,7 +387,10 @@ export function PrintConfigPanel({
                   Themes
                 </button>
                 <div className="recipe-design-theme__head">
-                  <h3 className="recipe-design-theme__title">Customize this theme</h3>
+                  <h3 className="recipe-design-theme__title">
+                    Customize this theme
+                    {themeCrown}
+                  </h3>
                   {resetButton(designResets.appearanceCustomized ? { label: "Reset colors and fonts", run: designResets.resetAppearance } : null)}
                 </div>
                 <div className="recipe-design-section__body">{customize("appearance")}</div>
@@ -400,6 +414,7 @@ export function PrintConfigPanel({
                     onClick={() => setThemeCustomizing(true)}
                   >
                     Customize
+                    {themeCrown}
                     <ChevronRightIcon size={ICON_SIZE.sm} />
                   </button>
                 )}
@@ -414,7 +429,8 @@ export function PrintConfigPanel({
                 // the page beside shows each one (Amelia, 2026-12-21).
                 onPicked={() => {}}
                 onCustomize={() => setThemeCustomizing(true)}
-                customizeLocked={customizeProMarked}
+                // A phone has no Customize over the list, so its tile's says it.
+                customizeCrown={mobileDrawer ? themeCrown : null}
                 backgroundShown={themeBackgroundShown}
               />
             </div>
@@ -424,6 +440,7 @@ export function PrintConfigPanel({
           </>
         ) : (
           <>
+            {!(fieldsOpen && layoutExtras) && proBanner("Customize your layout with Pro", layoutProChanges(customizePro?.changes ?? []))}
             {fieldsOpen && layoutExtras ? (
               <section className="recipe-design-section recipe-design-theme is-open" aria-label="Recipe headings & fields">
                 <button type="button" className="recipe-customize__back recipe-design-theme__back" onClick={() => setFieldsOpen(false)} aria-label="Back to Layout">

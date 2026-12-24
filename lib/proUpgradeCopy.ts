@@ -50,6 +50,11 @@ export const MULTI_RECIPE_FOUND_TRIGGER = "multi_recipe_found";
 /** Opened by clicking the "Printed with RecipePrinter" line on a card. */
 export const REMOVE_BRANDING_TRIGGER = "remove_branding";
 
+/** Opened from the settings panel's banner over changes that are Pro
+    (components/print/ProChangeBanner.tsx). Reads as Print's lock does, and
+    never prints on its own once bought. */
+export const CUSTOMIZE_TRIGGER = "customize_banner";
+
 /**
  * What a lock was about, so the dialog can name it rather than pitch Pro in
  * general. Read by the page from the same settings `computeProLocks` reads.
@@ -128,7 +133,7 @@ export interface ProFreeWay {
 }
 
 /** "a", "a and b", "a, b and c". */
-function listOf(items: string[]): string {
+export function listOf(items: string[]): string {
   if (items.length <= 1) return items[0] ?? "";
   return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
@@ -283,10 +288,13 @@ const CUSTOMIZED_PART: Record<string, string> = {
   "accent color": "a custom accent color",
   "band color": "one band color",
   utensil: "one utensil",
-  layout: "the stacked layout",
-  "side by side": "the side-by-side layout",
+  layout: "a custom layout",
   "text size": "a custom text size",
   "photo size": "a custom photo size",
+  "art size": "a custom art size",
+  scale: "a custom scale",
+  "title font": "a custom title font",
+  "body font": "a custom body font",
 };
 
 /** One lock's parts of a print that uses several, as phrases: one each, so

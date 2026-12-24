@@ -16,7 +16,7 @@ function renderPanel(recipeLayout: RecipeLayoutChoice, autoLayout: AutoLayoutOut
   render(
     <ThemeCustomizePanel
       cookbook={false}
-      proMarked
+      proChanged={[]}
       photosShown={false}
       fontScale={1}
       setFontScale={() => {}}

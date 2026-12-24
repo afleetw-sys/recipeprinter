@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { createRef, type ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PrintConfigPanel } from "@/components/print/PrintConfigPanel";
+import type { ProChange } from "@/lib/access/proChanges";
 import { accessFor, OWNS_NOTHING } from "@/lib/access/plans";
 
 /* Recipe design (2026-12-21): one panel, Basics and Customize. Basics is a
@@ -51,7 +52,7 @@ function renderPanel(overrides: Partial<Props> = {}) {
     setTextFont: vi.fn(),
     designResets: { layoutCustomized: true, appearanceCustomized: true, resetLayout: vi.fn(), resetAppearance: vi.fn() },
     layoutExtras: <div data-testid="book-headings" />,
-    customizeProMarked: false,
+    customizePro: null,
     themeBackgroundShown: () => true,
     photosShown: true,
     anyRecipeHasImage: true,
@@ -230,28 +231,72 @@ describe("Recipe design panel", () => {
     cleanup();
 
     // A computer's panel keeps its tabs, and no crown on the whole panel.
-    renderPanel({ cookbookMode: false, customizeProMarked: true });
+    renderPanel({ cookbookMode: false, customizePro: { changes: ["accent", "scale"], onUpgrade: vi.fn() } });
     expect(tabsShown()).toBe(true);
     expect(document.querySelector(".recipe-design-panel__header .pro-badge")).toBeNull();
   });
 
-  it("crowns the Pro choices on Layout, not the settings' names, and nothing that's free", () => {
-    const crowns = () => [...document.querySelectorAll(".recipe-design-panel .pro-badge")];
-    renderPanel({ cookbookMode: false, customizeProMarked: true });
+  const crowns = () => [...document.querySelectorAll(".recipe-design-panel .pro-badge")];
+  const banner = () => document.querySelector(".pro-change-banner");
+  const onCards = (changes: ProChange[], onUpgrade = vi.fn()) => renderPanel({ cookbookMode: false, customizePro: { changes, onUpgrade } });
+
+  it("crowns nothing on Layout until a setting has made the design Pro, then only that setting's name", () => {
+    onCards([]);
     fireEvent.click(tab("Layout"));
-    // Side by side and Stacked; Auto, and Scale at Normal, have none.
-    const tiles = screen.getAllByRole("radio").filter((radio) => radio.closest(".recipe-layout-style"));
-    const crowned = tiles.filter((radio) => radio.closest(".recipe-photo-style__tile")?.querySelector(".pro-badge"));
-    expect(crowned.map((radio) => radio.closest(".recipe-photo-style__tile")!.textContent)).toEqual(["Side by side", "Stacked"]);
-    expect(crowns()).toHaveLength(2);
-    expect(document.querySelector(".recipe-config-label .pro-badge, .recipe-design-row__label .pro-badge")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Recipe headings & fields" }));
     expect(crowns()).toHaveLength(0);
+    expect(banner()).toBeNull();
+    // Not in an open list either.
+    fireEvent.click(screen.getByRole("button", { name: /^Photo size/ }));
+    expect(document.querySelectorAll("[role=menuitemradio]").length).toBeGreaterThan(1);
+    expect(document.querySelector("[role=menuitemradio] .pro-badge")).toBeNull();
     cleanup();
 
-    renderPanel({ cookbookMode: false, customizeProMarked: false });
+    const names: Array<[ProChange, string]> = [
+      ["scale", "Scale"],
+      ["textSize", "Scale"],
+      ["artSize", "Scale"],
+      ["partSize", "Scale"],
+      ["stacked", "Layout"],
+      ["sideBySide", "Layout"],
+      ["photoSize", "Photo size"],
+    ];
+    for (const [change, name] of names) {
+      onCards([change]);
+      fireEvent.click(tab("Layout"));
+      expect(crowns().map((crown) => crown.parentElement!.textContent), change).toEqual([name]);
+      expect(banner(), change).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  it("crowns Customize this theme once the theme is changed, in and out of it", () => {
+    for (const change of ["accent", "bandColor", "utensil", "titleFont", "bodyFont"] as const) {
+      onCards([change]);
+      const customize = screen.getByRole("button", { name: "Customize this theme" });
+      expect(customize.querySelector(".pro-badge"), change).toBeTruthy();
+      expect(banner(), change).toBeNull();
+      fireEvent.click(customize);
+      expect(crowns().map((crown) => crown.parentElement!.textContent), change).toEqual(["Customize this theme"]);
+      expect(banner(), change).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  it("keeps each banner to the settings under it, opens the upgrade, and shows none where customizing is included", () => {
+    const onUpgrade = vi.fn();
+    onCards(["accent"], onUpgrade);
+    fireEvent.click(tab("Layout"));
+    expect(banner()).toBeNull();
+    fireEvent.click(tab("Basics"));
+    fireEvent.click(screen.getByRole("button", { name: "Customize this theme" }));
+    fireEvent.click(within(banner() as HTMLElement).getByRole("button"));
+    expect(onUpgrade).toHaveBeenCalledTimes(1);
+    cleanup();
+
+    renderPanel({ cookbookMode: false, customizePro: null, accent: "x" as never, recipeLayout: "stacked", fontScale: 1.1 });
     fireEvent.click(tab("Layout"));
     expect(crowns()).toHaveLength(0);
+    expect(banner()).toBeNull();
   });
 
   it("offers a card's Photos under Customize for one card on a free account, photo or not", () => {
