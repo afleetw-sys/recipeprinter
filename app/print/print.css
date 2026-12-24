@@ -5851,6 +5851,11 @@ textarea.recipe-page-fields__input {
   .recipe-config-panel[data-mobile-drawer="template"] {
     height: calc(var(--cp-sheet-max-h) - var(--rp-keyboard-inset, 0px));
   }
+  /* Size holds two tiles and a checkbox or two: only as tall as they are
+     (Amelia, 2026-12-24). */
+  .recipe-config-panel[data-mobile-drawer="template"][data-design-sheet="size"] {
+    height: auto;
+  }
 
   /* On the narrowest phones a third of the drawer (84px on an iPhone SE) is
      narrower than the Customize button, which then ran off its tile. The cell

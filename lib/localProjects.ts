@@ -9,7 +9,7 @@ import type {
 } from "@/types/recipe";
 import { localStore } from "@/lib/storage";
 import { lookFor, normalizeThemeLooks } from "@/lib/themeLooks";
-import { buildSections, projectDisplayTitle, type ProjectMeta } from "@/lib/project";
+import { buildSections, datedCardsTitle, projectDisplayTitle, type ProjectMeta } from "@/lib/project";
 import { assemblePrintProject, projectContentFromMeta } from "@/lib/printProjects";
 import { readPrintSettings } from "@/lib/printSettings";
 import { uid } from "@/lib/ids";
@@ -418,6 +418,7 @@ function assembleWorkingCopy(printable: QueueItem[], meta: ProjectMeta, id: stri
     themeLooks,
   });
 
+  const dated = datedCardsTitle(printable, meta.cookbookMode);
   return assemblePrintProject({
     ...fromMeta,
     id,
@@ -431,15 +432,12 @@ function assembleWorkingCopy(printable: QueueItem[], meta: ProjectMeta, id: stri
     // Adopting it into an account later fills this in (see
     // lib/anonymousProjectAdoption).
     ownerUid: "",
-    // A name the cook typed wins. Failing that, a card job has no cover to take
-    // one from, so it borrows the first recipe's — "Banana Bread + 2 more" is
-    // findable later in a way that "Recipe cards — 22/08/2026" never is. This
-    // is the shelf's own answer and deliberately not the workspace's: a list of
-    // filed work needs a name you can pick out, not a timestamp.
+    // A name the cook typed wins. Failing that, several cards go by their date
+    // and one by its recipe, the same as in the workspace.
     title: projectDisplayTitle(
       { projectTitle: meta.projectTitle, cover: fromMeta.cover, cookbookMode: meta.cookbookMode },
-      printable.find((item) => item.recipe)?.recipe?.title,
-      printable.length - 1,
+      dated ?? printable.find((item) => item.recipe)?.recipe?.title,
+      dated ? 0 : printable.length - 1,
     ),
     sections: buildSections(printable, meta),
   });
