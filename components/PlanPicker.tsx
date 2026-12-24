@@ -20,6 +20,9 @@ export type PlanRowPrice = {
   was?: string | null;
 };
 
+/** Each plan in a few words where the two are picked between as equals. */
+export const PLAN_USE: Record<PaidPlan, string> = { pro: "Recipe printing", studio: "Pro + cookbooks" };
+
 /**
  * Choosing a plan with Studio live (Amelia, 2026-12-10): one Yearly /
  * Monthly switch, left-aligned above the plans, setting both; then a row per

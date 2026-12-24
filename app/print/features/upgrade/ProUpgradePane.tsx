@@ -80,6 +80,7 @@ export function ProUpgradePane({ showProUpgradeDialog, proBusy, cookPilotUser, p
           signInFor={proSignInCycle}
           plan={upgradePlan}
           offer={upgradeOffer}
+          trigger={proUpgradeTrigger}
           general={upgradeGeneral}
           // Shown only while Studio is the plan selected (a Pro member).
           onSwitchPlan={upgradeOffer.plans.includes("studio") ? switchToStudio : undefined}

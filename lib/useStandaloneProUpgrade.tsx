@@ -210,6 +210,7 @@ export function useStandaloneProUpgrade(
         setOpen(false);
       }}
       offer={offer}
+      trigger={trigger}
       importPack={offersImportPack(trigger, offer.plans) ? importPack : undefined}
       initialCycle={choice?.cycle}
       general={isGeneralUpgradeTrigger(trigger)}

@@ -592,7 +592,13 @@ export type EventProps = {
      *  today when the dialog said so ("Print the rest all at once"). Absent
      *  when it showed the general Add more (fewer than 2). */
     printed_one_at_a_time?: number;
+    /** The upgrade design it was shown in (lib/paywallSeen `UPGRADE_DESIGN`). */
+    design: string;
   };
+  /** The upgrade dialog was closed from its plan step without Continue: which
+   *  plan and period were showing and how long it was open. Not sent when a
+   *  free way was taken (`paywall_free_way_taken`). */
+  paywall_closed: { trigger: string; plan: "pro" | "studio"; cycle: "monthly" | "annual"; seconds: number; design: string };
   /** The upgrade dialog was dismissed from its plan step without Continue
    *  ever being pressed, and it asked why instead of closing (once per person
    *  ever, never on the first opening; see `lib/proDeclineAsked.ts`). Compare against
@@ -613,7 +619,7 @@ export type EventProps = {
    *  `waitedMs` after checkout closed, or didn't within the wait (`landed`
    *  false; RevenueCat keeps redelivering, so they still arrive). */
   import_pack_credited: { landed: boolean; waitedMs: number };
-  paywall_free_way_taken: { kind: "revert" | "swap" | "solo" | "another_way" | "buy_book" | "reuse" | "example"; trigger: string };
+  paywall_free_way_taken: { kind: "revert" | "swap" | "solo" | "another_way" | "buy_book" | "reuse" | "example" | "add_one" | "keep_branding"; trigger: string };
   /** The Monthly/Annual tile was picked in the upgrade dialog — an interest
    *  signal, fired the moment the toggle changes, before Continue is ever
    *  pressed. Separate from `pro_continue_clicked` so the funnel can tell
@@ -642,6 +648,9 @@ export type EventProps = {
     switchPlan?: boolean;
     led?: "pro" | "studio";
     surface?: "pricing_page";
+    /** The dialog's door and design, as in `paywall_viewed`. */
+    trigger?: string;
+    design?: string;
   };
   /** The sign-in dialog opened specifically because signing in was required
    *  to continue a Pro purchase (as opposed to the cookbook's existing

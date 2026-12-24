@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const { track } = vi.hoisted(() => ({ track: vi.fn() }));
 vi.mock("@/lib/analytics", () => ({ track }));
 
-import { PAYWALL_SEEN_DAYS, PAYWALL_SEEN_KEY, paywallSeenRecently, paywallViewed, resetPaywallSeenForTest } from "@/lib/paywallSeen";
+import { PAYWALL_SEEN_DAYS, PAYWALL_SEEN_KEY, paywallSeenRecently, paywallViewed, resetPaywallSeenForTest, UPGRADE_DESIGN } from "@/lib/paywallSeen";
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 11, 23, 12);
@@ -31,7 +31,7 @@ describe("remembering a paywall", () => {
   it("counts the view and remembers it across pages, for the window and no longer", () => {
     expect(paywallSeenRecently(NOW)).toBe(false);
     paywallViewed(viewed, NOW);
-    expect(track).toHaveBeenCalledExactlyOnceWith("paywall_viewed", viewed);
+    expect(track).toHaveBeenCalledExactlyOnceWith("paywall_viewed", { ...viewed, design: UPGRADE_DESIGN });
 
     resetPaywallSeenForTest(); // a new page: only storage is left
     expect(paywallSeenRecently(NOW)).toBe(true);

@@ -43,10 +43,11 @@ export function proProductId(cycle: ProBillingCycle): string {
 export const PRO_MONTHLY_PRICE_FALLBACK = "$4.99/mo";
 export const PRO_ANNUAL_PRICE_FALLBACK = "$39.99/yr";
 
-/** The period every plan picker opens on: the pricing page, Settings and
- *  every upgrade dialog read it. Monthly everywhere, Pro and Studio alike
- *  (Amelia, 2026-12-10), after Annual from 2026-11-16. */
-export const DEFAULT_PRO_CYCLE: ProBillingCycle = "monthly";
+/** The period Pro opens on: the pricing page, Settings and every Pro-led
+ *  upgrade dialog read it (lib/upgradeOffer.ts `openingCycles`). Yearly again
+ *  (Amelia, 2026-12-24), as it was from 2026-11-16 to 2026-12-10, always
+ *  with the yearly total beside the price. */
+export const DEFAULT_PRO_CYCLE: ProBillingCycle = "annual";
 
 export const PRO_PRICE_FALLBACKS = {
   monthly: PRO_MONTHLY_PRICE_FALLBACK,

@@ -3,7 +3,7 @@
 import { BillingToggle } from "@/components/PlanPicker";
 import { PlanCard, PlanCardList } from "@/components/PlanCard";
 import { PRO_PRICE_FALLBACKS, type ProBillingCycle } from "@/lib/proProduct";
-import { PLAN_ADDS_HEADING, PLAN_CARD_BENEFITS, PRO_BENEFITS, STUDIO_ADDS } from "@/lib/planBenefits";
+import { PRO_BENEFITS, PRO_PHONE_CARD_BENEFITS, STUDIO_BENEFITS } from "@/lib/planBenefits";
 import { PLAN_CANCEL_NOTE, PLAN_TAGLINE, billingNote, STUDIO_BOOK_TAG } from "@/lib/studioUpgradeCopy";
 import type { PaidPlan } from "@/lib/upgradeOffer";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
@@ -14,7 +14,7 @@ const PLAN_NAME: Record<PaidPlan, string> = { pro: "Pro", studio: "Studio" };
  * Pro and Studio as a pricing table (Amelia, 2026-12-10, after a reference
  * she liked): each plan its own card with its name, what it's for, its
  * price as the strongest thing in it and its button straight under, then a
- * rule and, quieter, what it includes (three lines on a phone). Used by
+ * rule and, quieter, what it includes (Pro's in three lines on a phone). Used by
  * the upgrade dialog whenever it offers both plans (lib/upgradeOffer.ts
  * "choice": the header's Upgrade, Settings, a limit both plans lift).
  *
@@ -22,7 +22,9 @@ const PLAN_NAME: Record<PaidPlan, string> = { pro: "Pro", studio: "Studio" };
  * prices (Amelia, 2026-12-10), on a phone too (2026-12-18). The two cards look alike, neither greyed out,
  * except inside a cookbook, where Studio's card is marked "Recommended" with
  * a quiet blue edge (Amelia, 2026-12-14): the one we'd suggest for what
- * they're making, without the gold that was off-brand and jarring.
+ * they're making, without the gold that was off-brand and jarring. Outside
+ * one, the plan the door leads with has the primary button and the other a
+ * secondary one (Amelia, 2026-12-24).
  */
 export function PlanChoiceCards({
   plans,
@@ -31,6 +33,7 @@ export function PlanChoiceCards({
   onChoose,
   busy,
   inBook = false,
+  lead,
 }: {
   plans: readonly PaidPlan[];
   /** The billing period both cards are priced on. */
@@ -40,6 +43,8 @@ export function PlanChoiceCards({
   busy: boolean;
   /** Inside a cookbook (lib/upgradeOffer.ts `inBook`). */
   inBook?: boolean;
+  /** The plan with the primary button; without one, both have it. */
+  lead?: PaidPlan;
 }) {
   const prices = useVisitorPrices();
   const priceOf = (plan: PaidPlan) =>
@@ -71,23 +76,25 @@ export function PlanChoiceCards({
             action={
               // Under the price, so the name, what it's for, the price and
               // the button read as one (Amelia, 2026-12-10).
-              <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={() => onChoose(plan, cycle)}>
+              <button type="button" className={`btn ${!lead || lead === plan ? "btn-primary" : "btn-secondary"} w-full`} disabled={busy} onClick={() => onChoose(plan, cycle)}>
                 Get {PLAN_NAME[plan]}
               </button>
             }
           >
-            {/* A phone gets each plan in three paired lines, so they don't
-                wrap; wider, the full lists (Amelia, 2026-12-18). Neither has
-                "Everything in Free, plus" over Pro. */}
-            <div className="sm:hidden">
-              <PlanCardList items={PLAN_CARD_BENEFITS[plan]} />
-            </div>
-            <div className="max-sm:hidden">
-              <PlanCardList
-                heading={plan === "studio" ? PLAN_ADDS_HEADING.studio : undefined}
-                items={plan === "studio" ? STUDIO_ADDS : PRO_BENEFITS}
-              />
-            </div>
+            {/* Pro's six lines are paired into three on a phone, so they don't
+                wrap (Amelia, 2026-12-18); Studio's are the same everywhere. */}
+            {plan === "studio" ? (
+              <PlanCardList items={STUDIO_BENEFITS} />
+            ) : (
+              <>
+                <div className="sm:hidden">
+                  <PlanCardList items={PRO_PHONE_CARD_BENEFITS} />
+                </div>
+                <div className="max-sm:hidden">
+                  <PlanCardList items={PRO_BENEFITS} />
+                </div>
+              </>
+            )}
           </PlanCard>
         ))}
       </div>

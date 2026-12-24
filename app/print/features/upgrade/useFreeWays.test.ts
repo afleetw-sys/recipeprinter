@@ -5,11 +5,13 @@ import { STUDIO_TRIGGERS } from "@/lib/studioUpgradeCopy";
 import type { ProUpgradeCopy } from "@/lib/proUpgradeCopy";
 import { useFreeWays } from "./useFreeWays";
 
+const { showToast } = vi.hoisted(() => ({ showToast: vi.fn() }));
 // The page's stores, as far as these dialogs read them: an empty job.
 vi.mock("@/app/print/state/stores", () => ({
   usePrintJobStore: () => ({ items: [] }),
   useChangeRecipeTipStore: () => ({ pressed: () => {} }),
   usePageDialogsStore: () => ({ setCookbookInsteadOpen: () => {} }),
+  useToastStore: () => ({ showToast }),
 }));
 vi.mock("@/lib/analytics", () => ({ track: () => {} }));
 
@@ -25,13 +27,17 @@ const LOCK_COPY = { title: "lock" } as ProUpgradeCopy;
 function ways(trigger: string, { bookOrStudio = true, startedThisBook = false } = {}) {
   const buyThisBook = vi.fn();
   const keepThisBook = vi.fn();
+  const revertToFree = vi.fn();
+  const openThemes = vi.fn();
+  const setShowProUpgradeDialog = vi.fn();
   const { result } = renderHook(() =>
     useFreeWays({
       changeRecipeRef: { current: () => {} },
       trigger,
       copyFor: () => LOCK_COPY,
-      revertToFree: vi.fn(),
-      setShowProUpgradeDialog: vi.fn(),
+      revertToFree,
+      openThemes,
+      setShowProUpgradeDialog,
       swapRecipe: vi.fn(),
       tryAnotherImportWay: vi.fn(),
       printOneOnItsOwn: vi.fn(async () => {}),
@@ -47,7 +53,7 @@ function ways(trigger: string, { bookOrStudio = true, startedThisBook = false } 
       keepThisBook,
     }),
   );
-  return { ...result.current, buyThisBook, keepThisBook };
+  return { ...result.current, buyThisBook, keepThisBook, revertToFree, openThemes, setShowProUpgradeDialog };
 }
 
 describe("useFreeWays: buying the book once from a Studio dialog", () => {
@@ -88,5 +94,24 @@ describe("useFreeWays: buying the book once from a Studio dialog", () => {
     const thisOne = ways(STUDIO_TRIGGERS.download, { startedThisBook: true }).proUpgradeDialogCopy.body;
     const another = ways(STUDIO_TRIGGERS.cover, { startedThisBook: false }).proUpgradeDialogCopy.body;
     expect(thisOne).not.toBe(another);
+  });
+});
+
+describe("useFreeWays: carrying on free from a card dialog", () => {
+  test("choosing a free theme goes back to one and shows the themes; other free settings don't", () => {
+    for (const pickTheme of [true, undefined]) {
+      const { takeFreeWay, revertToFree, openThemes } = ways("print_button", { bookOrStudio: false });
+      takeFreeWay({ kind: "revert", label: "", pickTheme });
+      expect(revertToFree).toHaveBeenCalledTimes(1);
+      expect(openThemes).toHaveBeenCalledTimes(pickTheme ? 1 : 0);
+    }
+  });
+
+  test("keeping the branding closes the dialog, changes nothing, and says it's ready", () => {
+    const { takeFreeWay, revertToFree, setShowProUpgradeDialog } = ways("remove_branding", { bookOrStudio: false });
+    takeFreeWay({ kind: "keep_branding", label: "" });
+    expect(setShowProUpgradeDialog).toHaveBeenCalledWith(false);
+    expect(revertToFree).not.toHaveBeenCalled();
+    expect(showToast).toHaveBeenCalledOnce();
   });
 });

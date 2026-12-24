@@ -98,6 +98,7 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
       // Print, download and the settings banner are about a lock the dialog can
       // clear (features/upgrade).
       revertable: ["print_button", "download_button", CUSTOMIZE_TRIGGER].includes(proUpgradeTrigger),
+      otherLocks: themeLocked || cardSizeLocked || fontScaleLocked || multiRecipeLocked,
       ...freeWays,
       // For "Print all 3 recipes at once".
       recipes: (items ?? []).flatMap((item) => (item.recipe ? [{ title: item.recipe.title || item.title }] : [])),

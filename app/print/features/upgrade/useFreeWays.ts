@@ -16,13 +16,14 @@ import { openCookbookExample } from "@/components/print/BookDesigner";
 import { hasLocalHistory } from "@/lib/localRecipeHistory";
 import { IMPORT_LIMIT_TRIGGER, type ProFreeWay, type ProLockDetail, type ProUpgradeCopy } from "@/lib/proUpgradeCopy";
 import { bookOrStudioCopy, isBookOrStudioTrigger, STUDIO_TRIGGERS } from "@/lib/studioUpgradeCopy";
-import { useChangeRecipeTipStore, usePageDialogsStore, usePrintJobStore } from "@/app/print/state/stores";
+import { useChangeRecipeTipStore, usePageDialogsStore, usePrintJobStore, useToastStore } from "@/app/print/state/stores";
 
 export function useFreeWays({
   changeRecipeRef,
   trigger,
   copyFor,
   revertToFree,
+  openThemes,
   setShowProUpgradeDialog,
   swapRecipe,
   tryAnotherImportWay,
@@ -44,6 +45,8 @@ export function useFreeWays({
   trigger: string;
   copyFor: (ways: Pick<ProLockDetail, "swappable" | "soloable" | "anotherWay" | "reusable" | "exampleBook">) => ProUpgradeCopy;
   revertToFree: () => void;
+  /** Shows the themes on a phone, where they're in a sheet. */
+  openThemes: () => void;
   setShowProUpgradeDialog: (show: boolean) => void;
   swapRecipe: () => void;
   tryAnotherImportWay: (id: string) => void;
@@ -73,11 +76,13 @@ export function useFreeWays({
   const { items } = usePrintJobStore();
   const changeRecipeTip = useChangeRecipeTipStore();
   const { setCookbookInsteadOpen } = usePageDialogsStore();
+  const { showToast } = useToastStore();
 
   function takeFreeWay(way: ProFreeWay, from: string = trigger) {
     track("paywall_free_way_taken", { kind: way.kind, trigger: from });
     if (way.kind === "revert") {
       revertToFree();
+      if (way.pickTheme) openThemes();
       return;
     }
     // A plan chosen and then left for the free way must not resume a
@@ -88,6 +93,11 @@ export function useFreeWays({
     if (way.kind === "buy_book") (from === STUDIO_TRIGGERS.download ? buyThisBook : keepThisBook)?.();
     else if (way.kind === "reuse") reuseRecipes?.();
     else if (way.kind === "example") openCookbookExample();
+    // Nothing to change: the print is as they left it. It doesn't print by
+    // itself, like every free way (revertProChoices).
+    else if (way.kind === "keep_branding") showToast("Ready to print.");
+    // The picker is behind this dialog, its recipes still held.
+    else if (way.kind === "add_one") return;
     else if (way.kind === "swap") {
       changeRecipeTip.pressed("add_more_choice", items?.filter((item) => item.recipe).length ?? 0);
       swapRecipe();
