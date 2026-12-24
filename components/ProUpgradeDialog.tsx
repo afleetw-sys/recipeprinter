@@ -825,7 +825,7 @@ export function ProUpgradeDialog({
               text; on a computer it's over the picture, and keeping room for
               it wrapped titles that fit (e2e/upgrade-dialog-title.spec.ts).
               Pretty, not balance: balance split a two-word overflow in half. */}
-          <h2 id="pro-upgrade-title" className={`text-cp-offer-title font-extrabold leading-tight tracking-tight [text-wrap:pretty]`}>
+          <h2 id="pro-upgrade-title" className="text-cp-offer-title pr-10 font-extrabold leading-tight tracking-tight [text-wrap:pretty] sm:pr-0">
             {saleTitle ? (
               <>
                 Get <span className="text-[var(--cp-accent-warm)]">50% off</span> your first{" "}
