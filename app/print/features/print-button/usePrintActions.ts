@@ -227,15 +227,17 @@ export function usePrintActions({ arrivedByHandoff, printBlocked, nothingToPrint
   useEffect(() => {
     handlePrintRef.current = handlePrint;
   });
-  // Fire a print queued while the layout was still measuring, the moment it's
-  // ready. Guarded on `printPending` so it only runs for a click that's
+  // Fire a print queued while the layout was still measuring, or by a finished
+  // checkout (useProCheckout), the moment it's ready. No recipes means nothing
+  // to measure, as in `handlePrint`: an empty book must not wait forever.
+  // Guarded on `printPending` so it only runs for a click that's
   // actually waiting, and `handlePrint` clears the flag as it proceeds so this
   // fires once, not on every subsequent settle.
   useEffect(() => {
-    if (printPending && printLayoutReady && !proBusy && !cookbookPurchaseBusy) {
+    if (printPending && (printLayoutReady || recipeCount === 0) && !proBusy && !cookbookPurchaseBusy) {
       void handlePrintRef.current({ deferred: true });
     }
-  }, [printPending, printLayoutReady, proBusy, cookbookPurchaseBusy]);
+  }, [printPending, printLayoutReady, recipeCount, proBusy, cookbookPurchaseBusy]);
 
   /**
    * Buy this one book, then download it. Also the "buy just this cookbook"

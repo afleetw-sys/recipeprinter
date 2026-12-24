@@ -10,7 +10,7 @@ import { useRef } from "react";
 import { resetHistory, withoutHistory } from "@/lib/editHistory";
 import { materializeProjectPhotos, watchPhotoUploads } from "@/lib/photoStorage";
 import { savePrintProject, assemblePrintProject, projectContentFromMeta, type PrintLayoutSettings, loadPrintProjectHead, PrintProjectConflictError, loadPrintProject, metaFromProject } from "@/lib/printProjects";
-import { buildSections, normalizeProjectMeta, workingProjectId, type ProjectMeta } from "@/lib/project";
+import { buildSections, datedCardsTitle, normalizeProjectMeta, recipeCardsTitle, workingProjectId, type ProjectMeta } from "@/lib/project";
 import { adoptAnonymousProject, readAdoptionManifest } from "@/lib/anonymousProjectAdoption";
 import { forgetCookbookPurchaseAfterSignIn } from "@/lib/purchaseAfterSignIn";
 import { readAgreedVersion } from "@/lib/agreedVersion";
@@ -94,14 +94,15 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
     // `projectDisplayTitle` applies to the device shelf. Without this the
     // rename lived only in session metadata: the library went on showing the
     // cover's title, and reopening the project dropped the new name entirely.
-    // Past that first rule the two chains differ: the shelf appends "+ N more"
-    // and ends in a plain label, an account save takes the first recipe's title
-    // as it is and ends in a dated one.
+    // Several cards go by their date in both. Past that the two differ: the
+    // shelf appends "+ N more" and ends in a plain label, an account save takes
+    // the first recipe's title as it is and ends in a dated one.
     const defaultTitle =
       meta.projectTitle?.trim() ||
       fromMeta.cover?.title ||
+      datedCardsTitle(items, meta.cookbookMode) ||
       items.find((item) => item.recipe)?.recipe?.title ||
-      `Recipe cards — ${new Date().toLocaleDateString()}`;
+      recipeCardsTitle(Date.now());
     return assemblePrintProject({
       ...fromMeta,
       // projectMeta owns the working copy's identity. It can intentionally

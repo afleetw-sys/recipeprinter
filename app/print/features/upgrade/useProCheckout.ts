@@ -7,7 +7,7 @@ import { forgetPendingPrintAfterCheckout, rememberPendingPrintAfterCheckout } fr
 import { IMAGE_IMPORT_LIMIT_TRIGGER, IMPORT_LIMIT_TRIGGER, MULTI_RECIPE_FOUND_TRIGGER, REMOVE_BRANDING_TRIGGER } from "@/lib/proUpgradeCopy";
 import type { PlanChoice, ProPurchaseOutcome } from "@/lib/useProPurchase";
 import { planForTrigger, STUDIO_TRIGGERS } from "@/lib/studioUpgradeCopy";
-import { usePageDialogsStore } from "@/app/print/state/stores";
+import { usePageDialogsStore, usePrintOutputStore } from "@/app/print/state/stores";
 
 /** Which Pro feature a completed purchase from `trigger` is credited to. */
 export function purchasedProFeature<T extends string>(trigger: string, lockFeature: () => T) {
@@ -32,7 +32,6 @@ export function useProCheckout({
   cookPilotUser,
   autosaveEnabledForCurrentMode,
   handleSaveProject,
-  handlePrint,
 }: {
   purchaseProAndContinue: (
     cycle: ProBillingCycle,
@@ -45,10 +44,10 @@ export function useProCheckout({
   cookPilotUser: User | null;
   autosaveEnabledForCurrentMode: boolean;
   handleSaveProject: () => Promise<unknown>;
-  handlePrint: () => Promise<void>;
 }) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { setCookbookInsteadOpen } = usePageDialogsStore();
+  const { setPrintPending } = usePrintOutputStore();
   /** Starts checkout for `cycle` — called by `ProUpgradeDialog` once it's
    *  known the cook is signed in (immediately, or right after signing in
    *  inside the dialog's own sign-in step). Settles to every outcome the
@@ -111,7 +110,12 @@ export function useProCheckout({
         track("pro_feature_used", { feature: purchasedProFeature(trigger, proLockFeature) });
         if (cookPilotUser && autosaveEnabledForCurrentMode) void handleSaveProject();
       }
-      if (resumesPrint) void handlePrint();
+      // Queued, not called: this runs in the render checkout started from,
+      // where the job is still locked, so printing from here reopened the
+      // upgrade dialog on someone who had just paid (2026-12-17). The queue
+      // (usePrintActions) prints once the page has the new plan. It is also no
+      // longer the cook's click, which Safari needs to be told.
+      if (resumesPrint) setPrintPending(true);
     }, { plan, trigger });
   };
 }

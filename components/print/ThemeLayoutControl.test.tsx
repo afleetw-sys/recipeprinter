@@ -16,7 +16,7 @@ function renderPanel(recipeLayout: RecipeLayoutChoice, autoLayout: AutoLayoutOut
   render(
     <ThemeCustomizePanel
       cookbook={false}
-      proMarked
+      proChanged={[]}
       photosShown={false}
       fontScale={1}
       setFontScale={() => {}}
@@ -40,8 +40,6 @@ function renderPanel(recipeLayout: RecipeLayoutChoice, autoLayout: AutoLayoutOut
       textFont={null}
       setTextFont={() => {}}
       template="classic"
-      customized={false}
-      onReset={() => {}}
       onBack={() => {}}
     />,
   );

@@ -12,6 +12,7 @@ import {
 } from "@/lib/planBenefits";
 import { formatImportReturnDate } from "@/lib/freeImports";
 import {
+  CUSTOMIZE_TRIGGER,
   IMAGE_IMPORT_LIMIT_TRIGGER,
   IMPORT_LIMIT_TRIGGER,
   MULTI_RECIPE_FOUND_TRIGGER,
@@ -262,6 +263,8 @@ describe("what a Pro-led dialog says under its title", () => {
       expect(proUpgradeCopy(reasons, "download_button").ctaLabel).toMatch(/download/);
     }
     expect(doors.branding.ctaLabel).not.toMatch(/print|download/);
+    // From the settings banner they were changing the design, not printing.
+    expect(proUpgradeCopy(["font_size"], CUSTOMIZE_TRIGGER).ctaLabel).not.toMatch(/print|download/);
   });
 
   test("a door no one thing opened has no line", () => {

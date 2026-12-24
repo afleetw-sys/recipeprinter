@@ -2470,11 +2470,13 @@
   align-items: center;
   gap: var(--cp-space-1);
 }
-/* In Customize theme's rows the crown goes before the dropdown, so the
-   dropdowns stay lined up at the panel's edge and a crowned row says which
-   size to put back to Default. */
-.recipe-customize__part-row .pro-badge {
-  order: -1;
+/* A setting's name, and the crown once it has made the design Pro. By the
+   name, so the dropdowns stay lined up at the panel's edge. */
+.recipe-setting-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cp-space-1);
+  min-width: 0;
 }
 /* A size being typed while the list is open: underlined like text being
    entered, until Enter applies it. */
@@ -2681,11 +2683,6 @@
   justify-self: end;
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-caption);
-}
-/* On a free recipe card: a crown on each size that's Pro, where Default sits
-   on its own row (the two never share one). */
-.text-size-menu__crown {
-  justify-self: end;
 }
 
 /* Each row previews itself: Heading in a heading's weight. */
@@ -3600,16 +3597,6 @@
     padding-bottom: 26px;
   }
 
-  /* Customize's Reset bar sits on the panel's bottom edge, not 26px above.
-     Only with a Reset bar: without one, the pull put the last setting flush
-     on the edge (Amelia, 2026-12-21, e2e/config-panel-scroll.spec.ts). */
-  .recipe-config-panel__scroll .recipe-config-section--customize:has(> .recipe-customize__foot) {
-    margin-bottom: -26px;
-  }
-  .recipe-config-panel__scroll .recipe-customize__foot {
-    bottom: -26px;
-  }
-
   .recipe-config-panel__footer {
     display: none;
   }
@@ -3739,6 +3726,35 @@
 }
 .recipe-template-customize .pro-badge {
   margin-left: 2px;
+}
+
+/* What a free account changed that's Pro, over the settings it changed
+   (components/print/ProChangeBanner.tsx). The premium tint, no shadow. */
+.pro-change-banner {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0 var(--cp-space-2);
+  padding: var(--cp-space-2) var(--cp-space-3);
+  border: 1px solid var(--cp-premium-edge);
+  border-radius: 12px;
+  background: var(--cp-premium-soft);
+}
+.pro-change-banner p {
+  margin: 0;
+  color: var(--cp-ink);
+  /* A size under the setting names below it, so it doesn't outweigh them
+     (Amelia, 2026-12-24). */
+  font-size: var(--cp-fs-caption);
+  line-height: 1.4;
+}
+.pro-change-banner .btn {
+  font-size: var(--cp-fs-caption);
+}
+.pro-change-banner .pro-change-banner__title {
+  grid-column: 1 / -1;
+  font-weight: 700;
 }
 
 /* Design your cookbook (components/print/BookDesigner.tsx): the book's next
@@ -4679,40 +4695,16 @@ textarea.recipe-page-fields__input {
   outline: var(--cp-focus-ring);
   outline-offset: 4px;
 }
-/* The view fills the panel so its foot can sit at the bottom; the foot
-   sticks there while the settings above it scroll. */
-.recipe-config-section--customize {
-  flex: 1 0 auto;
-}
+/* Reset to theme defaults: fixed to the panel's foot, under what scrolls. */
 .recipe-customize__foot {
-  position: sticky;
-  bottom: 0;
-  margin: auto -8px 0;
+  flex: none;
   padding: 10px 8px;
   border-top: 1px solid var(--cp-line);
-  /* The panel's own ground, so it reads as the panel's foot. */
-  background: var(--cp-chrome-ground);
 }
 .recipe-customize__reset {
   display: inline-flex;
   align-items: center;
 }
-/* A theme as it ships: the Reset button's place, said in plain text, at the
-   button's height so the foot doesn't change size when one replaces the
-   other. Lined up with the button's label. */
-.recipe-customize__defaults {
-  display: flex;
-  align-items: center;
-  /* The check sits where Reset's undo arrow does, the same gap from the
-     words, so swapping one for the other moves nothing. */
-  gap: 8px;
-  min-height: 30px;
-  margin: 0;
-  padding: 0 11px;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-small);
-}
-
 .recipe-template-seasonal-toggle[aria-expanded="true"] svg {
   transform: rotate(180deg);
 }
@@ -5321,7 +5313,6 @@ textarea.recipe-page-fields__input {
     display: flex;
     flex-direction: column;
     max-height: var(--cp-sheet-max-h);
-    padding-bottom: env(safe-area-inset-bottom);
     background: var(--cp-card);
     border-top-left-radius: 20px;
     border-top-right-radius: 20px;
@@ -5414,22 +5405,9 @@ textarea.recipe-page-fields__input {
     overscroll-behavior: contain;
     padding: 8px 12px 4px;
   }
-
-  /* Size has no footer to trail off into the way Book's tip+buttons do, and
-     nothing follows it (Card settings, when shown, is the sheet's own last
-     thing too) — the shared scroll padding's 4px read as the sheet cutting
-     the content off right under it. */
-  .recipe-mobile-size-sheet .recipe-mobile-sheet__scroll {
-    padding-bottom: 24px;
-  }
-
-  /* Same reasoning as Size, above: the photo grid is this sheet's own last
-     thing on every picker that isn't in grid-collage mode (no footer
-     trailing it), and the shared 4px read as the grid running into the
-     sheet's edge. Grid mode DOES have a footer (Done) — the extra room
-     here just widens the gap above its border slightly, which is harmless. */
-  .image-picker-sheet .recipe-mobile-sheet__scroll {
-    padding-bottom: 24px;
+  /* The end of the sheet, unless a footer is. */
+  .recipe-mobile-sheet__scroll:last-child {
+    padding-bottom: var(--cp-sheet-end);
   }
 
   /* Whatever opens the sheet sits right under its title. The photo section
@@ -5465,7 +5443,7 @@ textarea.recipe-page-fields__input {
     display: flex;
     flex-direction: column;
     gap: 12px;
-    padding: 8px 4px 14px;
+    padding: 8px 4px 0;
   }
 
   .recipe-structure-sheet__note {
@@ -5600,7 +5578,7 @@ textarea.recipe-page-fields__input {
   .recipe-mobile-sheet__footer {
     display: flex;
     gap: 8px;
-    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    padding: 10px 16px var(--cp-sheet-end);
     border-top: 1px solid var(--cp-line);
   }
 
@@ -5772,19 +5750,12 @@ textarea.recipe-page-fields__input {
 
   .recipe-config-panel__scroll {
     max-height: none;
-    padding-bottom: max(18px, env(safe-area-inset-bottom));
+    padding-bottom: var(--cp-sheet-end);
     overflow-y: auto;
   }
 
-  /* Customize's Reset bar runs to the bottom of the screen on white, rather
-     than stopping above the scroll's end room with the settings showing
-     under it. The end room moves inside the bar. */
-  .recipe-config-panel__scroll .recipe-config-section--customize:has(> .recipe-customize__foot) {
-    margin-bottom: calc(-1 * max(18px, env(safe-area-inset-bottom)));
-  }
-  .recipe-config-panel__scroll .recipe-customize__foot {
-    bottom: calc(-1 * max(18px, env(safe-area-inset-bottom)));
-    padding-bottom: calc(10px + max(18px, env(safe-area-inset-bottom)));
+  .recipe-customize__foot {
+    padding-bottom: var(--cp-sheet-end);
   }
 
   /* The fixed Print bar at the bottom of the screen is always reachable, so
@@ -5829,6 +5800,11 @@ textarea.recipe-page-fields__input {
      the card shows the change straight after. */
   .recipe-config-panel[data-mobile-drawer="template"] {
     height: calc(var(--cp-sheet-max-h) - var(--rp-keyboard-inset, 0px));
+  }
+  /* Size holds two tiles and a checkbox or two: only as tall as they are
+     (Amelia, 2026-12-24). */
+  .recipe-config-panel[data-mobile-drawer="template"][data-design-sheet="size"] {
+    height: auto;
   }
 
   /* On the narrowest phones a third of the drawer (84px on an iPhone SE) is
@@ -12576,7 +12552,7 @@ img[data-photo-zoom] {
   .recipe-add-dialog__footer {
     /* The one edge with nothing below it, so it takes the extra: on a phone
        with a home indicator this is also the hand's own resting place. */
-    padding: 16px 24px calc(20px + env(safe-area-inset-bottom));
+    padding: 16px 24px var(--cp-sheet-end);
   }
 }
 
@@ -16299,10 +16275,15 @@ button.rp-project-title:hover {
   .recipe-sizes-popover {
     top: auto !important;
     right: 8px !important;
-    bottom: calc(8px + var(--rp-keyboard-inset, 0px));
+    /* Floats clear of the home bar; an open keyboard covers it. */
+    bottom: max(8px, env(safe-area-inset-bottom), calc(8px + var(--rp-keyboard-inset, 0px)));
     left: 8px;
     width: auto;
     max-height: 70vh;
+  }
+  .recipe-sizes-popover__body:last-child,
+  .recipe-sizes-popover__foot {
+    padding-bottom: 16px;
   }
   .recipe-sizes-popover__close {
     width: 44px;
@@ -16387,10 +16368,19 @@ button.rp-project-title:hover {
   gap: 10px;
 }
 .recipe-design-theme__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   margin: 0;
   color: var(--cp-ink);
   font-size: var(--cp-fs-body);
   font-weight: 600;
+}
+.recipe-design-panel .recipe-config-panel__scroll:has(.recipe-design-section, .recipe-design-every) > .pro-change-banner {
+  margin-bottom: 12px;
+}
+.recipe-design-panel .pro-change-banner + .recipe-design-section {
+  border-top: 0;
 }
 .recipe-design-panel .recipe-config-panel__scroll:has(.recipe-design-section, .recipe-design-every) > .book-designer {
   margin-bottom: 12px;
@@ -16465,40 +16455,6 @@ button.rp-project-title:hover {
   flex: 0 1 auto;
   min-width: 0;
 }
-/* Reset as a word beside the group's name: quiet until it's wanted. */
-.recipe-design-group__reset {
-  padding: 2px 0;
-  border: 0;
-  background: none;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-small);
-  cursor: pointer;
-}
-.recipe-design-group__reset:hover {
-  color: var(--cp-ink);
-}
-.recipe-design-group__reset:focus-visible {
-  outline: var(--cp-focus-ring);
-  outline-offset: 2px;
-  border-radius: 6px;
-}
-/* A finger's room on touch screens (docs/design-system.md, tap areas).
-   Reset's reaches past its word rather than making the heading's row taller,
-   so the note stays right under the group's name. */
-@media (pointer: coarse) {
-  .recipe-design-group__reset {
-    position: relative;
-  }
-  .recipe-design-group__reset::after {
-    content: "";
-    position: absolute;
-    inset: -12px -10px;
-  }
-}
-.recipe-design-group__reset.is-idle {
-  visibility: hidden;
-}
-
 /* The chosen tab is the same grey as Add recipe's button (Amelia, 2026-12-22). */
 .recipe-design-panel__tabs .segmented-control__thumb {
   background: var(--cp-surface-strong);
