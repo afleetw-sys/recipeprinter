@@ -3745,8 +3745,8 @@
   flex: none;
   grid-template-columns: 1fr auto;
   align-items: center;
-  gap: var(--cp-space-1) var(--cp-space-3);
-  padding: var(--cp-space-3);
+  gap: 0 var(--cp-space-2);
+  padding: var(--cp-space-2) var(--cp-space-3);
   border: 1px solid var(--cp-premium-edge);
   border-radius: 12px;
   background: var(--cp-premium-soft);
@@ -3754,8 +3754,13 @@
 .pro-change-banner p {
   margin: 0;
   color: var(--cp-ink);
-  font-size: var(--cp-fs-small);
+  /* A size under the setting names below it, so it doesn't outweigh them
+     (Amelia, 2026-12-24). */
+  font-size: var(--cp-fs-caption);
   line-height: 1.4;
+}
+.pro-change-banner .btn {
+  font-size: var(--cp-fs-caption);
 }
 .pro-change-banner .pro-change-banner__title {
   grid-column: 1 / -1;

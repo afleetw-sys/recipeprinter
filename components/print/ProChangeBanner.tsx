@@ -14,7 +14,7 @@ export function ProChangeBanner({ title, changes, onUpgrade }: { title: string; 
     <section className="pro-change-banner" aria-label={title}>
       <p className="pro-change-banner__title">{title}</p>
       <p className="pro-change-banner__why" role="status">
-        You changed the {listOf(proChangeLabels(changes))}. Upgrade when you’re ready to print.
+        You changed the {listOf(proChangeLabels(changes))}. Upgrade to print.
       </p>
       <button type="button" className="btn btn-primary btn-compact" onClick={onUpgrade}>
         Get Pro
