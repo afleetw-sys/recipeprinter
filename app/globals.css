@@ -2606,12 +2606,12 @@
     color: var(--cp-ink-soft);
     font-size: var(--cp-fs-caption);
   }
-  /* A phone's two cards are narrow, so their lines need the air a computer's
-     width gives them (Amelia, 2026-12-24). */
+  /* A phone's two cards are narrow, so their lines need a little air between
+     them, not a thick border of it (Amelia, 2026-12-24). */
   @media (max-width: 639.98px) {
     .plan-tile {
-      gap: var(--cp-space-2);
-      padding: var(--cp-space-4);
+      gap: var(--cp-space-1);
+      padding: var(--cp-space-3);
     }
   }
   /* Something else to pick under an upgrade dialog's purchase: what it is on
