@@ -159,8 +159,10 @@ describe("Recipe design panel", () => {
   it("resets this theme's own colors and fonts, only while there's a change; Layout has no Reset", () => {
     const props = renderPanel();
     fireEvent.click(document.querySelector<HTMLButtonElement>(".recipe-template-customize")!);
-    fireEvent.click(within(group("Customize this theme")!).getByRole("button", { name: /reset colors and fonts/i }));
+    fireEvent.click(screen.getByRole("button", { name: /reset/i }));
     expect(props.designResets.resetAppearance).toHaveBeenCalledTimes(1);
+    // Fixed to the panel's foot: it isn't in what scrolls.
+    expect(document.querySelector(".recipe-config-panel__scroll .recipe-customize__reset")).toBeNull();
     expect(props.designResets.resetLayout).not.toHaveBeenCalled();
     fireEvent.click(tab("Layout"));
     expect(screen.queryByRole("button", { name: /reset/i })).toBeNull();

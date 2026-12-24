@@ -40,8 +40,6 @@ function renderPanel(recipeLayout: RecipeLayoutChoice, autoLayout: AutoLayoutOut
       textFont={null}
       setTextFont={() => {}}
       template="classic"
-      customized={false}
-      onReset={() => {}}
       onBack={() => {}}
     />,
   );

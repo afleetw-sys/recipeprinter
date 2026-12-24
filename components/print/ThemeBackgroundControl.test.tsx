@@ -40,8 +40,6 @@ function renderPanel(template: RecipePrintTemplate) {
       textFont={null}
       setTextFont={() => {}}
       template={template}
-      customized={false}
-      onReset={() => {}}
       onBack={() => {}}
     />,
   );

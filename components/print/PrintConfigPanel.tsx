@@ -4,7 +4,7 @@ import { DESIGN_SHEET_TITLES, type DesignSheet } from "@/components/print/design
 import type { AutoLayoutOutcome, RecipeLayoutChoice } from "@/lib/recipeLayoutChoice";
 import type { Access } from "@/lib/access/plans";
 import { useEffect, useId, useRef, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
-import { ChevronLeftIcon, ChevronRightIcon, ICON_SIZE, XIcon } from "@/components/icons";
+import { ReplayIcon, ChevronLeftIcon, ChevronRightIcon, ICON_SIZE, XIcon } from "@/components/icons";
 import { SegmentedControl } from "@/components/Controls";
 import { PrintSetupControls } from "@/components/print/PrintSetupControls";
 import type { PhotoStyleTipState } from "@/components/print/PhotoStyleTip";
@@ -252,8 +252,6 @@ export function PrintConfigPanel({
   const customize = (section: "appearance" | "layout" | "photos") => (
     <ThemeCustomizePanel
       section={section}
-      // Each group's Reset sits by its heading here (`group` below).
-      footless
       cookbook={cookbookMode}
       proChanged={customizePro?.changes ?? []}
       // No Photo size while Photo placement is None: there's no photo to
@@ -280,15 +278,6 @@ export function PrintConfigPanel({
       setTextFont={setTextFont}
       previewFont={previewFont}
       template={template}
-      customized={designResets.layoutCustomized || designResets.appearanceCustomized}
-      onReset={() => {
-        designResets.resetLayout();
-        designResets.resetAppearance();
-      }}
-      layoutCustomized={designResets.layoutCustomized}
-      appearanceCustomized={designResets.appearanceCustomized}
-      onResetLayout={designResets.resetLayout}
-      onResetAppearance={designResets.resetAppearance}
       partSizes={partSizes}
       setPartSize={setPartSize}
       photoPlacement={section === "photos" ? setupControls("photos") : undefined}
@@ -301,19 +290,6 @@ export function PrintConfigPanel({
   const themeCrown = themeChanges.length > 0 && <ProBadge variant="inline" tooltip="Customizing a theme is Pro" />;
   const proBanner = (title: string, changes: readonly ProChange[]) =>
     customizePro && <ProChangeBanner title={title} changes={changes} onUpgrade={customizePro.onUpgrade} />;
-
-  // A Reset beside a name. Always holding its place, so a change doesn't
-  // move the panel (Amelia, 2026-12-21): out of sight and reach until then.
-  const resetButton = (reset: { label: string; run: () => void } | null) =>
-    reset ? (
-      <button type="button" className="recipe-design-group__reset" aria-label={reset.label} onClick={reset.run}>
-        Reset
-      </button>
-    ) : (
-      <span className="recipe-design-group__reset is-idle" aria-hidden>
-        Reset
-      </span>
-    );
 
   // One of Layout's sections: its name, then what it holds. No box around
   // it, a hairline between; all of them open (Amelia, 2026-12-21).
@@ -391,7 +367,6 @@ export function PrintConfigPanel({
                     Customize this theme
                     {themeCrown}
                   </h3>
-                  {resetButton(designResets.appearanceCustomized ? { label: "Reset colors and fonts", run: designResets.resetAppearance } : null)}
                 </div>
                 <div className="recipe-design-section__body">{customize("appearance")}</div>
               </section>
@@ -482,6 +457,16 @@ export function PrintConfigPanel({
           </>
         )}
       </div>
+      {/* Fixed under what scrolls, and only while there's something to undo
+          (Amelia, 2026-12-24). */}
+      {tab === "basics" && themeCustomizing && themesShown && designResets.appearanceCustomized && (
+        <div className="recipe-customize__foot">
+          <button type="button" className="btn-ghost btn-compact recipe-customize__reset" onClick={designResets.resetAppearance}>
+            <ReplayIcon size={ICON_SIZE.sm} />
+            Reset to theme defaults
+          </button>
+        </div>
+      )}
     </aside>
   );
 }

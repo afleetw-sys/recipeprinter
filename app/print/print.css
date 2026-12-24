@@ -3597,16 +3597,6 @@
     padding-bottom: 26px;
   }
 
-  /* Customize's Reset bar sits on the panel's bottom edge, not 26px above.
-     Only with a Reset bar: without one, the pull put the last setting flush
-     on the edge (Amelia, 2026-12-21, e2e/config-panel-scroll.spec.ts). */
-  .recipe-config-panel__scroll .recipe-config-section--customize:has(> .recipe-customize__foot) {
-    margin-bottom: -26px;
-  }
-  .recipe-config-panel__scroll .recipe-customize__foot {
-    bottom: -26px;
-  }
-
   .recipe-config-panel__footer {
     display: none;
   }
@@ -4705,40 +4695,16 @@ textarea.recipe-page-fields__input {
   outline: var(--cp-focus-ring);
   outline-offset: 4px;
 }
-/* The view fills the panel so its foot can sit at the bottom; the foot
-   sticks there while the settings above it scroll. */
-.recipe-config-section--customize {
-  flex: 1 0 auto;
-}
+/* Reset to theme defaults: fixed to the panel's foot, under what scrolls. */
 .recipe-customize__foot {
-  position: sticky;
-  bottom: 0;
-  margin: auto -8px 0;
+  flex: none;
   padding: 10px 8px;
   border-top: 1px solid var(--cp-line);
-  /* The panel's own ground, so it reads as the panel's foot. */
-  background: var(--cp-chrome-ground);
 }
 .recipe-customize__reset {
   display: inline-flex;
   align-items: center;
 }
-/* A theme as it ships: the Reset button's place, said in plain text, at the
-   button's height so the foot doesn't change size when one replaces the
-   other. Lined up with the button's label. */
-.recipe-customize__defaults {
-  display: flex;
-  align-items: center;
-  /* The check sits where Reset's undo arrow does, the same gap from the
-     words, so swapping one for the other moves nothing. */
-  gap: 8px;
-  min-height: 30px;
-  margin: 0;
-  padding: 0 11px;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-small);
-}
-
 .recipe-template-seasonal-toggle[aria-expanded="true"] svg {
   transform: rotate(180deg);
 }
@@ -5802,15 +5768,9 @@ textarea.recipe-page-fields__input {
     overflow-y: auto;
   }
 
-  /* Customize's Reset bar runs to the bottom of the screen on white, rather
-     than stopping above the scroll's end room with the settings showing
-     under it. The end room moves inside the bar. */
-  .recipe-config-panel__scroll .recipe-config-section--customize:has(> .recipe-customize__foot) {
-    margin-bottom: calc(-1 * max(18px, env(safe-area-inset-bottom)));
-  }
-  .recipe-config-panel__scroll .recipe-customize__foot {
-    bottom: calc(-1 * max(18px, env(safe-area-inset-bottom)));
-    padding-bottom: calc(10px + max(18px, env(safe-area-inset-bottom)));
+  /* Clear of the home bar. */
+  .recipe-customize__foot {
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
   }
 
   /* The fixed Print bar at the bottom of the screen is always reachable, so
@@ -16505,40 +16465,6 @@ button.rp-project-title:hover {
   flex: 0 1 auto;
   min-width: 0;
 }
-/* Reset as a word beside the group's name: quiet until it's wanted. */
-.recipe-design-group__reset {
-  padding: 2px 0;
-  border: 0;
-  background: none;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-small);
-  cursor: pointer;
-}
-.recipe-design-group__reset:hover {
-  color: var(--cp-ink);
-}
-.recipe-design-group__reset:focus-visible {
-  outline: var(--cp-focus-ring);
-  outline-offset: 2px;
-  border-radius: 6px;
-}
-/* A finger's room on touch screens (docs/design-system.md, tap areas).
-   Reset's reaches past its word rather than making the heading's row taller,
-   so the note stays right under the group's name. */
-@media (pointer: coarse) {
-  .recipe-design-group__reset {
-    position: relative;
-  }
-  .recipe-design-group__reset::after {
-    content: "";
-    position: absolute;
-    inset: -12px -10px;
-  }
-}
-.recipe-design-group__reset.is-idle {
-  visibility: hidden;
-}
-
 /* The chosen tab is the same grey as Add recipe's button (Amelia, 2026-12-22). */
 .recipe-design-panel__tabs .segmented-control__thumb {
   background: var(--cp-surface-strong);

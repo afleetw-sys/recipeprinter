@@ -66,8 +66,6 @@ describe("Customize theme's Fine-tune sizes rows", () => {
           textFont={null}
           setTextFont={() => {}}
           template="classic"
-          customized
-          onReset={() => {}}
           onBack={() => {}}
           partSizes={{ recipes: { elements: sizes } }}
           setPartSize={() => {}}

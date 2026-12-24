@@ -3,7 +3,7 @@
 import { autoLooksStacked, type AutoLayoutOutcome, type RecipeLayoutChoice } from "@/lib/recipeLayoutChoice";
 import { useId, type CSSProperties, type ReactNode } from "react";
 import { ProBadge } from "@/components/ProBadge";
-import { CheckIcon, ChevronLeftIcon, ICON_SIZE, SlidersIcon, UndoIcon } from "@/components/icons";
+import { ChevronLeftIcon, ICON_SIZE, SlidersIcon } from "@/components/icons";
 import { StepSizeControl, TextSizeControl } from "@/components/print/TextSizeControl";
 import { SizeDropdown } from "@/components/print/TextFieldToolbar";
 import { scaleProChanges, sizesAtScale, type ProChange } from "@/lib/access/proChanges";
@@ -84,19 +84,12 @@ export function ThemeCustomizePanel({
   setTextFont,
   previewFont,
   template,
-  customized,
-  onReset,
   onBack,
   partSizes,
   setPartSize,
   section,
   layoutLead,
   layoutExtras,
-  layoutCustomized = customized,
-  appearanceCustomized = customized,
-  onResetLayout = onReset,
-  onResetAppearance = onReset,
-  footless = false,
   photoPlacement,
 }: {
   cookbook: boolean;
@@ -140,9 +133,6 @@ export function ThemeCustomizePanel({
   previewFont?: (role: FontRole, font: ThemeFont | null) => void;
   /** Which theme, for its own colors and art choices. */
   template: RecipePrintTemplate;
-  /** Whether this theme differs from how it ships. */
-  customized: boolean;
-  onReset: () => void;
   onBack: () => void;
   /** Fine-tune sizes: the book's page looks, where the size every recipe's
       part and every chapter title have is kept (lib/pageLooks.tsx
@@ -160,12 +150,6 @@ export function ThemeCustomizePanel({
   photoPlacement?: ReactNode;
   /** More of the book's layout, last: its headings and fields. */
   layoutExtras?: ReactNode;
-  layoutCustomized?: boolean;
-  appearanceCustomized?: boolean;
-  onResetLayout?: () => void;
-  onResetAppearance?: () => void;
-  /** No Reset bar: Recipe design puts each group's Reset by its heading. */
-  footless?: boolean;
 }) {
   const showAppearance = !section || section === "appearance";
   const showLayout = !section || section === "layout";
@@ -336,53 +320,7 @@ export function ThemeCustomizePanel({
       </>}
 
       {section === "photos" && photoRows}
-
-      {/* Pinned to the panel's foot, under whatever scrolls above it. In
-          Recipe design (a `section`) the foot is there only while there is
-          something to reset: nothing changed needs no line saying so. */}
-      {footless ? null : !section ? (
-        <div className="recipe-customize__foot">
-          <ResetFoot customized={customized} onReset={onReset} resetLabel="Reset to theme defaults" defaultsLabel="Using theme defaults" />
-        </div>
-      ) : section === "appearance" ? (
-        appearanceCustomized && (
-          <div className="recipe-customize__foot">
-            <ResetFoot customized onReset={onResetAppearance} resetLabel="Reset colors and fonts" defaultsLabel="" />
-          </div>
-        )
-      ) : (
-        layoutCustomized && (
-          <div className="recipe-customize__foot">
-            <ResetFoot customized onReset={onResetLayout} resetLabel="Reset layout" defaultsLabel="" />
-          </div>
-        )
-      )}
     </div>
-  );
-}
-
-/** A view's way back to its defaults, or a line saying it is at them. */
-function ResetFoot({
-  customized,
-  onReset,
-  resetLabel,
-  defaultsLabel,
-}: {
-  customized: boolean;
-  onReset: () => void;
-  resetLabel: string;
-  defaultsLabel: string;
-}) {
-  return customized ? (
-    <button type="button" className="btn-ghost btn-compact recipe-customize__reset" onClick={onReset}>
-      <UndoIcon size={ICON_SIZE.sm} />
-      {resetLabel}
-    </button>
-  ) : (
-    <p className="recipe-customize__defaults">
-      <CheckIcon size={ICON_SIZE.sm} />
-      {defaultsLabel}
-    </p>
   );
 }
 
