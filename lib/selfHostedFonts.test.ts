@@ -48,7 +48,7 @@ describe("fonts", () => {
       expect(rule.match(new RegExp(`(?:^|\\s)${property}\\s*:\\s*([^;]+)`))?.[1], property).toMatch(/^var\(--font-termes\)/);
     }
     const layout = readFileSync("app/layout.tsx", "utf8");
-    const termes = layout.match(/localFont\(\{([^]*?)variable:\s*"--font-termes"/)?.[1] ?? "";
+    const termes = layout.match(/localFont\(\{([^]*?)variable:\s*"--font-termes-base"/)?.[1] ?? "";
     expect(termes).toMatch(/\.\/fonts\/tex-gyre-termes\/[^"]+-400-normal\.woff2/);
     expect(termes).toMatch(/\.\/fonts\/tex-gyre-termes\/[^"]+-700-normal\.woff2/);
   });
@@ -59,5 +59,58 @@ describe("fonts", () => {
     for (const family of families) {
       expect(readdirSync(join("app/fonts", family)), family).toContain("LICENSE.txt");
     }
+  });
+
+  // Each font had only the basic Latin letters, so a Ż, ř, ğ or ⅓ was drawn in
+  // Arial or Times beside them, at another weight (2026-12-24).
+  it("each have the letters of every language we support, and the fractions, at the font's own weights", () => {
+    const layout = readFileSync("app/layout.tsx", "utf8");
+    const css = readFileSync("app/fonts/more-letters.css", "utf8");
+    const needed = {
+      polish: "ĄąĆćĘęŁłŃńŚśŹźŻż",
+      czechSlovak: "ČčĎďĚěŇňŘřŠšŤťŮůŽžĹĺĽľŔŕ",
+      hungarian: "ŐőŰű",
+      romanian: "ĂăȘșȚțŞşŢţ",
+      turkish: "ĞğİŞş",
+      croatian: "ČčĆćĐđŠšŽž",
+      baltic: "ĀāĒēĢģĪīĶķĻļŅņŪūĖėĮįŲų",
+      vietnamese: "ĂăĐđĨĩŨũƠơƯưẠạẢảẤấẦầẨẩẪẫẬậẮắẸẹỆệỊịỘộỢợỤụỰựỲỳỴỵỶỷỸỹ",
+      cyrillic: "АБВГДЕЖЗабвгдежзийклмнопрстуфхцчшщъыьэюяЁёЄєІіЇїҐґЎў",
+      greek: "ΑΒΓΔΩαβγδεζηθικλμνξοπρςστυφχψωάέήίόύώΆϊϋΐΰ",
+      fractions: "⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞",
+    };
+    const declared = Array.from(layout.matchAll(/localFont\(\{([^]*?)\}\);/g), ([, body]) => ({
+      name: body!.match(/variable: "--font-([a-z-]+)-base"/)?.[1],
+      weights: Array.from(body!.matchAll(/weight: "([\d ]+)"/g), (match) => match[1]!),
+    })).filter((font) => font.name);
+    expect(declared.length).toBeGreaterThan(15);
+
+    const problems: string[] = [];
+    for (const { name, weights } of declared) {
+      if (!css.includes(`--font-${name}:"RP ${name}",var(--font-${name}-base)`)) problems.push(`${name} is not joined to its extra letters`);
+      for (const weight of weights) {
+        // A face with any other weight is a separate group the browser may never pick.
+        const faces = Array.from(css.matchAll(new RegExp(`@font-face\\{font-family:"RP ${name}";font-style:normal;font-weight:${weight};[^}]*url\\("([^"]+)"\\)[^}]*unicode-range:([^}]+)\\}`, "g")));
+        const ranges = faces.flatMap((face) =>
+          face[2]!.split(",").map((range) => range.replace("U+", "").split("-").map((hex) => parseInt(hex, 16)))
+        );
+        for (const [language, letters] of Object.entries(needed)) {
+          const missing = Array.from(letters).filter((letter) => {
+            const code = letter.codePointAt(0)!;
+            // The one font whose base file is whole: it has the European letters itself.
+            if (name === "grand-hotel" && code <= 0x17f) return false;
+            return !ranges.some(([from, to]) => code >= from! && code <= (to ?? from!));
+          });
+          if (missing.length) problems.push(`${name} ${weight} has no ${language} ${missing.join("")}`);
+        }
+        for (const face of faces) {
+          const file = readFileSync(join("app/fonts", face[1]!));
+          // Safari draws a variable font without a STAT table at its thinnest,
+          // whatever the weight asked for. (WOFF2 lists that table by name.)
+          if (face[1]!.includes("-wght.") && !file.includes("STAT")) problems.push(`${face[1]} has no STAT table`);
+        }
+      }
+    }
+    expect(problems).toEqual([]);
   });
 });

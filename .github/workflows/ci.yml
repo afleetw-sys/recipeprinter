@@ -179,10 +179,14 @@ jobs:
           node-version: 20
           cache: npm
 
-      # The Firestore and Storage emulators are JVM programs.
+      # The Firestore and Storage emulators are JVM programs. Microsoft's
+      # build, whose version list is on GitHub: Temurin's comes from Adoptium's
+      # API, and on 2026-12-24 that went offline and every queued PR failed
+      # here. The `rules` job can stay on Temurin, which its machine already has;
+      # this container has none.
       - uses: actions/setup-java@v4
         with:
-          distribution: temurin
+          distribution: microsoft
           java-version: 17
 
       - run: npm ci
