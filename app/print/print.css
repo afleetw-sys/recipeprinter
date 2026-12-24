@@ -5313,7 +5313,6 @@ textarea.recipe-page-fields__input {
     display: flex;
     flex-direction: column;
     max-height: var(--cp-sheet-max-h);
-    padding-bottom: env(safe-area-inset-bottom);
     background: var(--cp-card);
     border-top-left-radius: 20px;
     border-top-right-radius: 20px;
@@ -5406,22 +5405,9 @@ textarea.recipe-page-fields__input {
     overscroll-behavior: contain;
     padding: 8px 12px 4px;
   }
-
-  /* Size has no footer to trail off into the way Book's tip+buttons do, and
-     nothing follows it (Card settings, when shown, is the sheet's own last
-     thing too) — the shared scroll padding's 4px read as the sheet cutting
-     the content off right under it. */
-  .recipe-mobile-size-sheet .recipe-mobile-sheet__scroll {
-    padding-bottom: 24px;
-  }
-
-  /* Same reasoning as Size, above: the photo grid is this sheet's own last
-     thing on every picker that isn't in grid-collage mode (no footer
-     trailing it), and the shared 4px read as the grid running into the
-     sheet's edge. Grid mode DOES have a footer (Done) — the extra room
-     here just widens the gap above its border slightly, which is harmless. */
-  .image-picker-sheet .recipe-mobile-sheet__scroll {
-    padding-bottom: 24px;
+  /* The end of the sheet, unless a footer is. */
+  .recipe-mobile-sheet__scroll:last-child {
+    padding-bottom: var(--cp-sheet-end);
   }
 
   /* Whatever opens the sheet sits right under its title. The photo section
@@ -5457,7 +5443,7 @@ textarea.recipe-page-fields__input {
     display: flex;
     flex-direction: column;
     gap: 12px;
-    padding: 8px 4px 14px;
+    padding: 8px 4px 0;
   }
 
   .recipe-structure-sheet__note {
@@ -5592,7 +5578,7 @@ textarea.recipe-page-fields__input {
   .recipe-mobile-sheet__footer {
     display: flex;
     gap: 8px;
-    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    padding: 10px 16px var(--cp-sheet-end);
     border-top: 1px solid var(--cp-line);
   }
 
@@ -5764,13 +5750,12 @@ textarea.recipe-page-fields__input {
 
   .recipe-config-panel__scroll {
     max-height: none;
-    padding-bottom: max(18px, env(safe-area-inset-bottom));
+    padding-bottom: var(--cp-sheet-end);
     overflow-y: auto;
   }
 
-  /* Clear of the home bar. */
   .recipe-customize__foot {
-    padding-bottom: max(10px, env(safe-area-inset-bottom));
+    padding-bottom: var(--cp-sheet-end);
   }
 
   /* The fixed Print bar at the bottom of the screen is always reachable, so
@@ -12567,7 +12552,7 @@ img[data-photo-zoom] {
   .recipe-add-dialog__footer {
     /* The one edge with nothing below it, so it takes the extra: on a phone
        with a home indicator this is also the hand's own resting place. */
-    padding: 16px 24px calc(20px + env(safe-area-inset-bottom));
+    padding: 16px 24px var(--cp-sheet-end);
   }
 }
 
@@ -16290,10 +16275,15 @@ button.rp-project-title:hover {
   .recipe-sizes-popover {
     top: auto !important;
     right: 8px !important;
-    bottom: calc(8px + var(--rp-keyboard-inset, 0px));
+    /* Floats clear of the home bar; an open keyboard covers it. */
+    bottom: max(8px, env(safe-area-inset-bottom), calc(8px + var(--rp-keyboard-inset, 0px)));
     left: 8px;
     width: auto;
     max-height: 70vh;
+  }
+  .recipe-sizes-popover__body:last-child,
+  .recipe-sizes-popover__foot {
+    padding-bottom: 16px;
   }
   .recipe-sizes-popover__close {
     width: 44px;

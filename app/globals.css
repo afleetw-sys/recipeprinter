@@ -227,6 +227,9 @@
      whose content fits stays as short as its content; one that scrolls takes
      the screen rather than stopping halfway (Amelia, 2026-12-14). */
   --cp-sheet-max-h: calc(100dvh - max(16px, env(safe-area-inset-top) + 8px));
+  /* The room under a phone sheet's last item, over the phone's home bar where
+     it has one (Amelia, 2026-12-24). */
+  --cp-sheet-end: max(24px, calc(env(safe-area-inset-bottom) + 12px));
   --cp-scrim-blur: blur(5px);
 
   /* ── Elevation (box-shadow) scale ────────────────────────────────────────
