@@ -452,6 +452,7 @@ export function AccountProStatus({ user }: { user: User }) {
           busy={proBusy}
           cookPilotUser={user}
           onClose={() => setDialog(null)}
+          trigger="account_menu"
           offer={
             dialog === "resubscribe"
               ? { plans: [proDetails.plan], start: proDetails.plan, layout: "single" }

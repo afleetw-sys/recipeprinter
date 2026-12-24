@@ -16,7 +16,11 @@ node scripts/reliability-report.mjs 7    # saves, downloads, prints, crashes, un
 node scripts/pricing-report.mjs 7        # paywall → plan → Continue → paid; RevenueCat sales, renewals, losses
 ```
 
-Both compare the window with the one before it. Pass `1` for a day, `28` for four weeks. They read
+```bash
+node scripts/upgrade-release-report.mjs  # the upgrade dialogs by design: before Studio, Studio launch, Pro first
+```
+
+The first two compare the window with the one before it. Pass `1` for a day, `28` for four weeks. They read
 `POSTHOG_PERSONAL_API_KEY` from the Keychain (service `posthog-personal-api-key`), so they run from any checkout.
 
 Beyond PostHog, one look at each of:
@@ -62,6 +66,43 @@ paywall and 4 who paid: any rate from that is noise. A pricing change needs, at 
 - one renewal cycle seen (the first monthly renewals fall 30 days after launch, 2027-01-11 onward).
 
 Until then the pricing report is collected, not acted on.
+
+One exception, by Amelia's decision (2026-12-24): how the plans are offered went back to Pro first
+before that bar was met, because Pro sales had stopped altogether. No price changed.
+
+## Pro first again (2026-12-24)
+
+What changed, all at once, so no single cause can be named: a card dialog's own title and what's
+free; Pro alone with Yearly first; Studio as one line; the free way as a link; four concrete
+benefits; Pro's button leading in the general dialog. Cookbook dialogs didn't change.
+
+**Baseline** (people, within three days of their first dialog, no gifts or internal use):
+
+| | Before Studio | Studio launch, to 2026-12-24 |
+|---|---|---|
+| Card printers: pressed Continue | 18 of 235 (7.7%) | 1 of 83 (1.2%) |
+| Card printers: bought Pro | 8 | 0 |
+| Card printers: bought Studio | 0 | 1 |
+| Cookbook makers: pressed Continue | 8 of 21 | 8 of 16 |
+| Cookbook makers: bought | 5 Pro | 7 Studio |
+
+"Before Studio" is 2026-09-15 to 12-10 without the sale week. Of its 13 Pro sales, 12 were monthly.
+Yearly was the default for 17 of its full-price days (from 2026-11-16): 6 bought then, 5 of them
+monthly. So yearly by default didn't stop sales, and didn't sell many years either.
+
+**Reading it** with `upgrade-release-report.mjs`. About 36 card printers a week reach a dialog, and
+the report leaves out anyone whose three days aren't up:
+
+| When | Recovering | Not recovering | Studio |
+|---|---|---|---|
+| Day 7 | Too few to judge. Check `design` and `paywall_closed` arrive | | |
+| Day 14, ~70 card printers | 4 or more pressed Continue | 0 or 1: change something then, don't wait for day 28 | Cookbook makers still press Continue at about 1 in 2 |
+| Day 28, ~145 | 8 or more pressed Continue, 4 or more bought Pro | 3 or fewer pressed Continue | About 15 sales in the 28 days is the launch pace; under 8 is a warning |
+
+At the launch design's rate, 4 or more of 70 would come up by luck about 1 time in 100. Also read the
+yearly share of Pro sales, and refunds and early cancellations of yearly plans in `pricing-report 28`:
+yearly should never be something a cook finds on their card and didn't expect. Christmas falls in
+the first week, so compare rates, not counts.
 
 ## Deploying with less disruption
 

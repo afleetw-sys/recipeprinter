@@ -18,14 +18,22 @@ import { localStore } from "@/lib/storage";
 export const PAYWALL_SEEN_KEY = "recipeprinter:paywall-seen-at:v1";
 export const PAYWALL_SEEN_DAYS = 30;
 
+/**
+ * Which upgrade design a dialog event came from, so a release can be read
+ * against the ones before it (scripts/upgrade-release-report.mjs). Change it
+ * whenever the dialogs' plans, prices, periods or free ways change how they're
+ * offered. Not sent before "pro_first", the 2026-12-24 return to Pro first.
+ */
+export const UPGRADE_DESIGN = "pro_first";
+
 const WINDOW_MS = PAYWALL_SEEN_DAYS * 24 * 60 * 60 * 1000;
 
 /** For a browser that blocks site data: at least this page remembers. */
 let seenAtThisPage: number | null = null;
 
 /** An upgrade prompt is on screen: counts it, and remembers it. */
-export function paywallViewed(props: EventProps["paywall_viewed"], now: number = Date.now()): void {
-  track("paywall_viewed", props);
+export function paywallViewed(props: Omit<EventProps["paywall_viewed"], "design">, now: number = Date.now()): void {
+  track("paywall_viewed", { ...props, design: UPGRADE_DESIGN });
   seenAtThisPage = now;
   localStore.set(PAYWALL_SEEN_KEY, String(now));
 }

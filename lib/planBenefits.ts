@@ -75,10 +75,27 @@ export interface ProDialogBenefit {
   body: string;
 }
 
-/** Pro in three benefits, each a name and one line, in every Pro-led
-    upgrade dialog, beside Studio's list where both plans show (Amelia,
-    2026-12-19). Branding isn't listed here: it stays in PRO_BENEFITS and on
-    /pricing. */
+/** Pro in four benefits in every Pro-led upgrade dialog (Amelia, 2026-12-24):
+    the name says what they get in words they'd use, the line what it's like.
+    Names alone show on a phone, so 4×6 cards and themes are named there. */
+const PRO_LED_BENEFITS = {
+  multi_recipe: { title: "Print several recipes at once", body: "Less time at the printer, more time cooking." },
+  card_size: { title: "4×6 cards for your recipe box", body: "Perfectly sized to keep, share and pass down." },
+  theme: { title: "Every theme, made your own", body: "Your colors, your text size, no RecipePrinter line." },
+  imports: { title: "Unlimited recipe imports", body: "Bring in recipes whenever you find them." },
+} as const satisfies Record<string, ProDialogBenefit>;
+export type ProLedBenefit = keyof typeof PRO_LED_BENEFITS;
+
+/** The whole list, with what opened the dialog first: it sells all of Pro,
+    whichever one thing they came for. */
+export function proLedBenefits(...first: ProLedBenefit[]): readonly ProDialogBenefit[] {
+  const order = new Set<ProLedBenefit>([...first, "multi_recipe", "card_size", "theme", "imports"]);
+  return [...order].map((key) => PRO_LED_BENEFITS[key]);
+}
+
+/** Pro in three benefits, each a name and one line, beside Studio's list in a
+    cookbook's upgrade dialog (Amelia, 2026-12-19). Branding isn't listed
+    here: it stays in PRO_BENEFITS and on /pricing. */
 export const PRO_DIALOG_BENEFITS: readonly ProDialogBenefit[] = [
   { title: "Print everything together", body: "Less time preparing recipes, more time cooking." },
   { title: "Make your recipes your own", body: "Choose from every theme and personalize your designs." },
@@ -102,9 +119,6 @@ export const STUDIO_DIALOG_BENEFITS: readonly ProDialogBenefit[] = [
   { title: "Design every detail", body: "Personalize covers, chapters and page layouts." },
   { title: "Print and keep your cookbooks", body: "Unlimited print-ready PDF downloads." },
 ];
-
-/** The title of every Pro-led upgrade dialog (Amelia, 2026-12-19). */
-export const PRO_DIALOG_TITLE = "Print more, personalize more";
 
 /** Studio's list at the import limit: imports named first in Pro's part. */
 export const IMPORTS_FIRST_STUDIO_DIALOG_BENEFITS: readonly ProDialogBenefit[] = [
@@ -147,7 +161,7 @@ export const STUDIO_ADDS = STUDIO_BENEFITS.filter((benefit) => benefit !== STUDI
     STUDIO_BENEFITS doesn't. */
 export const PLAN_CARD_BENEFITS = {
   pro: [
-    "Unlimited imports and batch printing",
+    "Several recipes at once, unlimited imports",
     "4×6 recipe cards and all themes",
     "Full theme customization and no branding",
   ],

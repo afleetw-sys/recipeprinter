@@ -2532,8 +2532,8 @@
   .pro-plan-option[aria-checked="true"] .pro-plan-option__radio {
     border: 5px solid var(--cp-accent);
   }
-  /* The upgrade dialog's two plans as compact radios, side by side
-     (Amelia, 2026-12-19). Single-select, so the shared --cp-selected-*. */
+  /* The upgrade dialog's Yearly and Monthly as compact radios, side by side
+     (Amelia, 2026-12-24; the two plans from 2026-12-19). Single-select, so the shared --cp-selected-*. */
   .plan-tiles {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2597,18 +2597,21 @@
     font-size: var(--cp-fs-small);
     font-weight: 500;
   }
-  .plan-tile__tagline {
+  .plan-tile__billing {
     color: var(--cp-ink-soft);
     font-size: var(--cp-fs-caption);
   }
-  /* Compact on a phone: name and price only, both plans the same size. */
+  .plan-tile__save {
+    color: var(--cp-accent);
+    font-size: var(--cp-fs-caption);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  /* Compact on a phone. */
   @media (max-width: 639px) {
     .plan-tile {
       gap: 0;
       padding: var(--cp-space-2) var(--cp-space-3);
-    }
-    .plan-tile__tagline {
-      display: none;
     }
     /* Between the card title and the full compact price: with the plan
        name, not over everything else (Amelia, 2026-12-19). */

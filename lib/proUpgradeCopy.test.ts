@@ -6,6 +6,7 @@ import {
   PRO_BENEFIT_BY_REASON,
   PRO_BENEFITS,
   PRO_DIALOG_BENEFITS,
+  proLedBenefits,
   STUDIO_DIALOG_BENEFITS,
 } from "@/lib/planBenefits";
 import { formatImportReturnDate } from "@/lib/freeImports";
@@ -157,7 +158,7 @@ describe("planBenefits", () => {
   });
 });
 
-describe("why the dialog opened, under the shared headline", () => {
+describe("what a Pro-led dialog says under its title", () => {
   const usage = { limit: 10, nextFreeAt: new Date(2027, 0, 3).getTime() };
   const doors: Record<string, ReturnType<typeof proUpgradeCopy>> = {
     theme: proUpgradeCopy(["theme"], "print_button"),
@@ -174,14 +175,14 @@ describe("why the dialog opened, under the shared headline", () => {
     branding: proUpgradeCopy([], REMOVE_BRANDING_TRIGGER),
   };
 
-  test("every door with a cause says what upgrading lets them do, briefly", () => {
+  // Someone stopped at Print must be able to tell what they'd be paying for,
+  // and that printing itself is free (Amelia, 2026-12-24).
+  test("every lock says what comes with Pro and what is still free, briefly", () => {
     for (const [door, copy] of Object.entries(doors)) {
-      // The import limit states what happened instead (Amelia, 2026-12-21):
-      // "You've used all 10 free imports. Your free imports reset Jan 9."
-      if (door === "import_limit") continue;
-      expect(copy.context, door).toMatch(/^Upgrade to /);
-      expect(copy.context!.length, door).toBeLessThanOrEqual(70);
-      expect(copy.context, door).not.toMatch(/\bGet\b|—/);
+      expect(copy.context, door).toMatch(/\bfree\b/);
+      if (door !== "import_limit") expect(copy.context, door).toMatch(/\bPro\b/);
+      expect(copy.context!.length, door).toBeLessThanOrEqual(125);
+      expect(copy.context, door).not.toMatch(/—|undefined/);
     }
   });
 
@@ -190,8 +191,23 @@ describe("why the dialog opened, under the shared headline", () => {
     expect(doors.image_limit.context).toContain(String(IMAGE_IMPORTS_PER_HOUR_PRO));
     expect(doors.found.context).toContain("3");
     expect(doors.customize_named.context).toContain("text size");
-    expect(doors.several_recipes_download.context).toMatch(/download/);
-    expect(doors.several_recipes.context).toMatch(/print/);
+    expect(doors.several_recipes_download.context).toMatch(/download/i);
+    expect(doors.several_recipes.context).toMatch(/print/i);
+  });
+
+  // They came for one thing and are sold all of Pro: theirs first, and 4×6
+  // cards always there by name (names alone show on a phone).
+  test("every door lists all of Pro, with what opened it first", () => {
+    const all = new Set(proLedBenefits());
+    for (const [door, copy] of Object.entries(doors)) {
+      expect(new Set(copy.proLed), door).toEqual(all);
+      expect(copy.proLed!.some(({ title }) => title.includes("4×6")), door).toBe(true);
+    }
+    const firstOf = (door: string) => doors[door].proLed![0];
+    expect(firstOf("card_size").title).toContain("4×6");
+    expect(new Set(["card_size", "theme", "several_recipes", "import_limit"].map(firstOf)).size).toBe(4);
+    expect(firstOf("customize")).toBe(firstOf("theme"));
+    expect(firstOf("add_more")).toBe(firstOf("several_recipes"));
   });
 
   test("a door no one thing opened has no line", () => {

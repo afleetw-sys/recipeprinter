@@ -7,6 +7,7 @@ import {
   UNLIMITED_IMPORTS_BENEFIT,
   IMPORTS_FIRST_PRO_DIALOG_BENEFITS,
   IMPORTS_FIRST_STUDIO_DIALOG_BENEFITS,
+  proLedBenefits,
   type ProDialogBenefit,
 } from "@/lib/planBenefits";
 import { IMAGE_IMPORTS_PER_HOUR_FREE, IMAGE_IMPORTS_PER_HOUR_PRO } from "@/lib/imageImportQuota";
@@ -160,6 +161,7 @@ function lockTitle(reason: ProLockReason, trigger: string, detail: ProLockDetail
       if (trigger === "add_more_recipes")
         return printedOneAtATimeShown(detail) ? "Print the rest all at once" : "Print all your recipes at once";
       const count = detail.recipes?.length ?? 0;
+      if (count === 2) return `${verb} both recipes at once`;
       return count > 1 ? `${verb} all ${count} recipes at once` : `${verb} all your recipes at once`;
     }
     case "font_size": {
@@ -177,25 +179,36 @@ function lockVerb(trigger: string): string {
 }
 
 /** Recipe apps' lock: this account already has its one free recipe. */
-export const PRINT_ALL_CONTEXT = "Upgrade to print all your recipes at once.";
+export const PRINT_ALL_TITLE = "Print all your recipes at once";
+export const PRINT_ALL_CONTEXT = "Printing several recipes at once comes with Pro. One at a time is free.";
 
-/** A lock's line under the shared headline: what upgrading lets the cook
-    do here (Amelia, 2026-12-19), not only what the free plan can't. */
+/**
+ * A lock's line under its title: what in this job comes with Pro, then what
+ * is still free (Amelia, 2026-12-24). Someone stopped at Print has to be able
+ * to tell that printing itself isn't what they'd be paying for.
+ */
 function lockContext(reasons: ProLockReason[], trigger: string, detail: ProLockDetail): string {
   const verb = lockVerb(trigger);
-  if (reasons.length > 1) return `Upgrade to ${verb} it just as you set it up.`;
+  if (reasons.length > 1) {
+    const parts = reasons.map((reason) => (reason === "font_size" ? "a customized theme" : lockParts(reason, detail)[0]));
+    return `This uses ${listOf(parts)}, which come with Pro. One full page in a free theme is free to ${verb}.`;
+  }
   switch (reasons[0]) {
     case "theme":
-      return `Upgrade to ${verb} in this theme.`;
+      return `This theme comes with Pro. Themes without a crown are free to ${verb}.`;
     case "card_size":
-      return `Upgrade to ${verb} 4×6 recipe cards.`;
+      return `4×6 cards come with Pro. Full pages are free to ${verb}.`;
     case "multi_recipe":
-      return trigger === "add_more_recipes" ? "Upgrade to add more recipes to this print." : `Upgrade to ${verb} all your recipes at once.`;
+      return trigger === "add_more_recipes"
+        ? "Adding more recipes to a print comes with Pro. Printing one at a time is free."
+        : `${capitalized(verb)}ing several recipes at once comes with Pro. One at a time is free.`;
     case "font_size": {
       const changed = detail.customized ?? [];
-      return changed.length && changed.length <= 2
-        ? `Upgrade to ${verb} with your new ${listOf(changed)}.`
-        : `Upgrade to ${verb} with your custom theme.`;
+      const what =
+        changed.length && changed.length <= 2
+          ? `Your new ${listOf(changed)} ${changed.length > 1 ? "come" : "comes"} with Pro.`
+          : "Customizing a theme comes with Pro.";
+      return `${what} The theme's own look is free to ${verb}.`;
     }
   }
 }
@@ -395,9 +408,9 @@ const IMAGE_BY_REASON: Record<ProLockReason, ProDialogImage> = {
 
 export interface ProUpgradeCopy {
   title: string;
-  /** Under the shared headline: why this dialog opened, as plain fact, not a
-      pitch, and as short as it can be (Amelia, 2026-12-19). None where no
-      one thing opened it. */
+  /** Under the title of a Pro-led dialog: what comes with Pro here and what
+      is still free, as plain fact (Amelia, 2026-12-24). None where no one
+      thing opened it. */
   context?: string;
   /** A sentence or two under the title, when the title alone would leave a
       question open (what happened, and what the cook still has). */
@@ -419,8 +432,11 @@ export interface ProUpgradeCopy {
       Pro choices back, changes the recipe, or prints one on its own
       (`ProFreeWay`). */
   freeWay?: ProFreeWay;
-  /** The Pro-led dialog's three Pro benefits, when what opened it changes
-      which leads (the import limit: unlimited imports first). */
+  /** All of Pro for a Pro-led dialog, what opened it first
+      (lib/planBenefits `proLedBenefits`). */
+  proLed?: readonly ProDialogBenefit[];
+  /** Pro's benefits in a cookbook's dialog, when what opened it changes which
+      leads (the import limit: unlimited imports first). */
   proBenefits?: readonly ProDialogBenefit[];
   /** The same for Studio's list in that dialog. */
   studioBenefits?: readonly ProDialogBenefit[];
@@ -469,7 +485,8 @@ export function proUpgradeCopy(
     const where = found.source === "image" ? "in that photo" : found.source === "text" ? "in that text" : "on that link";
     return {
       title: `We found ${found.count} recipes ${where}`,
-      context: `Upgrade to add all ${found.count} recipes at once.`,
+      context: `Adding all ${found.count} at once comes with Pro. One at a time is free.`,
+      proLed: proLedBenefits("multi_recipe"),
       // Opened from the picker's "Get all with Pro" (components/
       // FoundRecipesDialog). The recipes are held for this session, so
       // upgrading adds them without importing again; closing this goes back
@@ -495,7 +512,8 @@ export function proUpgradeCopy(
       // What happened, then when it comes back (Amelia, 2026-12-21).
       context: `You've used all ${importUsage?.limit ?? FREE_IMPORTS_PER_WINDOW} free imports.${
         importUsage?.nextFreeAt ? ` Your free imports reset ${formatImportReturnDate(importUsage.nextFreeAt)}.` : ""
-      }`,
+      } Printing is still free.`,
+      proLed: proLedBenefits("imports"),
       // What happened and when it comes back, nothing more: "you can still
       // edit…" and "Pro lets you keep importing" read as filler beside a
       // title and a list that already say it (Amelia, 2026-11-18).
@@ -520,7 +538,8 @@ export function proUpgradeCopy(
       // The title is what they get; the body says it's a limit that was
       // reached (Amelia, 2026-12-15).
       title: "Import more photos this hour",
-      context: `Upgrade to import up to ${IMAGE_IMPORTS_PER_HOUR_PRO} photos an hour.`,
+      context: `You've used this hour's ${IMAGE_IMPORTS_PER_HOUR_FREE} free photo imports. Pro imports up to ${IMAGE_IMPORTS_PER_HOUR_PRO} an hour.`,
+      proLed: proLedBenefits("imports"),
       body: `The free plan imports ${IMAGE_IMPORTS_PER_HOUR_FREE} photos an hour, and this hour's are used. Pro imports up to ${IMAGE_IMPORTS_PER_HOUR_PRO} an hour.`,
       benefits: PRO_BENEFITS,
       ...splitBenefits([]),
@@ -535,7 +554,9 @@ export function proUpgradeCopy(
   if (trigger === REMOVE_BRANDING_TRIGGER) {
     return {
       title: "Print without the RecipePrinter line",
-      context: "Upgrade to print without the RecipePrinter line.",
+      context: "Leaving it off comes with Pro. Printing with it is free.",
+      // Branding is part of the theme line.
+      proLed: proLedBenefits("theme"),
       benefits: [NO_BRANDING_BENEFIT, ...PRO_BENEFITS.filter((b) => b !== NO_BRANDING_BENEFIT)],
       ...splitBenefits([], NO_BRANDING_BENEFIT),
       ctaLabel: "Get Pro and continue",
@@ -557,6 +578,7 @@ export function proUpgradeCopy(
   return {
     title: single ? lockTitle(single, trigger, detail) : `${capitalized(verb)} it exactly as you set it up`,
     context: lockContext(reasons, trigger, detail),
+    proLed: proLedBenefits(...reasons.map((reason) => (reason === "font_size" ? "theme" : reason))),
     body: single
       ? lockBody(single, trigger, detail)
       : `It uses ${listOf(reasons.flatMap((reason) => lockParts(reason, detail)))}. Get Pro to ${verb} it just as you set it up${

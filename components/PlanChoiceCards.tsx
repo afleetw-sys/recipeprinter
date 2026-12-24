@@ -22,7 +22,9 @@ const PLAN_NAME: Record<PaidPlan, string> = { pro: "Pro", studio: "Studio" };
  * prices (Amelia, 2026-12-10), on a phone too (2026-12-18). The two cards look alike, neither greyed out,
  * except inside a cookbook, where Studio's card is marked "Recommended" with
  * a quiet blue edge (Amelia, 2026-12-14): the one we'd suggest for what
- * they're making, without the gold that was off-brand and jarring.
+ * they're making, without the gold that was off-brand and jarring. Outside
+ * one, the plan the door leads with has the primary button and the other a
+ * secondary one (Amelia, 2026-12-24).
  */
 export function PlanChoiceCards({
   plans,
@@ -31,6 +33,7 @@ export function PlanChoiceCards({
   onChoose,
   busy,
   inBook = false,
+  lead,
 }: {
   plans: readonly PaidPlan[];
   /** The billing period both cards are priced on. */
@@ -40,6 +43,8 @@ export function PlanChoiceCards({
   busy: boolean;
   /** Inside a cookbook (lib/upgradeOffer.ts `inBook`). */
   inBook?: boolean;
+  /** The plan with the primary button; without one, both have it. */
+  lead?: PaidPlan;
 }) {
   const prices = useVisitorPrices();
   const priceOf = (plan: PaidPlan) =>
@@ -71,7 +76,7 @@ export function PlanChoiceCards({
             action={
               // Under the price, so the name, what it's for, the price and
               // the button read as one (Amelia, 2026-12-10).
-              <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={() => onChoose(plan, cycle)}>
+              <button type="button" className={`btn ${!lead || lead === plan ? "btn-primary" : "btn-secondary"} w-full`} disabled={busy} onClick={() => onChoose(plan, cycle)}>
                 Get {PLAN_NAME[plan]}
               </button>
             }

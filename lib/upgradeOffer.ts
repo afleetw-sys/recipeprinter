@@ -11,8 +11,9 @@
  * - Anything both plans unlock (a premium theme, 4×6 cards, several recipes,
  *   branding, out of free imports, the hourly photo limit) offers a CHOICE
  *   (Amelia, 2026-12-10, after Canva's): the feature's own heading, picture
- *   and reason, with Pro and Studio as two plans to pick from. Pro is
- *   selected, or Studio when the customer is inside a cookbook.
+ *   and reason. Pro is the plan shown, with Studio one line under it
+ *   (Amelia, 2026-12-24); inside a cookbook both are plans to pick from, with
+ *   Studio selected.
  * - A cookbook feature (a book's cover, chapters, layout, download or size)
  *   offers Studio ALONE: Pro doesn't unlock any of it.
  * - A Pro member is only ever offered Studio, as a plan switch; a Pro
@@ -20,6 +21,9 @@
  * - A Studio member is offered nothing: every door stays shut.
  */
 import type { PlanId, Place } from "@/lib/access/plans";
+import { proCycleToOpenOn } from "@/lib/blackFriday";
+import type { ProBillingCycle } from "@/lib/proProduct";
+import { DEFAULT_STUDIO_CYCLE } from "@/lib/studioProduct";
 import { isStudioTrigger } from "@/lib/studioUpgradeCopy";
 
 export type PaidPlan = "pro" | "studio";
@@ -70,6 +74,23 @@ export function upgradeOfferFor(
   const inBook = inCookbook || trigger === TOPBAR_IN_BOOK_TRIGGER;
   const layout = GENERAL_TRIGGERS.has(trigger) ? "table" : "choice";
   return inBook ? { plans: ["pro", "studio"], start: "studio", layout, inBook } : { plans: ["pro", "studio"], start: "pro", layout };
+}
+
+/**
+ * The billing period each plan opens on (Amelia, 2026-12-24). Pro leads by the
+ * year. Studio leading, which is every cookbook door, is by the month, and so
+ * is Studio picked from the line under Pro, whose price that line quotes. Side
+ * by side, one switch sets both, so both open on Pro's.
+ */
+export function openingCycles(
+  offer: Pick<UpgradeOffer, "start" | "layout">,
+  /** Already picked somewhere else (/pricing's switch, before signing in). */
+  chosen?: ProBillingCycle,
+): Record<PaidPlan, ProBillingCycle> {
+  if (chosen) return { pro: chosen, studio: chosen };
+  if (offer.start === "studio") return { pro: DEFAULT_STUDIO_CYCLE, studio: DEFAULT_STUDIO_CYCLE };
+  const pro = proCycleToOpenOn();
+  return { pro, studio: offer.layout === "table" ? pro : DEFAULT_STUDIO_CYCLE };
 }
 
 /** A door is general when no one feature opened it: its title and pictures

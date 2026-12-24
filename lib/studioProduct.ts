@@ -54,8 +54,9 @@ export const STUDIO_PRICE_FALLBACKS = {
   annual: "$79.99",
 } as const satisfies Record<StudioBillingCycle, string>;
 
-/** The period a Studio picker opens on: Monthly, the same as Pro
-    (lib/proProduct DEFAULT_PRO_CYCLE; Amelia, 2026-12-10). */
+/** The period Studio opens on wherever it leads or is picked on its own:
+    Monthly (Amelia, 2026-12-10). Beside Pro under one switch it follows Pro's
+    (lib/upgradeOffer.ts `openingCycles`). */
 export const DEFAULT_STUDIO_CYCLE: StudioBillingCycle = "monthly";
 
 /** The non-renewing gift sold as "Gift a Cookbook" after launch: two months
