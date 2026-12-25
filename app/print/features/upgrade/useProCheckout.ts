@@ -47,12 +47,12 @@ export function useProCheckout({
 }) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { setCookbookInsteadOpen } = usePageDialogsStore();
-  const { setPrintPending } = usePrintOutputStore();
+  const { setPrintPending, setDownloadPending } = usePrintOutputStore();
   /** Starts checkout for `cycle` — called by `ProUpgradeDialog` once it's
    *  known the cook is signed in (immediately, or right after signing in
    *  inside the dialog's own sign-in step). Settles to every outcome the
    *  same way: close the dialog and return to the editor; only a completed
-   *  purchase started from the PRINT button also resumes that print.
+   *  purchase started from Print or Download also resumes that.
    *
    *  `trigger` defaults to the current `proUpgradeTrigger` state — right for
    *  the direct, same-tab path (`ProUpgradeDialog`'s `onChoose`), where
@@ -116,6 +116,7 @@ export function useProCheckout({
       // (usePrintActions) prints once the page has the new plan. It is also no
       // longer the cook's click, which Safari needs to be told.
       if (resumesPrint) setPrintPending(true);
+      if (trigger === "download_button") setDownloadPending(true);
     }, { plan, trigger });
   };
 }

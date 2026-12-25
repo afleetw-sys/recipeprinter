@@ -20,6 +20,10 @@ node scripts/pricing-report.mjs 7        # paywall → plan → Continue → pai
 node scripts/upgrade-release-report.mjs  # the upgrade dialogs by design: before Studio, Studio launch, Pro first
 ```
 
+```bash
+node scripts/card-plans-report.mjs       # the printing dialogs: Pro first or side by side
+```
+
 The first two compare the window with the one before it. Pass `1` for a day, `28` for four weeks. They read
 `POSTHOG_PERSONAL_API_KEY` from the Keychain (service `posthog-personal-api-key`), so they run from any checkout.
 
@@ -74,7 +78,8 @@ before that bar was met, because Pro sales had stopped altogether. No price chan
 
 What changed, all at once, so no single cause can be named: a card dialog's own title and what's
 free; Pro alone with Yearly first; Studio as one line; the free way as a link in the line
-under the title; four one-line benefits; Pro's button leading in the general dialog. Cookbook dialogs didn't change.
+under the title; four one-line benefits; Pro's button leading in the general dialog. Cookbook dialogs didn't change,
+except out of imports in a cookbook, which became the recipe cards' dialog with Studio picked, yearly.
 
 **Baseline** (people, within three days of their first dialog, no gifts or internal use):
 
@@ -103,6 +108,33 @@ At the launch design's rate, 4 or more of 70 would come up by luck about 1 time 
 yearly share of Pro sales, and refunds and early cancellations of yearly plans in `pricing-report 28`:
 yearly should never be something a cook finds on their card and didn't expect. Christmas falls in
 the first week, so compare rates, not counts.
+
+## Comparing the printing dialogs (built 2026-12-24, not started)
+
+Two ways to show the same plans to someone whose print stopped (4×6, a theme, customizations, several
+recipes, the branding, from Print, Download or the settings banner): Pro first with Studio at the
+foot, or Pro and Studio side by side. The words, prices, yearly default, picture, free action and
+button are the same in both. Cookbooks, Add more, the import and photo limits and the header aren't in it.
+
+**Starting it** is `CARD_PLANS_TEST_ON` in `lib/cardPlansTest.ts`. Off, everyone gets Pro first, which
+Amelia chose, and is recorded as such, so the baseline collects itself. On, each browser gets one at random and
+keeps it. Turning it off sends everyone back to Pro first at once.
+
+```bash
+node scripts/card-plans-report.mjs
+```
+
+| Question | How it's counted, per person, in the three days after their first of these dialogs |
+|---|---|
+| Completed purchases | Pro or Studio bought (`purchase_completed`), no gifts |
+| Revenue per visitor | What RevenueCat charged, in USD, over everyone who saw the dialog. Before refunds, no renewals or promo grants |
+| Checkout | Pressed Continue, opened checkout, and left it without buying |
+| Did they get their print | A print or download afterwards, split into after buying and for free |
+
+**How long it takes.** 46 people met one of these dialogs in the 28 days to 2026-12-24, about 11 a week.
+Telling 8% pressing Continue from 16% takes about 265 people in each half, so **around 11 months**
+at that rate, and purchases or revenue longer still. Before then the report can catch something
+clearly broken, not pick a winner.
 
 ## Deploying with less disruption
 

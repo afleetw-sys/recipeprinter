@@ -13,7 +13,7 @@
  * People, not events, over the same three days from each one's first dialog.
  */
 import { hogql, table } from "./posthog-query.mjs";
-import { CONVERSION_DAYS, funnel } from "./upgrade-funnel.mjs";
+import { CONVERSION_DAYS, funnel, rate } from "./upgrade-funnel.mjs";
 
 const DESIGN = "pro_first";
 const at = (iso) => Date.parse(iso) / 1000;
@@ -48,14 +48,6 @@ const designs = [
   // By its mark: an old tab goes on showing the old dialog for days.
   ["Pro first", (e) => e.design === DESIGN],
 ];
-
-/** "7.7% (18)", with the range the true rate is likely in. */
-function rate(k, n) {
-  if (!n) return "-";
-  const z = 1.96, p = k / n, d = 1 + (z * z) / n;
-  const mid = (p + (z * z) / (2 * n)) / d, half = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / d;
-  return `${(100 * p).toFixed(1)}% (${k}), ${Math.max(0, 100 * (mid - half)).toFixed(0)} to ${(100 * (mid + half)).toFixed(0)}%`;
-}
 
 console.log(`# Upgrade dialogs by design, ${new Date().toISOString().slice(0, 10)}\n`);
 console.log(Number.isFinite(released) ? `Pro first live since ${new Date(released * 1000).toISOString().slice(0, 16)}Z.` : "Pro first isn't live yet: no dialog carries its mark.");

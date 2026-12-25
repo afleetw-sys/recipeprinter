@@ -25,6 +25,7 @@ import type { CookbookPresetId, PrintProject, Section } from "@/types/recipe";
 import { withoutEmptyPhotos } from "@/lib/bookPhotos";
 import { PageSheet } from "@/lib/usePrintSheets";
 import { User } from "firebase/auth";
+import { useEffect, useRef } from "react";
 import { useCookbookExportStore, usePrintJobStore, usePrintOutputStore, useProjectMetaStore, useToastStore } from "@/app/print/state/stores";
 
 export interface ExportActionsDeps {
@@ -53,7 +54,9 @@ export interface ExportActionsDeps {
 
 export function useExportActions({ proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, browserHasPro, printBusy, onNothingToPrint, sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser, downloadsEveryBook }: ExportActionsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
-  const { cardDownloadBusy, setCardDownloadBusy } = usePrintOutputStore();
+  const { cardDownloadBusy, setCardDownloadBusy, downloadPending, setDownloadPending } = usePrintOutputStore();
+  /** The file Download stopped on, for a purchase from its dialog to make. */
+  const stoppedOutputRef = useRef<ExportOutput | null>(null);
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { dispatchExport } = useCookbookExportStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -65,8 +68,9 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
    *
    * A download is a print that lands in a folder, so it meets the same Pro
    * gate first (`/api/card-export` applies it again where the browser cannot
-   * change it). Unlike Print it does not resume after an upgrade: the dialog
-   * closes on the deck, and the menu is one press away.
+   * change it). Upgrading from there makes the file, as Print prints (the
+   * effect below). A sign-in that reloads the page forgets which file it was,
+   * and leaves Download one press away.
    */
   async function handleDownloadCards(output: ExportOutput) {
     if (cardDownloadBusy) return;
@@ -76,6 +80,7 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
     }
     if (proLocked) {
       track("pro_feature_encountered", { feature: proLockFeature(), source: "download_button" });
+      stoppedOutputRef.current = output;
       openProUpgradeDialog("download_button");
       return;
     }
@@ -111,6 +116,16 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
       setCardDownloadBusy(false);
     }
   }
+  useEffect(() => {
+    if (!downloadPending || proLocked || printBusy) return;
+    setDownloadPending(false);
+    const output = stoppedOutputRef.current;
+    stoppedOutputRef.current = null;
+    if (output) void handleDownloadCards(output);
+    // Fires once, when the purchase reaches the page; `handleDownloadCards`
+    // is this render's own.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [downloadPending, proLocked, printBusy]);
   /** The split button's main half when the last thing used was a download. */
   function renderDownloadPrimary(output: ExportOutput, className: string) {
     return (
