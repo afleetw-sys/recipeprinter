@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CookbookStartButton } from "@/components/seo/CookbookStartButton";
 import { BookIcon, CheckIcon, CrownIcon, ICON_SIZE, LinkIcon } from "@/components/icons";
 import { PartnerLinkForm } from "@/components/PartnerLinkForm";
+import { PartnerPayouts } from "@/components/PartnerPayouts";
 import type { PartnerMe } from "@/lib/partner";
 
 type Partner = Extract<PartnerMe, { partner: true }>;
@@ -80,7 +81,7 @@ function Referrals({ referrals }: { referrals: NonNullable<Partner["referrals"]>
         ))}
       </dl>
       <p className="mt-cp-3 text-cp-small text-ink-soft leading-relaxed">
-        You earn on what the cooks you send pay for Pro, Studio, cookbooks and gifts. Each sale is held for 30 days in
+        You earn on what the cooks you send pay for Pro, Studio and gifts in their first year. Each sale is held for 30 days in
         case of a refund, then paid monthly to your bank account once you have $25 or more ready.
       </p>
     </section>
@@ -208,7 +209,7 @@ export function PartnerDashboard({
                 {partner.discountCodes.length === 1 ? "Your discount code" : "Your discount codes"}
               </h2>
               <p className="mt-1 text-cp-small text-ink-soft leading-relaxed">
-                Cooks get money off a cookbook at checkout, and it credits you too.
+                Cooks get money off at checkout, and it credits you too.
               </p>
               <div className="mt-cp-3 flex flex-col gap-cp-2">
                 {partner.discountCodes.map((code) => (
@@ -224,6 +225,7 @@ export function PartnerDashboard({
       )}
 
       {partner.referrals && <Referrals referrals={partner.referrals} />}
+      {partner.payout && <PartnerPayouts payout={partner.payout} />}
 
       <Included rows={rows} />
       <NextSteps />
