@@ -22,9 +22,13 @@ commission, including commission with no perks, or perks with no commission.
 
 Per purchase, never per sign-up. An account a partner referred earns them a commission on:
 
-- its first Pro payment, and Pro renewals for a set number of months (default 12);
-- every cookbook it buys;
-- every gift it buys (the buyer's referrer earns, never the recipient's).
+- Pro and Studio payments, renewals included;
+- cookbooks;
+- gifts it buys (the buyer's referrer earns, never the recipient's);
+
+all in the account's **first year**, counted from the first of these it bought. After that it earns
+nothing (Amelia, 2026-12-26; before that, plans stopped at 12 months and cookbooks and gifts never
+did). A yearly plan renews as the year ends, so it earns once.
 
 Commission is a percentage of what was actually paid, after tax: `price × (1 − tax_percentage)`,
 both from RevenueCat's webhook. `price` is already in USD, so there is no currency conversion.
@@ -118,11 +122,14 @@ a per-partner setting.
 ### 2. Affiliates and rates
 
 - The `affiliate` block of `products/recipePrinter/partners/{partnerUid}` (section 0):
-  `{status: "active" | "paused", rates: [{fromMs, proFirst, proRenewal, proRenewalMonths, cookbook, gift, withCode?}], payout: {method, handle}}`.
+  `{status: "active" | "paused", rates: [{fromMs, proFirst, proRenewal, cookbook, gift, withCode?, windowMonths}], payout: {method, handle}}`.
   `affiliate: null` means the partner earns no commission.
 - `products/recipePrinter/affiliateCodes/{CODE}` → `{affiliateId}`, one document read per lookup.
   It covers both the link code and any discount codes.
-- A default rate table in code, so a partner only needs rates of their own if negotiated.
+- A default rate table in code (40% of everything since 2026-12-26), saved on each partner when
+  they start earning. The terms guarantee a partner their rate for their first 12 months, so
+  lowering the default changes only who joins later. A partner with no saved rates follows the
+  default: give them some before lowering it.
 - Rates carry start dates. **Each commission saves the rate it used**, so a new deal never changes
   past earnings.
 - `withCode` is an optional per-partner rate for sales made with their discount code. That's for
@@ -139,7 +146,7 @@ Amelia still sends the invites, so she chooses who's in. She no longer makes lin
   name). They can change it once; the first keeps crediting them.
 - **Gift invite:** nothing about earning on `/welcome`. Their avatar menu has **Share and earn**
   (`recipePrinterCanJoin` on the user doc), which opens `/partner`: what it is, a name for their link,
-  and the partner terms. Joining makes them a partner at the default 20% and keeps their free things.
+  and the partner terms. Joining makes them a partner at the default 40% and keeps their free things.
 - **A partner with no link** (claimed before this): **Create your referral link** on `/partner`.
 - **Paused by Amelia:** can't make a link or join again.
 - Rules: CookPilot `recipePrinterPartnerLinkRules.ts`; transactions: `recipePrinterPartnerLink.ts`.
@@ -158,7 +165,7 @@ Amelia still sends the invites, so she chooses who's in. She no longer makes lin
 - **A Firestore `onDocumentCreated` trigger** on `affiliateEvents` does the work, with retries on:
   1. Skip if sandbox (reuse `RECIPEPRINTER_ACCEPT_SANDBOX_EVENTS`) or the account has no
      attribution.
-  2. Purchase or renewal: find the rate in force at purchase time, check the renewal window, and
+  2. Purchase or renewal: find the rate in force at purchase time, check the first-year window, and
      write `affiliateCommissions/{event.id}` with
      `{affiliateId, uid, eventType, productId, kind, transactionId, priceUsd, taxPct, baseUsd, ratePct, amountUsd, purchasedAtMs, code?, voided: false, payoutId: null}`.
   3. Refund: **only** `CANCELLATION` with `cancel_reason == "CUSTOMER_SUPPORT"`. A plain
@@ -238,11 +245,11 @@ in the Stripe Dashboard: a few clicks, no forms to collect.
   RevenueCat redelivers (every other step is safe to repeat).
 - Sandbox events are kept only when `RECIPEPRINTER_ACCEPT_SANDBOX_EVENTS` is on, the same switch as
   the rest of the webhook.
-- Amounts are whole cents. `affiliateAttribution.proStartMs` holds the first paid Pro charge, where
-  the 12-month renewal window starts. A paused partner earns nothing while paused.
+- Amounts are whole cents. `affiliateAttribution.firstPaidMs` holds the first purchase that
+  earned, where the first year starts (`proStartMs`, from a plan only, before 2026-12-26). A paused partner earns nothing while paused.
 - A referral claimed after its purchase (a typed code) credits that purchase: the claim re-runs the
   account's events from the last two hours. Both orders are idempotent.
-- Each event doc keeps an `outcome` (commission, not_referred, renewal_window_over, refund_voided...)
+- Each event doc keeps an `outcome` (commission, not_referred, window_over, refund_voided...)
   for looking back.
 - `/partner` shows cooks sent, on hold, ready to pay and paid so far.
 
@@ -309,8 +316,8 @@ and the "first referral can't be replaced" claim.
 
 ## Decisions (Amelia, 2026-12-04)
 
-- Default commission: **20%** of what was paid **after tax** (not after store fees).
-- Pro renewals earn for **12 months**.
+- Default commission: ~~20%~~ **40%** (2026-12-26, guaranteed for a partner's first year) of what was paid **after tax** (not after store fees).
+- ~~Pro renewals earn for 12 months.~~ An account earns for its **first year**, everything included (2026-12-26).
 - A free account that signed up before the click **can** be claimed, as long as it never bought
   anything.
 - Cookbook counts are a **lifetime total**. Pro options: lifetime, N months, none.
