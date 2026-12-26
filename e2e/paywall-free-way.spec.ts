@@ -62,6 +62,41 @@ test("a Pro card size stops Print, and the free way prints on the next press", a
   await expect(proDialog(page)).toHaveCount(0);
 });
 
+test("a Pro theme on 4×6 cards clears in one go, with no second paywall", async ({ page }) => {
+  await openDeck(page, "card-6x4");
+  // Picked here: a locked theme in the link opens as a free one.
+  await page.locator(".recipe-template-option--bistro").click();
+  await expect(page.locator(".recipe-template-option--bistro")).toHaveAttribute("aria-pressed", "true");
+  await printButton(page).click();
+  await proDialog(page).locator('[data-free-way="revert"]').click();
+  await expect(proDialog(page)).toHaveCount(0);
+  await expect(page.locator(".recipe-print-shell--measuring")).toHaveCount(0);
+  await printButton(page).click();
+  await expect.poll(() => printCalls(page)).toBe(1);
+  await expect(proDialog(page)).toHaveCount(0);
+});
+
+test("on a phone, choosing a free theme shows the themes, and the next press prints", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openDeck(page, "letter");
+  const themes = page.locator(".recipe-design-panel.is-mobile-open");
+  await page.locator(".recipe-mobile-toolbar__btn").filter({ hasText: "Theme" }).click();
+  await themes.locator(".recipe-template-option--bistro").click();
+  await themes.getByRole("button", { name: "Close recipe design" }).click();
+  await expect(themes).toHaveCount(0);
+  await printButton(page).click();
+  await proDialog(page).locator('[data-free-way="revert"]').click();
+  await expect(themes.locator(".recipe-template-option--document")).toHaveAttribute("aria-pressed", "true");
+  // The sheet stays open to try themes; closed, the next press prints.
+  await themes.locator(".recipe-template-option--document").click();
+  await themes.getByRole("button", { name: "Close recipe design" }).click();
+  await expect(themes).toHaveCount(0);
+  await expect(page.locator(".recipe-print-shell--measuring")).toHaveCount(0);
+  await printButton(page).click();
+  await expect.poll(() => printCalls(page)).toBe(1);
+  await expect(proDialog(page)).toHaveCount(0);
+});
+
 test("Add more's Change recipe swaps the recipe instead of adding one", async ({ page }) => {
   await openDeck(page, "letter");
   await page.getByRole("button", { name: /^Add more\b/ }).filter({ visible: true }).first().click();
@@ -127,4 +162,34 @@ test("several recipes stop Print, and one prints on its own while the job stays 
   const text = await savedProjectText(request, uid, kept!);
   expect(text).toContain(recipe.title);
   expect(text).toContain(second.title);
+});
+
+test("a link with several recipes: a look at the plans, or a reload there, loses nothing", async ({ page }) => {
+  await page.addInitScript(
+    ({ base }) => {
+      if (sessionStorage.getItem("seeded")) return;
+      sessionStorage.setItem("seeded", "1");
+      const recipes = ["Soup", "Bread", "Pie"].map((title) => ({ ...base, title }));
+      sessionStorage.setItem("recipeprinter:queue:v1", JSON.stringify([{ id: "found-1", method: "url", source: "https://example.com/roundup", status: "parsing", title: "Roundup" }]));
+      sessionStorage.setItem("recipeprinter:print-job:current:v1", JSON.stringify({ ids: ["found-1"] }));
+      sessionStorage.setItem("recipeprinter:recipe-choice:v1", JSON.stringify({ itemId: "found-1", source: "url", recipes, metered: false }));
+    },
+    { base: recipe },
+  );
+  await page.goto("/print?ids=found-1&size=letter&template=document");
+  const picker = page.getByRole("dialog").filter({ hasText: "Pie" });
+  const lookAtPlans = async () => {
+    await picker.getByRole("button", { name: /^Get all/ }).click();
+    await expect(proDialog(page)).toBeVisible();
+  };
+  await picker.getByText("Pie", { exact: true }).click();
+  await lookAtPlans();
+  await page.reload();
+  await lookAtPlans();
+  await proDialog(page).locator('[data-free-way="add_one"]').click();
+  await expect(proDialog(page)).toHaveCount(0);
+  await expect(picker.getByText("Soup", { exact: true })).toBeVisible();
+  await picker.getByRole("button", { name: "Add recipe" }).click();
+  await expect(page.locator("#recipe-page-deck .recipe-card")).toHaveCount(1);
+  await expect(page.locator("#recipe-page-deck .recipe-card")).toContainText("Pie");
 });

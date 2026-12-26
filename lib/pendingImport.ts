@@ -86,6 +86,22 @@ function isFileList(value: unknown): value is File[] {
 }
 
 /**
+ * The same file, no longer resting on its IndexedDB record. In Safari a stored
+ * `File` can turn unreadable when its record is deleted, unless its bytes were
+ * read first: that failed 11 of 71 iPhone photo imports started on the home
+ * page or a landing page (December 2026), while the first page's own copy of
+ * the photo, still in memory, hid it the rest of the time.
+ */
+async function readIntoMemory(file: File): Promise<File> {
+  try {
+    return new File([await file.arrayBuffer()], file.name, { type: file.type, lastModified: file.lastModified });
+  } catch {
+    // Already unreadable: the import says so, as it does for any such photo.
+    return file;
+  }
+}
+
+/**
  * The payload storage refused, waiting for /print in this document. Set only by
  * `stashPendingImport`, and consumed by `takePendingImport` like a stored one.
  */
@@ -134,9 +150,13 @@ export async function takePendingImport(): Promise<PendingImport | null> {
   if (!descriptor) return null;
 
   if (descriptor.kind === "images") {
-    const stored = await pendingImages.take<string[] | File[]>(IDB_IMAGES_KEY);
+    // Read once by whoever removed the descriptor above, so nothing else can be
+    // handed the same photos before they're deleted.
+    const stored = await pendingImages.get<string[] | File[]>(IDB_IMAGES_KEY);
+    const files = isFileList(stored) ? await Promise.all(stored.map(readIntoMemory)) : null;
+    void pendingImages.remove(IDB_IMAGES_KEY);
+    if (files) return { kind: "imageFiles", files, label: descriptor.label };
     if (!stored || stored.length === 0) return null;
-    if (isFileList(stored)) return { kind: "imageFiles", files: stored, label: descriptor.label };
     return { kind: "images", images: stored as string[], label: descriptor.label };
   }
 

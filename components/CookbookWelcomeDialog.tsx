@@ -9,6 +9,7 @@ import type { CoverConfig } from "@/types/recipe";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { track } from "@/lib/analytics";
 import { STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
+import { STUDIO_BENEFITS } from "@/lib/planBenefits";
 
 interface TourStep {
   title: string;
@@ -77,13 +78,8 @@ export interface StudioWelcome {
   getStudio: () => void;
 }
 
-/** On the price step for a Studio member: what the plan they have gives
-    them, line by line (Amelia, 2026-12-14), where a pitch has the price. */
-const STUDIO_MEMBER_HAS = [
-  "Unlimited recipe imports",
-  "Full cookbook designer",
-  "Unlimited print-ready PDF downloads",
-] as const;
+/** On the price step for a Studio member, under what the plan they have gives
+    them (Amelia, 2026-12-14), where a pitch has the price. */
 const STUDIO_MEMBER_PRINT = "Print at home, at a local print shop, or through Lulu or Blurb.";
 const STUDIO_INCLUDES = "Full cookbook designer, unlimited recipe imports and all Pro benefits.";
 
@@ -199,7 +195,7 @@ export function CookbookWelcomeDialog({
         <>
           <div className="cookbook-tour__unlocked">
             <ul>
-              {STUDIO_MEMBER_HAS.map((line) => (
+              {STUDIO_BENEFITS.map((line) => (
                 <li key={line}>
                   <CheckIcon size={ICON_SIZE.xs} className="mt-[4px] shrink-0" aria-hidden />
                   <span>{line}</span>

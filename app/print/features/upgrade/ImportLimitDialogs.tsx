@@ -37,7 +37,7 @@ export interface ImportLimitDialogsProps {
 
 export function ImportLimitDialogs({ recipeChoiceAnchorPresent, recipeChoiceLimit, recipeChoiceCounts, showProUpgradeDialog, cookbookMode, cookbookPrice, cookbookOffer, cookbookFullPrice, cookbookPurchaseBusy, deckMobile, addChosen, purchaseCookbookAndContinue, openProUpgradeDialog, bookCapDialog, setBookCapDialog, setAddAfterBookBought }: ImportLimitDialogsProps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
-  const { recipeChoice, settleRecipeChoice } = useRecipeChoiceStore();
+  const { recipeChoice, holdRecipeChoice, settleRecipeChoice } = useRecipeChoiceStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const queue = useQueueStore();
   return (
@@ -69,7 +69,9 @@ export function ImportLimitDialogs({ recipeChoiceAnchorPresent, recipeChoiceLimi
               queue.addChosenRecipes(recipeChoice, []);
               settleRecipeChoice(recipeChoice.itemId);
             }}
-            onGetAll={() => {
+            onGetAll={(picked) => {
+              // Still ticked if they come back without buying.
+              holdRecipeChoice({ ...recipeChoice, picked });
               if (cookbookMode) {
                 // Bought, the book has no cap and the effect adds them all.
                 void purchaseCookbookAndContinue(() => {});

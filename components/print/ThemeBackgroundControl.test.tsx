@@ -16,7 +16,7 @@ function renderPanel(template: RecipePrintTemplate) {
   render(
     <ThemeCustomizePanel
       cookbook={false}
-      proMarked={false}
+      proChanged={[]}
       photosShown={false}
       fontScale={1}
       setFontScale={() => {}}
@@ -40,8 +40,6 @@ function renderPanel(template: RecipePrintTemplate) {
       textFont={null}
       setTextFont={() => {}}
       template={template}
-      customized={false}
-      onReset={() => {}}
       onBack={() => {}}
     />,
   );

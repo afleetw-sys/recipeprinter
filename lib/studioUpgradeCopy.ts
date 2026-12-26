@@ -7,13 +7,7 @@
  * review): titles, benefit lines and the picture.
  */
 import type { ProUpgradeCopy } from "@/lib/proUpgradeCopy";
-import {
-  PLAN_ADDS_HEADING,
-  STUDIO_BENEFITS,
-  STUDIO_DESIGN_TOOLS_BENEFIT,
-  STUDIO_DESIGNER_BENEFIT,
-  STUDIO_DOWNLOAD_BENEFIT,
-} from "@/lib/planBenefits";
+import { STUDIO_BENEFITS, STUDIO_DESIGN_BENEFIT, STUDIO_DOWNLOAD_BENEFIT, studioBenefits } from "@/lib/planBenefits";
 
 /** What opened a Studio dialog. The page passes these as the upgrade trigger,
     so `paywall_viewed` names them like every other trigger. */
@@ -41,9 +35,9 @@ export function planForTrigger(trigger: string): "pro" | "studio" {
   return isStudioTrigger(trigger) ? "studio" : "pro";
 }
 
-/** Each Studio paywall's title, and the lines of Studio's list (lib/planBenefits)
-    the title already says, which its list then leaves out. */
-const DESIGN_LEAD = [STUDIO_DESIGNER_BENEFIT, STUDIO_DESIGN_TOOLS_BENEFIT];
+/** Each Studio paywall's title, and the line of Studio's list
+    (lib/planBenefits) that goes first there. */
+const DESIGN_LEAD = [STUDIO_DESIGN_BENEFIT];
 /** The button says what happens next, for what opened it (Amelia, 2026-12-11). */
 const LEAD_BY_TRIGGER: Record<StudioTrigger, { title: string; lead: string[]; cta: string }> = {
   studio_cover: { title: "Design your cover with Studio", lead: DESIGN_LEAD, cta: "Get Studio and design your cover" },
@@ -114,7 +108,6 @@ export const BOOK_OR_STUDIO_CARDS = {
     cta: "Buy cookbook",
   },
   studio: {
-    benefits: ["Unlimited cookbooks and PDF downloads", "Full cookbook designer", "All Pro benefits, including unlimited imports"],
     note: "Cancel anytime. Access continues through your paid period.",
   },
 } as const;
@@ -165,18 +158,15 @@ export function studioUpgradeCopy(trigger: StudioTrigger): ProUpgradeCopy {
   const { title, lead, cta } = LEAD_BY_TRIGGER[trigger];
   return {
     title,
-    benefits: STUDIO_BENEFITS,
-    // The title already says the one that opened it.
-    highlights: STUDIO_BENEFITS.filter((benefit) => !lead.includes(benefit)),
+    benefits: [...STUDIO_BENEFITS],
+    highlights: [...STUDIO_BENEFITS],
+    studioLed: studioBenefits(...lead),
     ctaLabel: cta,
-    listHeading: lead.length ? "You'll also get" : "Studio includes",
+    listHeading: "Studio includes",
     images: [STUDIO_IMAGE],
   };
 }
 
-/** Over Studio's additions (lib/planBenefits STUDIO_ADDS) in a dialog that
-    opened on Pro and then had Studio chosen (lib/upgradeOffer.ts). */
-export const STUDIO_ADDS_HEADING = PLAN_ADDS_HEADING.studio;
 export const STUDIO_PICTURE = STUDIO_IMAGE;
 
 /** The words for a door with no one feature behind it, once Studio is live:

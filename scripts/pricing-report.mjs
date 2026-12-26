@@ -70,11 +70,13 @@ console.log("\n## Funnel by plan (people)\n");
 // before Studio launched, Studio alone for a cookbook trigger or for someone
 // already on Pro, both otherwise. Off for a partner customer's Add more (Pro
 // alone), which events don't mark.
+// UTC said out loud: PostHog reads a bare time in the project's own zone (ET),
+// which put the launch five hours late.
 const STUDIO_LAUNCH = "2026-12-12 05:00:00";
 const STUDIO_TRIGGER_LIST = "'studio_cover', 'studio_chapters', 'studio_layout', 'studio_download', 'studio_large_book', 'studio_general'";
 const OFFERED = `multiIf(
   p.offered != '', p.offered,
-  p.timestamp < toDateTime('${STUDIO_LAUNCH}'), 'pro',
+  p.timestamp < toDateTime('${STUDIO_LAUNCH}', 'UTC'), 'pro',
   p.trigger in (${STUDIO_TRIGGER_LIST}), 'studio',
   m.first_pro > toDateTime('2000-01-01') and m.first_pro < p.timestamp, 'studio',
   'both')`;

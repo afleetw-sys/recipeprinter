@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { CookbookStartButton } from "@/components/seo/CookbookStartButton";
 import { BookIcon, CheckIcon, CrownIcon, ICON_SIZE, LinkIcon } from "@/components/icons";
+import { PartnerLinkForm } from "@/components/PartnerLinkForm";
 import type { PartnerMe } from "@/lib/partner";
 
 type Partner = Extract<PartnerMe, { partner: true }>;
@@ -90,7 +91,7 @@ function CopyRow({ label, value, display }: { label: string; value: string; disp
   const [copied, setCopied] = useState(false);
   return (
     <div className="flex items-center gap-cp-2 rounded-lg border border-line bg-page px-cp-3 py-cp-2">
-      <span className="min-w-0 flex-1 truncate text-cp-body font-semibold text-ink" title={display}>
+      <span className="min-w-0 flex-1 text-cp-body font-semibold text-ink [overflow-wrap:anywhere]">
         {display}
       </span>
       <button
@@ -120,7 +121,16 @@ function CopyRow({ label, value, display }: { label: string; value: string; disp
  * what their deal includes. Earnings come from CookPilot's commissions
  * (docs/affiliate-program-plan.md).
  */
-export function PartnerDashboard({ partner, welcome }: { partner: Partner; welcome: boolean }) {
+export function PartnerDashboard({
+  partner,
+  welcome,
+  onLinkSaved,
+}: {
+  partner: Partner;
+  welcome: boolean;
+  onLinkSaved: () => Promise<void>;
+}) {
+  const [changing, setChanging] = useState(false);
   const link = partner.referralLink ? `https://www.recipeprinter.com/p/${partner.referralLink.toLowerCase()}` : null;
   const rows = dealRows(partner);
   return (
@@ -132,7 +142,22 @@ export function PartnerDashboard({ partner, welcome }: { partner: Partner; welco
         </h1>
       </div>
 
-      {partner.referrals && <Referrals referrals={partner.referrals} />}
+      {!link && partner.linkOffer && (
+        <section className="rounded-xl border border-line bg-card p-cp-4 sm:p-cp-5">
+          <h2 className="text-cp-body font-extrabold text-ink">Create your referral link</h2>
+          <p className="mt-1 text-cp-small text-ink-soft leading-relaxed">
+            Cooks who sign up through it are credited to you.
+          </p>
+          <div className="mt-cp-4">
+            <PartnerLinkForm
+              suggested={partner.linkOffer.suggested}
+              hint="Pick a name you'll keep. It can't be changed later."
+              action="Create link"
+              onSaved={onLinkSaved}
+            />
+          </div>
+        </section>
+      )}
 
       {(link || partner.discountCodes.length > 0) && (
         <section className="rounded-xl border border-line bg-card p-cp-4 sm:p-cp-5">
@@ -148,6 +173,33 @@ export function PartnerDashboard({ partner, welcome }: { partner: Partner; welco
               <div className="mt-cp-3">
                 <CopyRow label="referral link" value={link} display={link.replace("https://www.", "")} />
               </div>
+              {partner.canChangeLink &&
+                (changing ? (
+                  <div className="mt-cp-4">
+                    <PartnerLinkForm
+                      label="New link"
+                      suggested={null}
+                      hint="You can change it once. Your first link keeps working too."
+                      action="Save"
+                      onSaved={async () => {
+                        await onLinkSaved();
+                        setChanging(false);
+                      }}
+                      onCancel={() => setChanging(false)}
+                    />
+                  </div>
+                ) : (
+                  <p className="mt-cp-3 text-cp-small text-ink-soft">
+                    Want a different name?{" "}
+                    <button
+                      type="button"
+                      className="font-semibold text-brand-ink hover:underline"
+                      onClick={() => setChanging(true)}
+                    >
+                      Change your link
+                    </button>
+                  </p>
+                ))}
             </>
           )}
           {partner.discountCodes.length > 0 && (
@@ -170,6 +222,8 @@ export function PartnerDashboard({ partner, welcome }: { partner: Partner; welco
           )}
         </section>
       )}
+
+      {partner.referrals && <Referrals referrals={partner.referrals} />}
 
       <Included rows={rows} />
       <NextSteps />
@@ -219,7 +273,8 @@ function NextSteps() {
 
 /**
  * A gift's page (/welcome): what they were given, and nothing about partnering. Gifts are for
- * people offered free use with nothing expected back, so no link, codes or earnings.
+ * people offered free use with nothing expected back, so no link, codes or earnings. Joining is in
+ * their menu (Share and earn), never here.
  */
 export function GiftDashboard({ partner }: { partner: Partner }) {
   return (

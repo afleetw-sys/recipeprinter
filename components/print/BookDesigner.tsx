@@ -7,14 +7,7 @@ import { CheckIcon, ICON_SIZE, XIcon } from "@/components/icons";
 import { ProBadge } from "@/components/ProBadge";
 import { useStudioAccess } from "@/components/print/StudioFieldGate";
 import { COOKBOOK_DEMO } from "@/lib/cookbookDemo";
-
-const DESIGNER_PARTS = [
-  "Custom covers",
-  "Chapters and table of contents",
-  "Custom pages and layouts",
-  "Print-ready PDF downloads",
-  "Unlimited recipe imports",
-];
+import { STUDIO_BENEFITS } from "@/lib/planBenefits";
 
 /**
  * What Studio adds to a book (Amelia, 2026-12-11): a book without Studio
@@ -40,7 +33,7 @@ export function BookDesignerIntro({ className = "" }: { className?: string }) {
       </h2>
       <p className="book-designer__lede">Turn your recipe collection into a finished cookbook with Studio.</p>
       <ul className="book-designer__parts">
-        {DESIGNER_PARTS.map((part) => (
+        {STUDIO_BENEFITS.map((part) => (
           <li key={part}>
             <CheckIcon size={ICON_SIZE.sm} />
             {part}

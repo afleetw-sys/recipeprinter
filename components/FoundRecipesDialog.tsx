@@ -92,16 +92,19 @@ export function FoundRecipesDialog({
   phone?: boolean;
   onAdd: (recipes: Recipe[]) => void;
   onCancel: () => void;
-  /** Pro on the free plan, buying the book in a cookbook. */
-  onGetAll: () => void;
+  /** Pro on the free plan, buying the book in a cookbook. Given what's ticked,
+      to come back to (`RecipeChoice.picked`). */
+  onGetAll: (picked: number[]) => void;
 }) {
   const { label: local } = useVisitorPrices();
   const summaries = useMemo(() => choice.recipes.map(summaryOf), [choice.recipes]);
   const count = choice.recipes.length;
   const fits = limit === null ? count : Math.min(limit, count);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(
-    () => new Set(summaries.slice(0, fits).map((summary) => summary.queueId)),
-  );
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => {
+    const before = (choice.picked ?? []).filter((index) => index in summaries).slice(0, fits);
+    return new Set(before.length ? before.map(String) : summaries.slice(0, fits).map((summary) => summary.queueId));
+  });
+  const getAll = () => onGetAll(choice.recipes.flatMap((_, index) => (selectedIds.has(String(index)) ? [index] : [])));
   const [queryText, setQueryText] = useState("");
   // Mounted closed, then opened, so the sheet slides up like the phone's
   // other sheets instead of appearing in place.
@@ -262,7 +265,7 @@ export function FoundRecipesDialog({
             </button>
             {/* Secondary, stacked under Add: below it, the two read as first
                 and second choice rather than competing side by side. */}
-            <button type="button" className="btn btn-secondary" disabled={busy} onClick={onGetAll}>
+            <button type="button" className="btn btn-secondary" disabled={busy} onClick={getAll}>
               {busy ? (
                 <SpinnerIcon size={ICON_SIZE.md} />
               ) : (
@@ -306,7 +309,7 @@ export function FoundRecipesDialog({
         <>
         {nothingNote}
         <div className="import-source-commit flex justify-end gap-cp-2">
-          <button type="button" className="btn btn-secondary" disabled={busy} onClick={onGetAll}>
+          <button type="button" className="btn btn-secondary" disabled={busy} onClick={getAll}>
             {busy ? (
               <SpinnerIcon size={ICON_SIZE.md} />
             ) : (

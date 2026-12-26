@@ -233,6 +233,10 @@ for (const [file, limit] of spacingLiteralLimits) {
   for (const { text } of sources) {
     for (const match of text.matchAll(/(--[\w-]+)\s*:/g)) defined.add(match[1]);
   }
+  // The font names (generated; see app/fonts/README.md).
+  for (const match of fs.readFileSync(path.join(root, "app/fonts/more-letters.css"), "utf8").matchAll(/(--font-[\w-]+):/g)) {
+    defined.add(match[1]);
+  }
   for (const directory of ["app", "components", "lib"]) {
     for (const file of walk(path.join(root, directory)).filter((n) => /\.tsx?$/.test(n))) {
       const text = fs.readFileSync(file, "utf8");

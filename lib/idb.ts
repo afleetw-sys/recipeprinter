@@ -48,10 +48,9 @@ export interface IdbStore {
    * same reason: a photo that came back is a photo we can show.
    */
   getMany<T>(keys: readonly string[]): Promise<Map<string, T>>;
-  /** Read and delete in ONE transaction, so a value can't be handed out twice. */
-  take<T>(key: string): Promise<T | null>;
-  /** Best-effort delete. Resolves either way — a leftover costs disk, not
-      correctness. */
+  /** Best-effort delete. Read a stored File's bytes before deleting it: Safari
+      can lose them with the record (lib/pendingImport). Resolves
+      either way: a leftover costs disk, not correctness. */
   remove(key: string): Promise<void>;
   /** Every key held, or none if unreadable. */
   keys(): Promise<string[]>;
@@ -171,28 +170,6 @@ export function idbStore(name: string, version: number, storeName: string): IdbS
             tx.onabort = () => resolve(found);
           } catch {
             resolve(found);
-          }
-        }),
-      );
-    },
-
-    take<T>(key: string) {
-      return withDb<T | null>(null, (db) =>
-        new Promise<T | null>((resolve) => {
-          try {
-            // One readwrite transaction for both halves: a reader that got the
-            // value must be the only reader that ever does.
-            const tx = db.transaction(storeName, "readwrite");
-            const store = tx.objectStore(storeName);
-            const getReq = store.get(key);
-            getReq.onsuccess = () => {
-              const value = (getReq.result as T) ?? null;
-              store.delete(key);
-              resolve(value);
-            };
-            getReq.onerror = () => resolve(null);
-          } catch {
-            resolve(null);
           }
         }),
       );

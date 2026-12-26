@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PlanId, Place } from "@/lib/access/plans";
-import { headerUpgradeShown, paywallOffer, plansOnOffer, upgradeOfferFor } from "@/lib/upgradeOffer";
+import { headerUpgradeShown, openingCycles, paywallOffer, plansOnOffer, upgradeOfferFor } from "@/lib/upgradeOffer";
 
 const PLANS: PlanId[] = ["free", "pro", "studio"];
 const BOUGHT: Place = { kind: "book", bought: true };
@@ -66,5 +66,35 @@ describe("paywallOffer", () => {
     // A Pro member is only ever sold Studio, so never counts in Pro's funnel.
     expect(paywallOffer(upgradeOfferFor("topbar_button", "pro")!)).toEqual({ offered: "studio", start: "studio" });
     expect(paywallOffer(upgradeOfferFor("topbar_button", "free")!)).toEqual({ offered: "both", start: "pro" });
+  });
+});
+
+// Pro opens yearly on cards; everything a cookbook opens stays monthly
+// (Amelia, 2026-12-24).
+describe("openingCycles", () => {
+  const cycles = (trigger: string, inBook = false) => openingCycles(upgradeOfferFor(trigger, "free", inBook)!);
+
+  it("opens Pro by the year at every door outside a cookbook", () => {
+    for (const trigger of ["print_button", "download_button", "add_more_recipes", "import_limit", "remove_branding", "image_import_limit"]) {
+      // Studio is a line under Pro there, at its monthly price.
+      expect(cycles(trigger), trigger).toEqual({ pro: "annual", studio: "monthly" });
+    }
+    // One switch sets both cards.
+    for (const trigger of ["topbar_button", "account_menu"]) expect(cycles(trigger), trigger).toEqual({ pro: "annual", studio: "annual" });
+  });
+
+  it("keeps every cookbook door by the month", () => {
+    for (const trigger of ["studio_cover", "studio_download", "studio_general", "topbar_button_cookbook"]) {
+      expect(cycles(trigger), trigger).toEqual({ pro: "monthly", studio: "monthly" });
+    }
+    for (const trigger of ["topbar_button", "import_limit", "print_button"]) {
+      expect(cycles(trigger, true), trigger).toEqual({ pro: "monthly", studio: "monthly" });
+    }
+  });
+
+  it("keeps a period already picked elsewhere", () => {
+    for (const chosen of ["monthly", "annual"] as const) {
+      expect(openingCycles(upgradeOfferFor("topbar_button", "free")!, chosen)).toEqual({ pro: chosen, studio: chosen });
+    }
   });
 });

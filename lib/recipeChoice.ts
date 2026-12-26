@@ -47,6 +47,10 @@ export interface RecipeChoice {
       here because the page's own record of the swap doesn't survive the
       reload on the way to Pro. */
   replacesId?: string;
+  /** Which recipes were ticked when the cook went to look at the plans, by
+      place in `recipes`, so coming back (after a sign-in reload too) finds
+      them still ticked. Older releases ignore it. */
+  picked?: number[];
 }
 
 /**
@@ -96,6 +100,7 @@ export function readRecipeChoice(): RecipeChoice | null {
       ...(typeof parsed.importsLeft === "number" ? { importsLeft: parsed.importsLeft } : {}),
       ...(typeof parsed.dedupeInput === "string" ? { dedupeInput: parsed.dedupeInput } : {}),
       ...(typeof parsed.replacesId === "string" ? { replacesId: parsed.replacesId } : {}),
+      ...(Array.isArray(parsed.picked) ? { picked: parsed.picked.filter(Number.isInteger) } : {}),
     };
   } catch {
     return null;

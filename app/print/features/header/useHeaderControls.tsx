@@ -10,7 +10,7 @@ import { headerUpgradeShown, TOPBAR_IN_BOOK_TRIGGER } from "@/lib/upgradeOffer";
  * button. Moved out of the page unchanged; no effects.
  */
 import { SAVE_FAILURES, SAVE_STATUS_LABEL } from "@/components/AccountControl";
-import { projectDisplayTitle, signedOutProjectTitle } from "@/lib/project";
+import { datedCardsTitle, projectDisplayTitle, signedOutProjectTitle } from "@/lib/project";
 import { track } from "@/lib/analytics";
 import { CrownIcon, ICON_SIZE } from "@/components/icons";
 import { type FoldedSave, PrintMoreMenu } from "@/components/print/PrintMoreMenu";
@@ -158,7 +158,10 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
   }
   function projectName() {
     if (!cookPilotUser) return signedOutProjectTitle(projectMeta.meta);
-    return projectDisplayTitle(projectMeta.meta, items?.find((item) => item.recipe)?.recipe?.title);
+    return projectDisplayTitle(
+      projectMeta.meta,
+      datedCardsTitle(items ?? [], projectMeta.meta.cookbookMode) ?? items?.find((item) => item.recipe)?.recipe?.title,
+    );
   }
   function renameProject(name: string) {
     projectMeta.setProjectTitle(name);

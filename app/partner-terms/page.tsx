@@ -57,15 +57,20 @@ export default function PartnerTermsPage() {
       <LegalSection id="agreement" index={1} title="Agreement">
         <p>
           These Partner Terms are an agreement between you and {LEGAL_ENTITY} (&ldquo;we&rdquo; or
-          &ldquo;us&rdquo;), which runs RecipePrinter. They apply once you claim a partner invite, and
-          they sit alongside our{" "}
+          &ldquo;us&rdquo;), which runs RecipePrinter. They apply once you claim a partner invite, or
+          get a referral link from Share and earn in your account menu, and they sit alongside our{" "}
           <LegalInternalLink href="/terms">Terms of Service</LegalInternalLink> and{" "}
           <LegalInternalLink href="/privacy">Privacy Policy</LegalInternalLink>, which still cover
           your own use of RecipePrinter.
         </p>
         <p>
-          Your invite may come with free Pro, free cookbooks, a referral link, or discount codes. Your
-          partner page (Partner, in your account menu) always shows what yours includes.
+          You get a referral link, and your invite may also come with free Pro, free cookbooks, or
+          discount codes. Your partner page (Partner, in your account menu) always shows what yours
+          includes.
+        </p>
+        <p>
+          You can choose the name in your link. It can&apos;t be someone else&apos;s name or brand, or
+          suggest that you are RecipePrinter, and we may change one that does.
         </p>
         <p>You need to be at least 18 to be a partner.</p>
       </LegalSection>
@@ -99,15 +104,19 @@ export default function PartnerTermsPage() {
 
       <LegalSection id="earnings" index={3} title="What you earn">
         <p>
-          Unless your invite says otherwise, you earn 20% of what each account credited to you pays,
-          after tax:
+          Unless your invite says otherwise, you earn 40% of what each account credited to you pays
+          in its first year, after tax, for:
         </p>
         <LegalList>
-          <li>its first payment for a Pro or Studio plan;</li>
-          <li>its plan renewals for 12 months after that first payment;</li>
-          <li>every cookbook it buys; and</li>
-          <li>every gift it buys.</li>
+          <li>Pro and Studio plans, including renewals;</li>
+          <li>cookbooks; and</li>
+          <li>gifts it buys for someone else.</li>
         </LegalList>
+        <p>
+          The first year is the 12 months after an account&apos;s first purchase of any of these.
+          After that, what it buys doesn&apos;t earn a commission. A yearly plan is paid for once in
+          that time, so it earns once.
+        </p>
         <p>
           Other purchases, such as import packs, don&apos;t earn a commission. Neither does a free
           account or anything given away, because nothing was paid. If someone switches plans and part
@@ -209,8 +218,9 @@ export default function PartnerTermsPage() {
 
       <LegalSection id="changes" index={9} title="Changes to rates and these terms">
         <p>
-          We may change rates or these terms. We&apos;ll email you at least 14 days before a change
-          takes effect. A change never applies to what you&apos;ve already earned: each sale keeps the
+          We won&apos;t lower your rate in your first 12 months as a partner. After that we may change
+          it, and we may change these terms at any time. We&apos;ll email you at least 14 days before a
+          change takes effect. A change never applies to what you&apos;ve already earned: each sale keeps the
           rate it was made at.
         </p>
       </LegalSection>

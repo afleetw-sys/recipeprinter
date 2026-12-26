@@ -1,15 +1,18 @@
 import { describe, expect, test } from "vitest";
-import { IMAGE_IMPORTS_PER_HOUR_PRO } from "@/lib/imageImportQuota";
+import { IMAGE_IMPORTS_PER_HOUR_FREE, IMAGE_IMPORTS_PER_HOUR_PRO } from "@/lib/imageImportQuota";
 import {
   BASIC_BENEFITS,
   NO_BRANDING_BENEFIT,
   PRO_BENEFIT_BY_REASON,
   PRO_BENEFITS,
   PRO_DIALOG_BENEFITS,
-  STUDIO_DIALOG_BENEFITS,
+  proLedBenefits,
+  STUDIO_BENEFITS,
+  studioBenefits,
 } from "@/lib/planBenefits";
 import { formatImportReturnDate } from "@/lib/freeImports";
 import {
+  CUSTOMIZE_TRIGGER,
   IMAGE_IMPORT_LIMIT_TRIGGER,
   IMPORT_LIMIT_TRIGGER,
   MULTI_RECIPE_FOUND_TRIGGER,
@@ -82,10 +85,15 @@ describe("proUpgradeCopy", () => {
     // A photo the hourly limit stopped can come in as a link or text instead.
     expect(way([], IMAGE_IMPORT_LIMIT_TRIGGER, { anotherWay: true })).toBe("another_way");
     expect(way([], IMAGE_IMPORT_LIMIT_TRIGGER)).toBeUndefined();
-    // No free way around the monthly allowance, the branding or a voluntary upgrade.
-    for (const trigger of [IMPORT_LIMIT_TRIGGER, REMOVE_BRANDING_TRIGGER, "topbar_button", MULTI_RECIPE_FOUND_TRIGGER]) {
+    // The line stays on for free, unless something else in the job is Pro's.
+    expect(way([], REMOVE_BRANDING_TRIGGER)).toBe("keep_branding");
+    expect(way([], REMOVE_BRANDING_TRIGGER, { otherLocks: true })).toBeUndefined();
+    // No free way around the monthly allowance or a voluntary upgrade.
+    for (const trigger of [IMPORT_LIMIT_TRIGGER, "topbar_button"]) {
       expect(way([], trigger, { ...all, anotherWay: true })).toBeUndefined();
     }
+    // Several found on a link: one of them is always free to add.
+    expect(proUpgradeCopy([], MULTI_RECIPE_FOUND_TRIGGER, null, { count: 6, source: "url" }).freeWay?.kind).toBe("add_one");
     // With a free way the body doesn't also explain it.
     for (const reasons of [["theme"], ["multi_recipe"]] as ProLockReason[][]) {
       const trigger = reasons[0] === "multi_recipe" ? "add_more_recipes" : "print_button";
@@ -157,7 +165,7 @@ describe("planBenefits", () => {
   });
 });
 
-describe("why the dialog opened, under the shared headline", () => {
+describe("what a Pro-led dialog says under its title", () => {
   const usage = { limit: 10, nextFreeAt: new Date(2027, 0, 3).getTime() };
   const doors: Record<string, ReturnType<typeof proUpgradeCopy>> = {
     theme: proUpgradeCopy(["theme"], "print_button"),
@@ -174,24 +182,89 @@ describe("why the dialog opened, under the shared headline", () => {
     branding: proUpgradeCopy([], REMOVE_BRANDING_TRIGGER),
   };
 
-  test("every door with a cause says what upgrading lets them do, briefly", () => {
+  // Someone stopped at Print must be able to tell what they'd be paying for,
+  // and that printing itself is free: in words, or in the link that takes it.
+  test("every door says what is Pro's and what is still free, briefly", () => {
     for (const [door, copy] of Object.entries(doors)) {
-      // The import limit states what happened instead (Amelia, 2026-12-21):
-      // "You've used all 10 free imports. Your free imports reset Jan 9."
-      if (door === "import_limit") continue;
-      expect(copy.context, door).toMatch(/^Upgrade to /);
-      expect(copy.context!.length, door).toBeLessThanOrEqual(70);
-      expect(copy.context, door).not.toMatch(/\bGet\b|—/);
+      const line = `${copy.context} ${copy.freeWay?.sentence ?? copy.freeNote ?? ""}`;
+      expect(line, door).toMatch(/\bfree\b/);
+      if (door !== "import_limit") expect(copy.context, door).toMatch(/\bPro\b/);
+      expect(line.length, door).toBeLessThanOrEqual(110);
+      expect(line, door).not.toMatch(/—|undefined/);
+    }
+  });
+
+  // The free way finishes that line, in its own words rather than the label's "Or …".
+  test("every free way a card dialog can offer reads on its own there", () => {
+    const detail = { revertable: true, swappable: true, soloable: true, anotherWay: true, reusable: true, customized: ["text size"] };
+    const cases: [ProLockReason[], string][] = [
+      [["theme"], "print_button"],
+      [["card_size"], "print_button"],
+      [["font_size"], "download_button"],
+      [["theme", "card_size"], "print_button"],
+      [["card_size", "font_size"], "print_button"],
+      [["theme", "card_size", "font_size"], "download_button"],
+      [["multi_recipe"], "download_button"],
+      [["multi_recipe"], "add_more_recipes"],
+      [[], IMPORT_LIMIT_TRIGGER],
+      [[], IMAGE_IMPORT_LIMIT_TRIGGER],
+    ];
+    for (const [reasons, trigger] of cases) {
+      const { freeWay } = proUpgradeCopy(reasons, trigger, null, null, detail);
+      expect(freeWay?.sentence, `${trigger} ${reasons}`).toMatch(/^(?!Or\b)[A-Z]/);
     }
   });
 
   test("a limit's line gives its numbers, and a lock's says what the cook was doing", () => {
     expect(doors.import_limit.context).toContain(new Date(usage.nextFreeAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }));
-    expect(doors.image_limit.context).toContain(String(IMAGE_IMPORTS_PER_HOUR_PRO));
+    for (const cap of [IMAGE_IMPORTS_PER_HOUR_FREE, IMAGE_IMPORTS_PER_HOUR_PRO]) expect(doors.image_limit.context).toContain(String(cap));
+    for (const list of [doors.image_limit.proLed!, doors.image_limit.studioLed!]) expect(list[0]).toContain(String(IMAGE_IMPORTS_PER_HOUR_PRO));
     expect(doors.found.context).toContain("3");
-    expect(doors.customize_named.context).toContain("text size");
-    expect(doors.several_recipes_download.context).toMatch(/download/);
-    expect(doors.several_recipes.context).toMatch(/print/);
+    // However much they changed, one short heading (Amelia, 2026-12-24).
+    expect(doors.customize_named.title).toBe(doors.customize.title);
+    expect(doors.several_recipes_download.context).toMatch(/download/i);
+    expect(doors.several_recipes.context).toMatch(/print/i);
+  });
+
+  // They came for one thing and are sold all of Pro: theirs first, and 4×6
+  // cards always there by name (names alone show on a phone).
+  test("every door lists all of Pro, with what opened it first", () => {
+    // Its first line can be the door's own way of saying it; the rest can't go missing.
+    for (const [door, copy] of Object.entries(doors)) {
+      const missing = proLedBenefits().filter((line) => !copy.proLed!.includes(line));
+      expect(missing.length, door).toBeLessThanOrEqual(door.startsWith("several_recipes") ? 1 : 0);
+      expect(copy.proLed!.length, door).toBeGreaterThanOrEqual(proLedBenefits().length);
+      expect(copy.proLed!.some((line) => line.includes("4×6")), door).toBe(true);
+    }
+    const firstOf = (door: string) => doors[door].proLed![0];
+    expect(firstOf("card_size")).toContain("4×6");
+    expect(new Set(["card_size", "theme", "several_recipes", "import_limit"].map(firstOf)).size).toBe(4);
+    expect(firstOf("customize")).toBe(firstOf("theme"));
+    expect(firstOf("several_recipes_download")).toBe(firstOf("several_recipes"));
+  });
+
+  // One Studio list everywhere (lib/planBenefits): what opened the dialog
+  // first, then all of it, never the same line twice.
+  test("Studio's list is the shared one, led by what opened the dialog", () => {
+    for (const [door, copy] of Object.entries(doors)) {
+      const list = copy.studioLed!;
+      expect(list[0], door).toBe(copy.proLed![0]);
+      expect(list.slice(-STUDIO_BENEFITS.length), door).toEqual(STUDIO_BENEFITS);
+      expect(new Set(list).size, door).toBe(list.length);
+    }
+    // One of Studio's own lines moves up rather than being said again.
+    expect(studioBenefits(STUDIO_BENEFITS[2])).toHaveLength(STUDIO_BENEFITS.length);
+    expect(studioBenefits(STUDIO_BENEFITS[2])[0]).toBe(STUDIO_BENEFITS[2]);
+  });
+
+  test("the button says print or download only when that was asked for", () => {
+    for (const reasons of [["theme"], ["card_size"], ["font_size"], ["theme", "card_size"]] as ProLockReason[][]) {
+      expect(proUpgradeCopy(reasons, "print_button").ctaLabel).toMatch(/print/);
+      expect(proUpgradeCopy(reasons, "download_button").ctaLabel).toMatch(/download/);
+    }
+    expect(doors.branding.ctaLabel).not.toMatch(/print|download/);
+    // From the settings banner they were changing the design, not printing.
+    expect(proUpgradeCopy(["font_size"], CUSTOMIZE_TRIGGER).ctaLabel).not.toMatch(/print|download/);
   });
 
   test("a door no one thing opened has no line", () => {
@@ -209,7 +282,6 @@ describe("the import limit dialog leads with imports", () => {
     const atLimit = proUpgradeCopy([], IMPORT_LIMIT_TRIGGER, { limit: 10, nextFreeAt: null });
     expect(atLimit.proBenefits?.[0]).toBe(PRO_DIALOG_BENEFITS[2]);
     expect(new Set(atLimit.proBenefits)).toEqual(new Set(PRO_DIALOG_BENEFITS));
-    expect(atLimit.studioBenefits?.slice(1)).toEqual(STUDIO_DIALOG_BENEFITS.slice(1));
     for (const trigger of [IMAGE_IMPORT_LIMIT_TRIGGER, "print_button", "account_menu"]) {
       expect(proUpgradeCopy([], trigger).proBenefits).toBeUndefined();
     }

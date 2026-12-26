@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
+import { firestoreRunning } from "./account";
 import { expect, test } from "./guarded";
+import { startCookbook } from "./workspace";
 
 /**
  * On a computer an upgrade dialog's title uses its whole column (Amelia,
@@ -60,5 +62,19 @@ test("an upgrade dialog's title uses its column on a computer, and clears the cl
     const { lines, overlapsClose } = await titleLayout(page);
     if (viewport.oneLine) expect(lines, `${viewport.width}px wide`).toBe(1);
     expect(overlapsClose, `${viewport.width}px wide`).toBe(false);
+  }
+});
+
+// Two of Studio's titles ran under the close button on a phone, found
+// 2026-12-24: only a cookbook tool opens them, and their dialog kept no room.
+test("a cookbook tool's title clears the close button on a phone", async ({ page, request }) => {
+  test.skip(!(await firestoreRunning(request)), "needs the Firestore emulator, which needs Java");
+  await startCookbook(page, request);
+  await page.getByRole("button", { name: "More add options" }).click();
+  await page.getByRole("menuitem", { name: "Add chapter" }).click();
+  await expect(page.locator("#pro-upgrade-title")).toBeVisible();
+  for (const width of [390, 375]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect((await titleLayout(page)).overlapsClose, `${width}px wide`).toBe(false);
   }
 });

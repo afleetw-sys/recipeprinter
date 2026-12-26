@@ -72,8 +72,8 @@ export const TERMS_LAST_UPDATED = {
 } as const;
 
 export const PARTNER_TERMS_LAST_UPDATED = {
-  iso: "2026-12-23",
-  display: "December 23, 2026",
+  iso: "2026-12-26",
+  display: "December 26, 2026",
 } as const;
 
 /**

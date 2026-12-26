@@ -171,7 +171,7 @@ export default function AccountAvatarButton({
    * lib/projectCount for when it is re-read.
    */
   const projectCount = useProjectCount(user?.uid, open);
-  const showPartnerRow = usePartnerMenuRow(user?.uid, open);
+  const partnerRow = usePartnerMenuRow(user?.uid, open);
 
   /** Pressing the avatar opens the dropdown, signed in or not. */
   const pressAvatar = useCallback(() => setOpen((value) => !value), []);
@@ -406,11 +406,11 @@ export default function AccountAvatarButton({
             )}
           </ProjectsRow>
           )}
-          {/* Partners only (lib/partnerMenu.ts): their link, codes and deal. */}
-          {user && showPartnerRow && (
+          {/* Partners, and anyone given free access who could join (lib/partnerMenu.ts). */}
+          {user && partnerRow && (
             <Link href="/partner" className={ROW_CLASS} onClick={closeMenu}>
               <LinkIcon size={ICON_SIZE.md} className="shrink-0 text-ink-soft" />
-              Partner
+              {partnerRow === "partner" ? "Partner" : "Share and earn"}
             </Link>
           )}
           {/* Its own group: buying for someone else, not part of your account.
