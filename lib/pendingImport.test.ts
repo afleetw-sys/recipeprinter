@@ -162,3 +162,74 @@ describe("when storage refuses the stash", () => {
     }
   });
 });
+
+describe("photos read back from storage", () => {
+  // iPhones, December 2026: 11 of 71 photo imports started on the home page or
+  // a landing page failed as unreadable, and none of 470 started on /print.
+  // Reproduced in iPhone Safari 26.5 and WebKit 27.2: a File from IndexedDB
+  // can lose its bytes when its record is deleted, unless they were read
+  // first. The fake here is that browser.
+  function safariIndexedDB() {
+    const records = new Map<string, unknown>();
+    const deleted = new Set<File>();
+    const later = (request: { result: unknown; onsuccess?: () => void }) => queueMicrotask(() => request.onsuccess?.());
+    const stored = (value: unknown) =>
+      (value as File[]).map((file) => {
+        const copy = new File([file], file.name, { type: file.type });
+        const read = copy.arrayBuffer.bind(copy);
+        copy.arrayBuffer = async () => {
+          if (deleted.has(copy)) throw new DOMException("The I/O read operation failed.", "NotReadableError");
+          return read();
+        };
+        return copy;
+      });
+    const store = {
+      put: (value: unknown, key: string) => void records.set(key, stored(value)),
+      get: (key: string) => {
+        const request = { result: records.get(key) };
+        later(request);
+        return request;
+      },
+      delete: (key: string) => {
+        for (const file of (records.get(key) as File[] | undefined) ?? []) deleted.add(file);
+        records.delete(key);
+      },
+    };
+    const db = {
+      objectStoreNames: { contains: () => true },
+      close: () => {},
+      transaction: () => {
+        const tx: { oncomplete?: () => void; objectStore: () => typeof store } = { objectStore: () => store };
+        setTimeout(() => tx.oncomplete?.(), 0);
+        return tx;
+      },
+    };
+    const open = () => {
+      const request = { result: db };
+      later(request);
+      return request;
+    };
+    return { records, open };
+  }
+
+  it("can still be opened after storage lets them go", async () => {
+    const { records, open } = safariIndexedDB();
+    vi.stubGlobal("window", { sessionStorage: session, localStorage: new MemoryStorage(), indexedDB: { open } });
+    const files = [
+      new File([new Uint8Array([1, 2, 3])], "image.jpg", { type: "image/jpeg" }),
+      new File([new Uint8Array([4, 5])], "IMG_1.HEIC", { type: "" }),
+      new File([new Uint8Array([6])], "recipe.pdf", { type: "application/pdf" }),
+    ];
+    for (const batch of [files.slice(0, 1), files]) {
+      await stashPendingImport({ kind: "imageFiles", files: batch, label: "photos" });
+      const pending = await takePendingImport();
+      // Nothing lingers: the photos leave this browser's storage once collected.
+      await vi.waitFor(() => expect(records.size).toBe(0));
+      if (pending?.kind !== "imageFiles") throw new Error("the photos didn't arrive");
+      expect(pending.files.map((file) => [file.name, file.type])).toEqual(batch.map((file) => [file.name, file.type]));
+      for (const [i, file] of pending.files.entries()) {
+        expect(new Uint8Array(await file.arrayBuffer())).toEqual(new Uint8Array(await batch[i].arrayBuffer()));
+      }
+    }
+  });
+});
