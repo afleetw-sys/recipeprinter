@@ -15,7 +15,7 @@ import {
   proDeclineAskedOnDevice,
   proPaywallSeenBefore,
 } from "@/lib/proDeclineAsked";
-import { GENERIC_COPY, forBothPlans, IMPORT_LIMIT_TRIGGER, type ProDialogImage, type ProFreeWay } from "@/lib/proUpgradeCopy";
+import { GENERIC_COPY, forBothPlans, IMAGE_IMPORT_LIMIT_TRIGGER, IMPORT_LIMIT_TRIGGER, type ProDialogImage, type ProFreeWay } from "@/lib/proUpgradeCopy";
 import { PRO_DIALOG_BENEFITS, proLedBenefits, STUDIO_BENEFITS, type ProDialogBenefit } from "@/lib/planBenefits";
 import { ProDialogArt } from "@/components/ProDialogArt";
 import { ReasonQuestionDialog } from "@/components/ReasonQuestionDialog";
@@ -202,11 +202,12 @@ export function ProUpgradeDialog({
   );
   // Something Pro unlocks, outside a cookbook: Pro first, by the year or the
   // month (Amelia, 2026-12-24). `proLedPlans` says whether Studio is an equal
-  // beside it or a line under it that swaps the dialog over. Out of imports in
-  // a cookbook is the same dialog with Studio picked; a cookbook's other
-  // dialogs keep their own.
-  const importLimitInBook = trigger === IMPORT_LIMIT_TRIGGER && offer.start === "studio" && offer.plans.length > 1;
-  const proLed = (offer.start === "pro" || importLimitInBook) && !general && !onSwitchPlan;
+  // beside it or a line under it that swaps the dialog over. Out of imports, or
+  // of photos this hour, in a cookbook is the same dialog with Studio picked; a
+  // cookbook's other dialogs keep their own.
+  const limitInBook =
+    (trigger === IMPORT_LIMIT_TRIGGER || trigger === IMAGE_IMPORT_LIMIT_TRIGGER) && offer.start === "studio" && offer.plans.length > 1;
+  const proLed = (offer.start === "pro" || limitInBook) && !general && !onSwitchPlan;
   /** One billing period for both plans: picking a plan keeps it. */
   const onePeriod = !proLed || proLedPlans !== undefined;
   const [cycles, setCycles] = useState(() => {

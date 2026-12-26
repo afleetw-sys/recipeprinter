@@ -65,13 +65,13 @@ const getButtons = () => screen.getAllByRole("button").filter((button) => /^Get 
 /** Cookbook upgrades keep what they had when the card dialogs went back to
     Pro first (Amelia, 2026-12-24): Studio first, by the month. */
 describe("inside a cookbook, and at a cookbook tool", () => {
-  // The recipe cards' dialog, with Studio picked (Amelia, 2026-12-24).
-  test("out of imports is the recipe cards' dialog, opening on Studio", () => {
-    open(IMPORT_LIMIT_TRIGGER, { freeWay: true });
+  // The recipe cards' dialog, with Studio picked (Amelia, 2026-12-24 and 26).
+  test.each([IMPORT_LIMIT_TRIGGER, IMAGE_IMPORT_LIMIT_TRIGGER])("%s is the recipe cards' dialog, opening on Studio", (trigger) => {
+    open(trigger, { freeWay: true });
     const said = () => [screen.getByRole("heading").textContent, document.querySelector("[data-free-way]")!.closest("p")!.textContent, radios().map((radio) => radio.textContent)];
     const onCards = said();
     cleanup();
-    const { onChoose } = open(IMPORT_LIMIT_TRIGGER, { inBook: true, freeWay: true });
+    const { onChoose } = open(trigger, { inBook: true, freeWay: true });
     expect(said()).toEqual(onCards);
     expect(checked()).toHaveLength(1);
     expect(checked()[0].textContent).toContain("Studio");
