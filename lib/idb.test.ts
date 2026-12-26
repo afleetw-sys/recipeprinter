@@ -115,14 +115,14 @@ describe("idbStore", () => {
     expect(await idbStore("db", 1, "things").get("missing")).toBeNull();
   });
 
-  it("take hands the value over once, then it is gone", async () => {
+  it("removes a value for good", async () => {
     const fake = fakeIndexedDB();
     install(fake);
     const store = idbStore("db", 1, "things");
     await store.put("k", ["photo"]);
-    expect(await store.take<string[]>("k")).toEqual(["photo"]);
+    await store.remove("k");
     expect(fake.data.has("k")).toBe(false);
-    expect(await store.take<string[]>("k")).toBeNull();
+    expect(await store.get<string[]>("k")).toBeNull();
   });
 
   it("getMany reads a whole set in one open", async () => {
@@ -200,7 +200,6 @@ describe("idbStore", () => {
     expect(await store.put("k", 1)).toBe(false);
     expect(await store.get("k")).toBeNull();
     expect((await store.getMany(["k"])).size).toBe(0);
-    expect(await store.take("k")).toBeNull();
     await expect(store.remove("k")).resolves.toBeUndefined();
   });
 
