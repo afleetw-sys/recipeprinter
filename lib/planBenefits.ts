@@ -69,12 +69,6 @@ export const PRO_BENEFITS = [
   PRO_BENEFIT_BY_REASON.font_size,
 ];
 
-/** One of Pro's benefits in an upgrade dialog: its name and one line. */
-export interface ProDialogBenefit {
-  title: string;
-  body: string;
-}
-
 /** Pro in four lines in every Pro-led upgrade dialog (Amelia, 2026-12-24):
     each says what they'll be able to do, so none needs a line under it. */
 const PRO_LED_BENEFITS = {
@@ -99,25 +93,6 @@ export const PRINT_TOGETHER_BENEFIT = "Print all your recipes together";
 
 /** The first line of either plan's list, whatever they came for. */
 export const proLedBenefit = (key: ProLedBenefit): string => PRO_LED_BENEFITS[key];
-
-/** Pro in three benefits, each a name and one line, beside Studio's list in a
-    cookbook's upgrade dialog (Amelia, 2026-12-19). Branding isn't listed
-    here: it stays in PRO_BENEFITS and on /pricing. */
-export const PRO_DIALOG_BENEFITS: readonly ProDialogBenefit[] = [
-  { title: "Print everything together", body: "Less time preparing recipes, more time cooking." },
-  { title: "Make your recipes your own", body: "Choose from every theme and personalize your designs." },
-  { title: "Unlimited recipe imports", body: "Bring in recipes whenever you find them." },
-]
-
-/** At the import limit the problem leads (Amelia, 2026-12-21): the same
-    three, unlimited imports first. */
-export const IMPORTS_FIRST_PRO_DIALOG_BENEFITS: readonly ProDialogBenefit[] = [
-  PRO_DIALOG_BENEFITS[2],
-  PRO_DIALOG_BENEFITS[0],
-  PRO_DIALOG_BENEFITS[1],
-];
-
-// ── Studio ──────────────────────────────────────────────────────────────────
 
 export const STUDIO_INCLUDES_PRO_BENEFIT = "Everything included with Pro";
 export const STUDIO_BOOKS_BENEFIT = "Create unlimited cookbooks";

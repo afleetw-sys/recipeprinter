@@ -99,6 +99,7 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
       // Print, download and the settings banner are about a lock the dialog can
       // clear (features/upgrade).
       revertable: ["print_button", "download_button", CUSTOMIZE_TRIGGER].includes(proUpgradeTrigger),
+      inCookbook,
       otherLocks: themeLocked || cardSizeLocked || fontScaleLocked || multiRecipeLocked,
       ...freeWays,
       // Asked only of an open dialog: the first time gives this browser its one.
@@ -181,7 +182,7 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
     revertProChoices({
       template, cardSize, themeLooks, locks: { themeLocked, cardSizeLocked, fontScaleLocked }, meta: projectMeta.meta,
       setElementStyle: projectMeta.setElementStyle, pickTemplate, setCardSize, setThemeLooks,
-      trigger: proUpgradeTrigger, close: () => setShowProUpgradeDialog(false), showToast,
+      trigger: proUpgradeTrigger, inCookbook, close: () => setShowProUpgradeDialog(false), showToast,
     });
   }
 

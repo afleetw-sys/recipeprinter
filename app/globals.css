@@ -2573,10 +2573,15 @@
     outline: var(--cp-focus-ring);
     outline-offset: 2px;
   }
+  /* The name, with the radio in the card's top right corner, at every width.
+     Only for cards side by side: a full-width option stacked on others keeps
+     its radio on the left (`plan-pick`; Amelia, 2026-12-26). */
   .plan-tile__name {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: var(--cp-space-2);
+    width: 100%;
     font-size: var(--cp-fs-body);
     font-weight: 700;
   }
@@ -2616,15 +2621,6 @@
     .plan-tile {
       gap: var(--cp-space-1);
       padding: var(--cp-space-3);
-    }
-    /* A plan's card: the radio in the corner, so what the plan is for reads
-       as a subtitle right under its name (Amelia, 2026-12-24). */
-    .plan-tile--plan .plan-tile__name {
-      justify-content: space-between;
-      width: 100%;
-    }
-    .plan-tile--plan .plan-tile__radio {
-      order: 1;
     }
     .plan-tile__use {
       margin: calc(-1 * var(--cp-space-1)) 0 var(--cp-space-1);
@@ -2751,8 +2747,7 @@
     flex-direction: column;
     gap: var(--cp-space-3);
   }
-  /* The option is the bordered box; the radio row fills it, and Studio's
-     selection is drawn on it. */
+  /* The option is the bordered box; the radio row fills it. */
   .plan-pick__option {
     border: 1px solid var(--cp-line-strong);
     border-radius: 12px;
@@ -2765,16 +2760,6 @@
   .plan-pick__option.is-picked {
     border-color: var(--cp-selected-border);
     background: var(--cp-selected-fill);
-  }
-  /* Studio inside a cookbook: the one we'd suggest, marked by its soft blue
-     "Recommended" pill rather than a gold fill (Amelia, 2026-12-14: the gold
-     was off-brand and jarring). Picked or not, it is drawn like every other
-     plan row, so "picked" reads the same everywhere. */
-  .plan-pick__option--featured .pro-plan-save-tag {
-    padding: calc(var(--cp-space-1) / 2) var(--cp-space-2);
-    font-size: var(--cp-fs-caption);
-    font-weight: 600;
-    white-space: nowrap;
   }
   .plan-pick__row {
     display: flex;
@@ -2836,37 +2821,6 @@
     color: var(--cp-ink-soft);
     font-size: var(--cp-fs-label);
     font-weight: 600;
-  }
-  /* What a plan gets, inside its option under the radio row, on a phone
-     (Amelia, 2026-12-18): Pro's checked lines, Studio's one line. Lined up with the radio, so the option reads
-     as one card. */
-  .plan-pick__detail {
-    margin-top: calc(-1 * var(--cp-space-1));
-    padding: 0 var(--cp-space-4) var(--cp-space-4);
-    color: var(--cp-ink-soft);
-    font-size: var(--cp-fs-body);
-    line-height: 1.4;
-    cursor: pointer;
-  }
-  .plan-pick__detail-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--cp-space-3);
-    padding-top: var(--cp-space-1);
-    color: var(--cp-ink);
-  }
-  .plan-pick__detail-list li {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--cp-space-3);
-  }
-  /* On a phone an option with its details is the plan as a card: its name
-     and price a size up, as the first thing to read in it. */
-  @media (max-width: 639.98px) {
-    .plan-pick__option:has(.plan-pick__detail) .plan-pick__name,
-    .plan-pick__option:has(.plan-pick__detail) .plan-pick__price {
-      font-size: var(--cp-fs-body-lg);
-    }
   }
   /* The sale's "Limited time offer" pill over the Pro dialog's title
    (lib/blackFriday.ts). A solid fill is fine here: it's a badge, the one

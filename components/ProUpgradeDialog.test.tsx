@@ -38,6 +38,7 @@ function open(
         swappable: true,
         soloable: true,
         anotherWay: true,
+        inCookbook: inBook,
       });
   const onChoose = vi.fn();
   const onFreeWay = vi.fn();
@@ -62,16 +63,15 @@ const radios = () => screen.queryAllByRole("radio");
 const checked = () => radios().filter((radio) => radio.getAttribute("aria-checked") === "true");
 const getButtons = () => screen.getAllByRole("button").filter((button) => /^Get /.test(button.textContent ?? ""));
 
-/** Cookbook upgrades keep what they had when the card dialogs went back to
-    Pro first (Amelia, 2026-12-24): Studio first, by the month. */
+/** In a cookbook Studio is the plan picked. */
 describe("inside a cookbook, and at a cookbook tool", () => {
-  // The recipe cards' dialog, with Studio picked (Amelia, 2026-12-24).
-  test("out of imports is the recipe cards' dialog, opening on Studio", () => {
-    open(IMPORT_LIMIT_TRIGGER, { freeWay: true });
+  // The recipe cards' dialog, with Studio picked (Amelia, 2026-12-24 and 26).
+  test.each([IMPORT_LIMIT_TRIGGER, IMAGE_IMPORT_LIMIT_TRIGGER])("%s is the recipe cards' dialog, opening on Studio", (trigger) => {
+    open(trigger, { freeWay: true });
     const said = () => [screen.getByRole("heading").textContent, document.querySelector("[data-free-way]")!.closest("p")!.textContent, radios().map((radio) => radio.textContent)];
     const onCards = said();
     cleanup();
-    const { onChoose } = open(IMPORT_LIMIT_TRIGGER, { inBook: true, freeWay: true });
+    const { onChoose } = open(trigger, { inBook: true, freeWay: true });
     expect(said()).toEqual(onCards);
     expect(checked()).toHaveLength(1);
     expect(checked()[0].textContent).toContain("Studio");
@@ -79,6 +79,35 @@ describe("inside a cookbook, and at a cookbook tool", () => {
     fireEvent.click(radios()[0]);
     fireEvent.click(getButtons()[0]);
     expect(onChoose.mock.calls).toEqual([["annual", "studio"], ["annual", "pro"]]);
+  });
+
+  // One layout for every door both plans open (Amelia, 2026-12-26).
+  test.each([
+    ["a customized theme", CUSTOMIZE_TRIGGER, ["font_size"]],
+    ["a customized Pro theme", CUSTOMIZE_TRIGGER, ["theme", "font_size"]],
+    ["the branding", REMOVE_BRANDING_TRIGGER, []],
+    ["out of imports", IMPORT_LIMIT_TRIGGER, []],
+    ["the photo limit", IMAGE_IMPORT_LIMIT_TRIGGER, []],
+  ] as [string, string, ProLockReason[]][])("%s: the plans side by side, one list, and the free way in the line", (_name, trigger, reasons) => {
+    const { copy, onChoose, onFreeWay } = open(trigger, { inBook: true, freeWay: true, reasons });
+    const plans = screen.getByRole("radiogroup", { name: "Plan" }).querySelectorAll("[role=radio]");
+    const lines = () => screen.getAllByRole("listitem").map((item) => item.textContent);
+    expect(checked()).toEqual([plans[1]]);
+    // Only the picked plan's lines are on the page, not the other's hidden.
+    expect(lines()).toEqual(copy.studioLed);
+    const link = document.querySelectorAll<HTMLButtonElement>("[data-free-way]");
+    expect(link).toHaveLength(1);
+    expect(link[0].closest("p")!.textContent).toContain(copy.freeWay!.sentence);
+    fireEvent.click(getButtons()[0]);
+    fireEvent.click(plans[0]);
+    expect(lines()).toEqual(copy.proLed);
+    fireEvent.click(getButtons()[0]);
+    expect(onChoose.mock.calls).toEqual([["annual", "studio"], ["annual", "pro"]]);
+    fireEvent.click(link[0]);
+    expect(onFreeWay).toHaveBeenCalledOnce();
+    // They were working on a book, not printing.
+    const button = getButtons()[0].textContent;
+    expect(`${screen.getByRole("heading").textContent} ${link[0].textContent} ${button}`).not.toMatch(/\b(print|download)/i);
   });
 
   test("the header's Upgrade has two equal plans, by the month", () => {

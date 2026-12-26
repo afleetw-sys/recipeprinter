@@ -5,7 +5,6 @@ import {
   NO_BRANDING_BENEFIT,
   PRO_BENEFIT_BY_REASON,
   PRO_BENEFITS,
-  PRO_DIALOG_BENEFITS,
   proLedBenefits,
   STUDIO_BENEFITS,
   studioBenefits,
@@ -17,7 +16,6 @@ import {
   IMPORT_LIMIT_TRIGGER,
   MULTI_RECIPE_FOUND_TRIGGER,
   REMOVE_BRANDING_TRIGGER,
-  forBothPlans,
   proUpgradeCopy,
 } from "@/lib/proUpgradeCopy";
 import type { ProLockReason } from "@/lib/recipePrinterPurchases";
@@ -152,8 +150,6 @@ describe("proUpgradeCopy", () => {
       // The free way on stays, as a link or in the body.
       expect(copy.freeWay?.kind).toBe("swap");
       expect(addMore(count, false).body).not.toBe(copy.body);
-      // Said for both plans, it doesn't name Pro alone.
-      expect(forBothPlans(copy.body)).not.toMatch(/\bPro\b/);
     }
   });
 });
@@ -267,26 +263,31 @@ describe("what a Pro-led dialog says under its title", () => {
     expect(proUpgradeCopy(["font_size"], CUSTOMIZE_TRIGGER).ctaLabel).not.toMatch(/print|download/);
   });
 
+  // Customizing a cookbook or pressing its branding isn't printing (Amelia,
+  // 2026-12-26). On recipe cards the same doors keep their own words.
+  test("in a cookbook, a design change never says print or download", () => {
+    for (const [reasons, trigger] of [[["font_size"], CUSTOMIZE_TRIGGER], [["theme"], CUSTOMIZE_TRIGGER], [["theme", "font_size"], CUSTOMIZE_TRIGGER], [["card_size", "font_size"], CUSTOMIZE_TRIGGER], [[], REMOVE_BRANDING_TRIGGER]] as [ProLockReason[], string][]) {
+      for (const revertable of [true, false]) {
+        const copy = proUpgradeCopy(reasons, trigger, null, null, { inCookbook: true, revertable });
+        const said = [copy.title, copy.context, copy.freeNote, copy.freeWay?.sentence, copy.ctaLabel].join(" ");
+        expect(said, `${trigger} ${reasons}`).not.toMatch(/\b(print|download)|4×6|full page/i);
+        expect(copy.title).not.toBe(proUpgradeCopy(reasons, trigger).title);
+      }
+    }
+    // Print and Download, asked for, still say so.
+    expect(proUpgradeCopy(["theme"], "print_button", null, null, { inCookbook: true }).title).toMatch(/print/i);
+  });
+
   test("a door no one thing opened has no line", () => {
     expect(proUpgradeCopy([], "topbar_button").context).toBeUndefined();
   });
 });
 
 /**
- * At the import limit the problem leads (Amelia, 2026-12-21): unlimited
- * imports is Pro's first benefit there and only there, and the line under the
- * title says the allowance is used and, when known, the day it comes back.
+ * The import limit's line says the allowance is used and, when known, the day
+ * it comes back (Amelia, 2026-12-21).
  */
-describe("the import limit dialog leads with imports", () => {
-  test("imports first at the import limit; every other door keeps the usual order", () => {
-    const atLimit = proUpgradeCopy([], IMPORT_LIMIT_TRIGGER, { limit: 10, nextFreeAt: null });
-    expect(atLimit.proBenefits?.[0]).toBe(PRO_DIALOG_BENEFITS[2]);
-    expect(new Set(atLimit.proBenefits)).toEqual(new Set(PRO_DIALOG_BENEFITS));
-    for (const trigger of [IMAGE_IMPORT_LIMIT_TRIGGER, "print_button", "account_menu"]) {
-      expect(proUpgradeCopy([], trigger).proBenefits).toBeUndefined();
-    }
-  });
-
+describe("the import limit dialog", () => {
   test("the line under the title gives the allowance, and the reset day only when known", () => {
     const nextFreeAt = Date.UTC(2027, 0, 9, 12);
     const known = proUpgradeCopy([], IMPORT_LIMIT_TRIGGER, { limit: 10, nextFreeAt }).context!;

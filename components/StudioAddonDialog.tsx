@@ -11,7 +11,7 @@ type Choice = "addon" | "year" | "book";
  * A paying Pro Annual member's Studio dialog (lib/studioAddon.ts): one list of
  * choices, each a row with its price, and one button that does the one picked
  * (Amelia, 2026-12-19). The rows are the upgrade dialog's plan radios
- * (`plan-pick`, components/PlanPicker.tsx), so they look and behave alike.
+ * (`plan-pick`, app/globals.css), so they look and behave alike.
  *
  * - Add Studio to Pro: the $5 monthly add-on, beside their Pro year.
  * - Switch to Studio Annual: the year changed in the billing portal.
