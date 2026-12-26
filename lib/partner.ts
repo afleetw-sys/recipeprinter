@@ -75,7 +75,38 @@ export type PartnerMe =
       linkOffer?: { suggested: string | null } | null;
       /** A partner with referral codes: accounts sent and commissions, in cents. */
       referrals: null | { accounts: number; pendingCents: number; readyCents: number; paidCents: number };
+      /** How far they've got with being paid. Null or missing while payouts are switched off. */
+      payout?: PartnerPayout | null;
     };
+
+/**
+ * `incomplete`: Stripe still needs something from them. `review`: Stripe is checking what they
+ * sent. `unsupported`: Stripe won't pay this account.
+ */
+export type PartnerPayout = {
+  status: "none" | "incomplete" | "review" | "ready" | "unsupported";
+  country: string | null;
+};
+
+/** Match PAYOUT_COUNTRIES in CookPilot's recipePrinterPayoutRules.ts. */
+export const PAYOUT_COUNTRIES = [
+  "US", "AT", "AU", "BE", "BG", "CA", "CH", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GB", "GR", "HR",
+  "HU", "IE", "IT", "LI", "LT", "LU", "LV", "MT", "NL", "NO", "PL", "PT", "RO", "SE", "SG", "SI", "SK",
+];
+
+export type PayoutLinkResult =
+  | { ok: true; url: string }
+  | { ok: false; reason: "not_available" | "no_email" | "country" };
+
+/** Stripe's page to give their bank details, or finish giving them. Works once, so ask on each press. */
+export function payoutSetupLink(country: string): Promise<PayoutLinkResult> {
+  return call<PayoutLinkResult>({ op: "payoutSetup", country });
+}
+
+/** Their own Stripe page: payouts, bank account and tax forms. Works once, too. */
+export function payoutDashboardLink(): Promise<PayoutLinkResult> {
+  return call<PayoutLinkResult>({ op: "payoutDashboard" });
+}
 
 export function loadPartnerMe(): Promise<PartnerMe> {
   return call<PartnerMe>({ op: "me" });

@@ -179,8 +179,8 @@ Amelia still sends the invites, so she chooses who's in. She no longer makes lin
 
 ### 4. Payouts and tax forms: Stripe Connect (decided 2026-12-06)
 
-Amelia doesn't pay anyone by hand or handle a tax form. Partners are paid by **Stripe Connect
-(Express accounts)** on the Stripe account RevenueCat Web Billing already charges through, and
+Amelia doesn't pay anyone by hand or handle a tax form. Partners are paid by **Stripe
+Connect** on the Stripe account RevenueCat Web Billing already charges through, and
 Stripe collects W-9 / W-8 forms and files 1099s. This replaces the earlier "PayPal email + payout
 script" plan. (Compared 2026-12-06: Rewardful, Tolt, FirstPromoter, PromoteKit, Dub Partners,
 Impact, PartnerStack, Trolley. Dub was the runner-up: about $90/mo plus 5% of payouts, and we'd
@@ -191,35 +191,35 @@ they're paid, plus 0.25% + 25¢ per payout; nothing in a month with no payouts. 
 $1.49 state per form, only for partners over the 1099-NEC threshold ($2,000 from 2026 payments).
 Five partners paid $100 each in a month: about $12.50.
 
-**Partner side** (`/partner`, a "Get paid" section):
-- Not set up: **Set up payouts** opens Stripe's hosted onboarding (bank details, identity, tax form).
-  We never see or store any of it.
-- Started, not finished: Stripe's "what's still needed" and **Continue**.
-- Ready: "Payouts go to your bank account" and **Manage**, a login link to their Stripe Express
-  dashboard (every transfer, their 1099s).
+**Built 2026-12-26** on Stripe's Accounts v2 (its Express accounts are now legacy). Each partner is a
+payout-only "recipient" account with Stripe's Express dashboard. We pay Stripe's fees and cover a
+balance below zero, which Stripe requires for this kind of account.
 
-**CookPilot** (all server-side; the client never holds a Stripe id or key):
-- Secret `RECIPEPRINTER_STRIPE_SECRET_KEY`: a restricted key with Connect accounts, account links,
-  login links and transfers only.
-- `recipePrinterPartner` ops:
-  - `payoutSetup`: creates the Express account on first use (metadata `uid`, prefilled email,
-    capability `transfers`), keeps its id on `partners/{uid}.payout.stripeAccountId`, and returns
-    a fresh Account Link (return and refresh URLs back to `/partner`).
-  - `payoutDashboard`: returns an Express login link.
-  - `me` adds `payout: {status: "none" | "pending" | "ready"}`. While not ready it reads the account
-    from Stripe (`payouts_enabled`, `requirements`) and keeps the answer, so there's no Stripe
-    webhook to run.
-- `recipePrinterPartnerPayouts`, scheduled monthly (the 3rd, 15:00 UTC):
-  - for each partner whose payout status is ready: unpaid, unvoided commissions past the 30-day hold
-    (negative refund rows included); skip under $25;
-  - writes `affiliatePayouts/{uid}_{YYYY-MM}` (`sending`), then `transfers.create` with the same id
-    as its idempotency key, then marks the payout `sent` with the transfer id and sets `payoutId` on
-    each commission in one batch. A rerun after a crash can't pay twice;
-  - a failure (low balance, restricted account) marks the payout `failed` and emails Amelia; the
-    next run tries again.
-- A paused or ended partner is still paid what they earned before. Ending a partnership pays what's
-  left after its hold, even under $25 (invite script `--final=<uid>`).
-- Clicks and sign-ups still come from PostHog. There's no click log in Firestore.
+**Partner side** (`/partner`, `components/PartnerPayouts.tsx`), by `me.payout.status`:
+- `none`: pick a country, then **Set up payouts** opens Stripe's own pages (bank, identity, tax form).
+- `incomplete`: **Continue with Stripe**. `review`: Stripe is checking, nothing to do.
+- `ready`: **Open Stripe**, their own Express dashboard (payouts, bank account, 1099s).
+- `unsupported`: Stripe won't pay this account; they email us.
+
+**CookPilot** (`recipePrinterPayouts.ts`, `recipePrinterPayoutRules.ts`, `recipePrinterStripe.ts`; the
+browser never sees a Stripe id or key):
+- Secret `RECIPEPRINTER_STRIPE_PAYOUTS_KEY`, a restricted key: v2 accounts and transfers, read and
+  write. Live keys work only in production and test keys only outside it.
+- `RECIPEPRINTER_PARTNER_PAYOUTS`: `off` (default; the section is hidden), `setup` (partners can add
+  their details, nothing is sent) or `on`. `RECIPEPRINTER_PAYOUT_EMAIL`: who hears how a run went.
+- `partners/{uid}.payout`: `{stripeAccountId, country, status, checkedAtMs, payAll?}`. Status is read
+  from Stripe when they open their page, so there's no Stripe webhook to run.
+- `recipePrinterPartnerPayouts` runs on the 3rd at 15:00 UTC, then daily to the 9th for anything that
+  didn't go. One payout a partner a month, `affiliatePayouts/{uid}_{YYYY-MM}`:
+  1. **Reserve**, in one transaction: the payout is `sending` and its commissions get their `payoutId`.
+  2. **Send**: look for a transfer already in this payout's transfer group, then make one if there
+     isn't. (Stripe forgets idempotency keys after a day, so the key alone isn't enough.)
+  3. **Settle**: `sent`; or, only when Stripe clearly refused, `failed`, and the commissions are free
+     for the next try. No answer leaves it `sending`, and the next run finishes it.
+- A paused partner is still paid what they earned before. When a partnership ends, the invite
+  script's `--final=<uid>` also pays what's left under $25.
+- **Rollback:** an older release ignores `payout` and `affiliatePayouts`, and already counts
+  commissions with a `payoutId` as paid. Setting the switch to `off` stops everything.
 
 **Once a year (January):** Stripe prepares the 1099s from the transfers. Amelia reviews and files them
 in the Stripe Dashboard: a few clicks, no forms to collect.
@@ -232,8 +232,8 @@ in the Stripe Dashboard: a few clicks, no forms to collect.
    may leave none. **Checked 2026-12-23:** payouts to her bank run automatically every Friday, and
    Stripe can keep a minimum balance (on, set to $10). Raise that minimum above what partners are
    owed before the first run.
-3. Countries: Express can pay partners in most countries Stripe supports (cross-border payouts);
-   a partner somewhere it can't stays on the partner page as "not available in your country yet".
+3. Countries: a US platform can pay accounts in the 35 countries in `PAYOUT_COUNTRIES`. Anyone else
+   is asked to email us.
 4. 1099 settings in the Dashboard: 1099-NEC, collect tax info at onboarding, e-delivery.
 
 ### As built (phase 2)
@@ -303,7 +303,7 @@ Each phase ships on its own and is safe to stop after.
      added to what earns and import packs named as not earning. Row 23 of the roadmap tracks it.
    - Stripe Connect payouts (section 4): `payoutSetup` / `payoutDashboard` / `me.payout`, the "Get
      paid" section on `/partner`, the monthly payout function, 1099 settings.
-   - Done when: a test partner finishes Express onboarding in Stripe test mode, a test commission
+   - Done when: a test partner finishes onboarding in Stripe test mode, a test commission
      past its hold is transferred once on a forced run, a second run transfers nothing, and the
      commission shows paid on `/partner`.
 4. **Later, only if needed:** earnings page, admin page for rates.
