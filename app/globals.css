@@ -2573,10 +2573,14 @@
     outline: var(--cp-focus-ring);
     outline-offset: 2px;
   }
+  /* The name, with the radio in the card's top right corner: every plan or
+     period to pick from has it there, at every width (Amelia, 2026-12-26). */
   .plan-tile__name {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: var(--cp-space-2);
+    width: 100%;
     font-size: var(--cp-fs-body);
     font-weight: 700;
   }
@@ -2616,15 +2620,6 @@
     .plan-tile {
       gap: var(--cp-space-1);
       padding: var(--cp-space-3);
-    }
-    /* A plan's card: the radio in the corner, so what the plan is for reads
-       as a subtitle right under its name (Amelia, 2026-12-24). */
-    .plan-tile--plan .plan-tile__name {
-      justify-content: space-between;
-      width: 100%;
-    }
-    .plan-tile--plan .plan-tile__radio {
-      order: 1;
     }
     .plan-tile__use {
       margin: calc(-1 * var(--cp-space-1)) 0 var(--cp-space-1);
@@ -2778,7 +2773,7 @@
   }
   .plan-pick__row {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--cp-space-3);
     width: 100%;
     min-width: 0;
@@ -2794,10 +2789,12 @@
     outline: var(--cp-focus-ring);
     outline-offset: 2px;
   }
+  /* In the top right corner, level with the name and price beside it. */
   .plan-pick__radio {
     flex-shrink: 0;
     width: 18px;
     height: 18px;
+    margin-top: 3px;
     border: 1px solid var(--cp-line-strong);
     border-radius: 50%;
     background: var(--cp-card);
@@ -2838,7 +2835,7 @@
     font-weight: 600;
   }
   /* What a plan gets, inside its option under the radio row, on a phone
-     (Amelia, 2026-12-18): Pro's checked lines, Studio's one line. Lined up with the radio, so the option reads
+     (Amelia, 2026-12-18): Pro's checked lines, Studio's one line. Lined up with the name, so the option reads
      as one card. */
   .plan-pick__detail {
     margin-top: calc(-1 * var(--cp-space-1));

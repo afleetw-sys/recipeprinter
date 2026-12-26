@@ -793,8 +793,8 @@ export function ProUpgradeDialog({
                     onClick={() => (planCards ? switchPlan(plan) : selectCycle(cycle))}
                   >
                     <span className="plan-tile__name">
-                      <span className="plan-tile__radio" aria-hidden="true" />
                       {planCards ? PLAN_NAME[plan] : cycle === "annual" ? "Yearly" : "Monthly"}
+                      <span className="plan-tile__radio" aria-hidden="true" />
                     </span>
                     {planCards && <span className="plan-tile__use">{PLAN_USE[plan]}</span>}
                     <span className="plan-tile__price">

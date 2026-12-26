@@ -92,7 +92,6 @@ export function StudioAddonDialog({
               disabled={busy}
               onClick={() => setChoice(row.key)}
             >
-              <span className="plan-pick__radio" aria-hidden="true" />
               <span className="plan-pick__what">
                 <span className="plan-pick__name">{row.name}</span>
                 <span className="plan-pick__tagline">{row.body}</span>
@@ -109,6 +108,7 @@ export function StudioAddonDialog({
                   {row.per && <span className="plan-pick__per">{row.per}</span>}
                 </span>
               </span>
+              <span className="plan-pick__radio" aria-hidden="true" />
             </button>
           </div>
         ))}

@@ -94,7 +94,6 @@ export function PlanPicker({
                 disabled={disabled}
                 onClick={() => onSelect(plan)}
               >
-                <span className="plan-pick__radio" aria-hidden="true" />
                 <span className="plan-pick__what">
                   <span className="plan-pick__name">
                     {PLAN_NAME[plan]}
@@ -119,6 +118,7 @@ export function PlanPicker({
                       only Yearly's total needs saying (Amelia, 2026-12-18). */}
                   <span className={`plan-pick__note${detail && cycle === "monthly" ? " max-sm:hidden" : ""}`}>{note}</span>
                 </span>
+                <span className="plan-pick__radio" aria-hidden="true" />
               </button>
               {detail && (
                 // Part of the option: a tap on it picks the plan too. The
