@@ -23,10 +23,10 @@ commission, including commission with no perks, or perks with no commission.
 Per purchase, never per sign-up. An account a partner referred earns them a commission on:
 
 - Pro and Studio payments, renewals included;
-- cookbooks;
-- gifts it buys (the buyer's referrer earns, never the recipient's);
+- gifts it buys (Gift a Cookbook included; the buyer's referrer earns, never the recipient's);
 
-all in the account's **first year**, counted from the first of these it bought. After that it earns
+all in the account's **first year**, counted from the first of these it bought. Single
+cookbooks stopped being sold when Studio launched (2026-12-11); the code still pays on one. After that it earns
 nothing (Amelia, 2026-12-26; before that, plans stopped at 12 months and cookbooks and gifts never
 did). A yearly plan renews as the year ends, so it earns once.
 
@@ -138,7 +138,7 @@ a per-partner setting.
 - Commission is separate from perks and from the `partner` entitlement. Setting either is the same
   script.
 
-### Links partners make themselves (built 2026-12-23, not deployed)
+### Links partners make themselves (built 2026-12-23, released 2026-12-26)
 
 Amelia still sends the invites, so she chooses who's in. She no longer makes links.
 

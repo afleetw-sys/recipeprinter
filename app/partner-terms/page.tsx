@@ -108,12 +108,11 @@ export default function PartnerTermsPage() {
           in its first year, after tax, for:
         </p>
         <LegalList>
-          <li>Pro and Studio plans, including renewals;</li>
-          <li>cookbooks; and</li>
+          <li>Pro and Studio plans, including renewals; and</li>
           <li>gifts it buys for someone else.</li>
         </LegalList>
         <p>
-          The first year is the 12 months after an account&apos;s first purchase of any of these.
+          The first year is the 12 months after an account&apos;s first purchase of either.
           After that, what it buys doesn&apos;t earn a commission. A yearly plan is paid for once in
           that time, so it earns once.
         </p>

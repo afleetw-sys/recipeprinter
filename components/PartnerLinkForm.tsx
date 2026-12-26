@@ -115,7 +115,7 @@ const POINTS = [
   {
     Icon: BookIcon,
     title: "Earn 40% of what they buy",
-    body: "Plans, cookbooks and gifts all count, after tax, for a year from each cook's first purchase.",
+    body: "Pro, Studio and gifts all count, after tax, for a year from each cook's first purchase.",
   },
   {
     Icon: CheckIcon,
