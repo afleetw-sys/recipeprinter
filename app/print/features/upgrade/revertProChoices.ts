@@ -31,6 +31,7 @@ export function revertProChoices({
   setCardSize,
   setThemeLooks,
   trigger,
+  inCookbook = false,
   close,
   showToast,
 }: {
@@ -44,6 +45,8 @@ export function revertProChoices({
   setCardSize: (size: PrintCardSize) => void;
   setThemeLooks: (change: ThemeLooks | ((looks: ThemeLooks) => ThemeLooks)) => void;
   trigger: string;
+  /** Working on a book: nobody was printing, so the toast doesn't say it. */
+  inCookbook?: boolean;
   close: () => void;
   showToast: (message: string, action?: ToastAction | null) => void;
 }) {
@@ -79,7 +82,7 @@ export function revertProChoices({
   for (const part of resizedParts) setElementStyle(part.page, part.element, { textSize: undefined, partScale: undefined });
   close();
   const verb = trigger === "download_button" ? "download" : "print";
-  showToast(`Back to free settings. Ready to ${verb}.`, {
+  showToast(inCookbook ? "Back to free settings." : `Back to free settings. Ready to ${verb}.`, {
     label: "Undo",
     run: () => {
       if (before.template !== nextTemplate) pickTemplate(before.template);

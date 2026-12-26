@@ -78,9 +78,8 @@ export function upgradeOfferFor(
 
 /**
  * The billing period each plan opens on (Amelia, 2026-12-24). Pro leads by the
- * year. Studio leading, which is every cookbook door but the import and photo
- * limits (components/ProUpgradeDialog), is by the month, and so
- * is Studio picked from the line under Pro, whose price that line quotes. Side
+ * year. Studio leading in the pricing table or on its own (a cookbook tool) is
+ * by the month, and so is Studio picked from the line under Pro, whose price that line quotes. Side
  * by side, one switch sets both, so both open on Pro's.
  */
 export function openingCycles(

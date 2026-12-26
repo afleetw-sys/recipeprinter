@@ -79,8 +79,8 @@ before that bar was met, because Pro sales had stopped altogether. No price chan
 What changed, all at once, so no single cause can be named: a card dialog's own title and what's
 free; Pro alone with Yearly first; Studio as one line; the free way as a link in the line
 under the title; four one-line benefits; Pro's button leading in the general dialog. Cookbook dialogs didn't change,
-except the import limit (2026-12-25) and the hourly photo limit (2026-12-26) in a cookbook, which became the
-recipe cards' dialogs with Studio picked, yearly.
+except those where Pro would do too, which became the recipe cards' side-by-side dialogs with Studio picked, yearly:
+the import limit (2026-12-25), then the hourly photo limit, customizing and removing the branding (2026-12-26).
 
 **Baseline** (people, within three days of their first dialog, no gifts or internal use):
 

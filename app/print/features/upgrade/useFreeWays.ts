@@ -94,8 +94,11 @@ export function useFreeWays({
     else if (way.kind === "reuse") reuseRecipes?.();
     else if (way.kind === "example") openCookbookExample();
     // Nothing to change: the print is as they left it. It doesn't print by
-    // itself, like every free way (revertProChoices).
-    else if (way.kind === "keep_branding") showToast("Ready to print.");
+    // itself, like every free way (revertProChoices). In a cookbook nobody
+    // was printing, and the line staying on says it all.
+    else if (way.kind === "keep_branding") {
+      if (!cookbookMode) showToast("Ready to print.");
+    }
     // The picker is behind this dialog, its recipes still held.
     else if (way.kind === "add_one") return;
     else if (way.kind === "swap") {

@@ -14,7 +14,7 @@ import { revertProChoices } from "./revertProChoices";
 const FREE = { plans: new Set<never>(), ownsTheme: () => false };
 const RECIPE = "recipe:r1";
 
-function job(start: { template: RecipePrintTemplate; cardSize: PrintCardSize; themeLooks: ThemeLooks; pageLooks: PageLooks }) {
+function job(start: { template: RecipePrintTemplate; cardSize: PrintCardSize; themeLooks: ThemeLooks; pageLooks: PageLooks }, inCookbook = false) {
   const now = structuredClone(start);
   const locks = () =>
     cardJobLocks({
@@ -42,6 +42,7 @@ function job(start: { template: RecipePrintTemplate; cardSize: PrintCardSize; th
         setCardSize: (size) => (now.cardSize = size),
         setThemeLooks: (change) => (now.themeLooks = typeof change === "function" ? change(now.themeLooks) : change),
         trigger: "print_button",
+        inCookbook,
         close: () => {},
         showToast,
       }),
@@ -77,5 +78,13 @@ describe("taking a card dialog's free action", () => {
     expect(lookFor(now.themeLooks, "document").background).toBe(background);
     expect(now.themeLooks.bistro).toEqual(PRO_LOOK);
     expect((now.pageLooks[RECIPE] as never as { elements: { title: unknown } }).elements.title).toEqual({ align: "center", textSize: undefined, partScale: undefined });
+  });
+
+  test("it says it's ready to print only when a print was stopped, not in a cookbook", () => {
+    for (const inCookbook of [false, true]) {
+      const { revert, showToast } = job({ template: "document", cardSize: "letter", themeLooks: { document: PRO_LOOK }, pageLooks: {} }, inCookbook);
+      revert();
+      expect(/print/i.test(showToast.mock.calls[0][0])).toBe(!inCookbook);
+    }
   });
 });

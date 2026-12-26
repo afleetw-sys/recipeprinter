@@ -5,9 +5,7 @@ import {
   PRO_BENEFIT_BY_REASON,
   PRO_BENEFITS,
   UNLIMITED_IMPORTS_BENEFIT,
-  IMPORTS_FIRST_PRO_DIALOG_BENEFITS,
   PRINT_TOGETHER_BENEFIT, proLedBenefit, proLedBenefits, studioBenefits,
-  type ProDialogBenefit,
 } from "@/lib/planBenefits";
 import { IMAGE_IMPORTS_PER_HOUR_FREE, IMAGE_IMPORTS_PER_HOUR_PRO } from "@/lib/imageImportQuota";
 import {
@@ -89,6 +87,9 @@ export interface ProLockDetail {
   /** How a dialog that stops a print shows its plans: Pro first unless
       lib/cardPlansTest gave this browser both side by side. */
   cardPlans?: "both" | "pro";
+  /** They're working on a cookbook, not printing: a design change's words are
+      about the book (`bookDesignCopy`; Amelia, 2026-12-26). */
+  inCookbook?: boolean;
   /** The recipes in this job, for the count in "Print all 3 recipes at once". */
   recipes?: StackRecipe[];
   /** How many different recipes this tab has printed or downloaded one at a
@@ -242,6 +243,25 @@ function severalRecipes(trigger: string, cardPlans: "both" | "pro"): Partial<Pro
     proLed: [PRINT_TOGETHER_BENEFIT, ...proLedBenefits("multi_recipe").slice(1)],
     studioLed: studioBenefits(PRINT_TOGETHER_BENEFIT),
     proLedPlans: cardPlans,
+  };
+}
+
+/**
+ * Customizing a cookbook, or a Pro theme in one, from the settings banner:
+ * nobody pressed Print there, so nothing says it (Amelia, 2026-12-26). A
+ * book has no card size to unlock.
+ */
+function bookDesignCopy(reasons: ProLockReason[], freeWay: ProFreeWay | undefined): Partial<ProUpgradeCopy> {
+  const theme = reasons.includes("theme");
+  const customized = reasons.includes("font_size");
+  const parts = reasons.filter((reason) => reason === "theme" || reason === "font_size");
+  const free = theme ? (customized ? "Use a free theme and its default settings" : "Choose a free theme") : "Use default settings";
+  return {
+    title: customized || !theme ? "Customize your cookbook" : "Use this theme in your cookbook",
+    context: parts.length > 1 ? "This theme and recipe customization are included with Pro." : theme ? "This theme is included with Pro." : "Recipe customization is included with Pro.",
+    freeNote: theme ? "Themes without a crown are free to use." : "The theme's own look is free to use.",
+    ctaLabel: customized || !theme ? "Get Pro and customize" : "Get Pro and use this theme",
+    ...(freeWay ? { freeWay: { ...freeWay, sentence: free } } : {}),
   };
 }
 
@@ -460,7 +480,7 @@ const IMAGE_BY_REASON: Record<ProLockReason, ProDialogImage> = {
 
 export interface ProUpgradeCopy {
   title: string;
-  /** Instead of `title` in a Pro-led dialog; a cookbook's keeps `title`. */
+  /** Instead of `title` beside the plans, in a cookbook too. */
   proLedTitle?: string;
   /** Under the title of a Pro-led dialog: what here is Pro's, or which limit
       was reached (Amelia, 2026-12-24). None where no one thing opened it. */
@@ -499,9 +519,6 @@ export interface ProUpgradeCopy {
       action. Unset, a dialog keeps Studio at its foot with a period of its
       own. */
   proLedPlans?: "both" | "pro";
-  /** Pro's benefits in a cookbook's dialog, when what opened it changes which
-      leads (the import limit: unlimited imports first). */
-  proBenefits?: readonly ProDialogBenefit[];
   /** A book started before Studio, at its download: the dialog is two cards,
       buying this book once at `price` and Studio (lib/studioUpgradeCopy
       bookOrStudioCopy), with no picture. */
@@ -596,8 +613,6 @@ export function proUpgradeCopy(
           : {}),
       benefits: PRO_BENEFITS,
       ...splitBenefits([], UNLIMITED_IMPORTS_BENEFIT),
-      // The problem they're solving leads the list (Amelia, 2026-12-21).
-      proBenefits: IMPORTS_FIRST_PRO_DIALOG_BENEFITS,
       ctaLabel: "Get Pro",
       listHeading: ALSO_GET,
       images: [PRO_DIALOG_IMAGES.imports],
@@ -626,11 +641,17 @@ export function proUpgradeCopy(
   // moment, and it isn't what was clicked.
   if (trigger === REMOVE_BRANDING_TRIGGER) {
     return {
-      title: "Print without RecipePrinter branding",
+      title: detail.inCookbook ? "Remove RecipePrinter branding" : "Print without RecipePrinter branding",
       context: "Removing branding is included with Pro.",
       ...(detail.otherLocks
         ? {}
-        : { freeWay: { kind: "keep_branding" as const, label: "Or print with branding for free", sentence: "Print with branding for free" } }),
+        : {
+            freeWay: {
+              kind: "keep_branding" as const,
+              label: "Or print with branding for free",
+              sentence: detail.inCookbook ? "Keep the branding" : "Print with branding for free",
+            },
+          }),
       proLed: proLedBenefits("branding"),
       studioLed: studioBenefits(proLedBenefit("branding")),
       proLedPlans: cardPlans,
@@ -681,27 +702,6 @@ export function proUpgradeCopy(
             : "Get Pro and continue",
     listHeading: single ? ALSO_GET : PRO_INCLUDES,
     images: reasons.map((reason) => IMAGE_BY_REASON[reason]).filter((image, i, all) => all.indexOf(image) === i),
-    // Pro's three lines for what Add more was doing (Amelia, 2026-12-18).
+    ...(trigger === CUSTOMIZE_TRIGGER && detail.inCookbook ? bookDesignCopy(reasons, freeWay) : {}),
   };
-}
-
-/**
- * A Pro dialog's heading and reason, said for both plans, for a dialog that
- * offers Pro and Studio side by side (lib/upgradeOffer.ts "choice"). Its
- * heading stays the same whichever plan is picked (Amelia, 2026-12-10), so
- * it can't say "with Pro" while Studio is selected.
- */
-export function forBothPlans(text: string): string;
-export function forBothPlans(text: string | undefined): string | undefined;
-export function forBothPlans(text: string | undefined): string | undefined {
-  if (!text) return text;
-  return text
-    .replace(/ with Pro$/, "")
-    .replace(/\bGet Pro to /g, "Upgrade to ")
-    .replace(/\bGet Pro\b/g, "Upgrade")
-    .replace(/\bcome with Pro\b/g, "come with Pro and Studio")
-    .replace(/\bpart of Pro\b/g, "part of Pro and Studio")
-    .replace(/\bWith Pro, add\b/g, "Upgrade to add")
-    .replace(/\bPro adds\b/g, "Pro and Studio add")
-    .replace(/\bPro imports\b/g, "Pro and Studio import");
 }

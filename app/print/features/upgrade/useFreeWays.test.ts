@@ -24,7 +24,7 @@ vi.mock("@/lib/analytics", () => ({ track: () => {} }));
  */
 const LOCK_COPY = { title: "lock" } as ProUpgradeCopy;
 
-function ways(trigger: string, { bookOrStudio = true, startedThisBook = false } = {}) {
+function ways(trigger: string, { bookOrStudio = true, startedThisBook = false, cookbookMode = true } = {}) {
   const buyThisBook = vi.fn();
   const keepThisBook = vi.fn();
   const revertToFree = vi.fn();
@@ -45,7 +45,7 @@ function ways(trigger: string, { bookOrStudio = true, startedThisBook = false } 
       imageLimitFailedIdRef: { current: null },
       signedIn: true,
       jobSaved: true,
-      cookbookMode: true,
+      cookbookMode,
       bookOrStudio,
       startedThisBook,
       bookPrice: "$19.99",
@@ -107,11 +107,14 @@ describe("useFreeWays: carrying on free from a card dialog", () => {
     }
   });
 
-  test("keeping the branding closes the dialog, changes nothing, and says it's ready", () => {
-    const { takeFreeWay, revertToFree, setShowProUpgradeDialog } = ways("remove_branding", { bookOrStudio: false });
-    takeFreeWay({ kind: "keep_branding", label: "" });
-    expect(setShowProUpgradeDialog).toHaveBeenCalledWith(false);
-    expect(revertToFree).not.toHaveBeenCalled();
-    expect(showToast).toHaveBeenCalledOnce();
+  test("keeping the branding closes the dialog, changes nothing, and says it's ready to print only on cards", () => {
+    for (const cookbookMode of [false, true]) {
+      showToast.mockClear();
+      const { takeFreeWay, revertToFree, setShowProUpgradeDialog } = ways("remove_branding", { bookOrStudio: false, cookbookMode });
+      takeFreeWay({ kind: "keep_branding", label: "" });
+      expect(setShowProUpgradeDialog).toHaveBeenCalledWith(false);
+      expect(revertToFree).not.toHaveBeenCalled();
+      expect(showToast).toHaveBeenCalledTimes(cookbookMode ? 0 : 1);
+    }
   });
 });

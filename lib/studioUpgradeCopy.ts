@@ -198,10 +198,6 @@ export const PLAN_CANCEL_NOTE = {
     2026-12-18, from her Add more mockup): one short line, either period. */
 export const PLAN_PICK_CANCEL_NOTE = "Cancel anytime in Settings.";
 
-/** Studio's one line inside its plan option, under Pro's list (Amelia,
-    2026-12-18): what it adds over the Pro option above it. */
-export const STUDIO_PICK_LINE = "Everything in Pro, plus the full cookbook designer.";
-
 /** Studio's mark inside a book: the one we'd suggest, not the only way
     (Amelia, 2026-12-14). Pro keeps its own tagline beside it; telling a
     cook what Pro can't do read as pushy. */
