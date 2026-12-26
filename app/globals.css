@@ -2640,13 +2640,16 @@
     padding: 0;
     border: 0;
     background: transparent;
-    color: var(--cp-accent);
+    /* A shade under the accent, so it sits behind the purchase beside it
+       (Amelia, 2026-12-26). 4.6:1 on white: any lighter is hard to read. */
+    color: color-mix(in srgb, var(--cp-accent) 95%, var(--cp-card));
     font-size: var(--cp-fs-small);
-    font-weight: 600;
+    font-weight: 500;
     text-align: left;
     cursor: pointer;
   }
   .text-action:hover {
+    color: var(--cp-accent);
     text-decoration: underline;
     text-underline-offset: 2px;
   }
